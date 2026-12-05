@@ -1,0 +1,128 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Opts = Omit<RequestInit, "body"> & { body?: unknown; json?: boolean };
+
+export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
+  const { body, json = true, headers, ...rest } = opts;
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  const res = await fetch(`/api${path}`, {
+    credentials: "same-origin",
+    ...rest,
+    headers: {
+      "x-requested-with": "modai",
+      ...(body !== undefined && !isForm ? { "content-type": "application/json" } : {}),
+      ...headers,
+    },
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let code = "error";
+    let message = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.error) ({ code, message } = data.error);
+      else if (Array.isArray(data?.detail)) message = data.detail.map((d: any) => d.msg).join("; ");
+    } catch {}
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    }
+    throw new ApiError(res.status, code, message);
+  }
+  if (res.status === 204 || !json) return undefined as T;
+  return res.json();
+}
+
+export type StreamEvent =
+  | { type: "sources"; citations: Citation[]; provider?: string }
+  | { type: "delta"; text: string }
+  | { type: "document"; id: string; title: string }
+  | { type: "error"; message: string }
+  | { type: "done"; message_id?: string };
+
+/** POST a JSON body and consume a Server-Sent Events response. */
+export async function stream(path: string, body: unknown, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) {
+  const res = await fetch(`/api${path}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json", "x-requested-with": "modai" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    let message = `Request failed (${res.status})`;
+    try {
+      message = (await res.json())?.error?.message ?? message;
+    } catch {}
+    throw new ApiError(res.status, "error", message);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let idx;
+    while ((idx = buffer.indexOf("\n\n")) >= 0) {
+      const raw = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      for (const line of raw.split("\n")) {
+        if (line.startsWith("data: ")) onEvent(JSON.parse(line.slice(6)));
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ types
+
+export type User = { id: string; email: string; name: string };
+export type Workspace = { id: string; name: string; kind: "personal" | "team"; role: Role };
+export type Role = "viewer" | "editor" | "admin" | "owner";
+export type DocSummary = {
+  id: string;
+  title: string;
+  icon: string | null;
+  project_id: string | null;
+  visibility: "workspace" | "private";
+  excerpt: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  permission?: string | null;
+};
+export type Doc = DocSummary & { content_json: any; content_md: string; permission: "view" | "comment" | "edit" | "manage" };
+export type Project = { id: string; name: string; description: string; color: string; archived: boolean; document_count: number | null; updated_at: string };
+export type Citation = {
+  n: number;
+  title: string;
+  kind: "file" | "document";
+  source_id: string;
+  document_id: string | null;
+  heading: string | null;
+  page: number | null;
+  snippet: string;
+  similarity: number;
+};
+export type Source = {
+  id: string;
+  title: string;
+  filename: string;
+  size_bytes: number;
+  status: "pending" | "processing" | "ready" | "failed";
+  error: string | null;
+  page_count: number | null;
+  char_count: number;
+  summary: string | null;
+  collection_id: string | null;
+  created_at: string;
+};
+export type Collection = { id: string; name: string; description: string; source_count: number };
+export type Activity = { id: string; verb: string; object_type: string; object_id: string | null; summary: string; created_at: string; actor: User | null };

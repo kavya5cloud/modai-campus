@@ -1,0 +1,57 @@
+# Full stack: Postgres + pgvector, Redis, API, background worker, web.
+#   docker compose up --build      then open http://localhost:3000
+# Put ANTHROPIC_API_KEY (or MODAI_BASE_URL) in a .env file next to this one to enable written answers.
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://modai:modai@db:5432/modai
+  REDIS_URL: redis://redis:6379/0
+  TASK_BACKEND: rq
+  STORAGE_DIR: /app/storage
+  CORS_ORIGINS: '["http://localhost:3000"]'
+  COOKIE_SECURE: "false"
+  LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  MODAI_BASE_URL: ${MODAI_BASE_URL:-}
+  MODAI_MODEL: ${MODAI_MODEL:-modai}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: modai
+      POSTGRES_PASSWORD: modai
+      POSTGRES_DB: modai
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modai"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  backend:
+    build: ./backend
+    environment: *backend-env
+    volumes: [storage:/app/storage]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    ports: ["8000:8000"]
+
+  worker:
+    build: ./backend
+    environment: *backend-env
+    volumes: [storage:/app/storage]
+    depends_on: [backend]
+    command: ["rq", "worker", "modai", "--url", "redis://redis:6379/0"]
+
+  web:
+    build:
+      context: ./frontend
+      args: { MODAI_API_URL: http://backend:8000 }
+    depends_on: [backend]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  storage:

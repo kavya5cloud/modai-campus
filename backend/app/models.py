@@ -1,0 +1,318 @@
+"""Database models. Every workspace-owned row carries workspace_id so queries can be isolated."""
+
+import uuid
+from datetime import datetime, timezone
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.config import get_settings
+from app.core.db import Base
+
+EMBED_DIM = get_settings().embedding_dim
+JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def fk(target: str, *, nullable: bool = False, ondelete: str = "CASCADE", index: bool = True):
+    return mapped_column(
+        UUID(as_uuid=True), ForeignKey(target, ondelete=ondelete), nullable=nullable, index=index
+    )
+
+
+def ts(**kw) -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), default=utcnow, nullable=False, **kw)
+
+
+# ---------------------------------------------------------------- identity
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(300), nullable=False)
+    created_at: Mapped[datetime] = ts()
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = fk("users.id")
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = ts()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    user_agent: Mapped[str | None] = mapped_column(String(400))
+    user: Mapped[User] = relationship()
+
+
+# ---------------------------------------------------------------- workspaces
+
+ROLES = ("viewer", "editor", "admin", "owner")
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), default="team", nullable=False)  # personal | team
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    user_id: Mapped[uuid.UUID] = fk("users.id")
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="editor")
+    created_at: Mapped[datetime] = ts()
+    user: Mapped[User] = relationship()
+    workspace: Mapped[Workspace] = relationship()
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="slate", nullable=False)
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = ts(onupdate=utcnow)
+
+
+class Folder(Base):
+    __tablename__ = "folders"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    project_id: Mapped[uuid.UUID | None] = fk("projects.id", nullable=True)
+    parent_id: Mapped[uuid.UUID | None] = fk("folders.id", nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = ts()
+
+
+# ---------------------------------------------------------------- documents
+
+
+class Document(Base):
+    __tablename__ = "documents"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    project_id: Mapped[uuid.UUID | None] = fk("projects.id", nullable=True, ondelete="SET NULL")
+    folder_id: Mapped[uuid.UUID | None] = fk("folders.id", nullable=True, ondelete="SET NULL")
+    title: Mapped[str] = mapped_column(String(500), nullable=False, default="Untitled")
+    icon: Mapped[str | None] = mapped_column(String(16))
+    # Editor-native JSON (TipTap/ProseMirror) plus derived markdown and plain text.
+    content_json: Mapped[dict | None] = mapped_column(JSONType)
+    content_md: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    content_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # workspace: every member can view; private: creator + explicit shares only.
+    visibility: Mapped[str] = mapped_column(String(20), default="workspace", nullable=False)
+    is_template: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    updated_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = ts()
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    indexed_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+    __table_args__ = (UniqueConstraint("document_id", "version"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    document_id: Mapped[uuid.UUID] = fk("documents.id")
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    content_json: Mapped[dict | None] = mapped_column(JSONType)
+    content_md: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    label: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+
+
+class DocumentShare(Base):
+    __tablename__ = "document_shares"
+    __table_args__ = (UniqueConstraint("document_id", "user_id"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    document_id: Mapped[uuid.UUID] = fk("documents.id")
+    user_id: Mapped[uuid.UUID] = fk("users.id")
+    permission: Mapped[str] = mapped_column(String(20), nullable=False)  # view | comment | edit
+    created_at: Mapped[datetime] = ts()
+    user: Mapped[User] = relationship()
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    document_id: Mapped[uuid.UUID] = fk("documents.id")
+    parent_id: Mapped[uuid.UUID | None] = fk("comments.id", nullable=True)
+    user_id: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    anchor_text: Mapped[str | None] = mapped_column(Text)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = ts()
+    user: Mapped[User | None] = relationship()
+
+
+# ---------------------------------------------------------------- knowledge
+
+
+class Collection(Base):
+    __tablename__ = "collections"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+
+
+class Source(Base):
+    """An indexable unit of knowledge: an uploaded file or an editor document."""
+
+    __tablename__ = "sources"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    collection_id: Mapped[uuid.UUID | None] = fk("collections.id", nullable=True, ondelete="SET NULL")
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), unique=True, nullable=True
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # file | document
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    filename: Mapped[str | None] = mapped_column(String(500))
+    mime_type: Mapped[str | None] = mapped_column(String(200))
+    size_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    storage_key: Mapped[str | None] = mapped_column(String(500))
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    char_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+    __table_args__ = (
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    source_id: Mapped[uuid.UUID] = fk("sources.id")
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    heading: Mapped[str | None] = mapped_column(String(500))
+    page: Mapped[int | None] = mapped_column(Integer)
+    embedding = mapped_column(Vector(EMBED_DIM), nullable=False)
+
+
+# ---------------------------------------------------------------- activity
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    actor_id: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    verb: Mapped[str] = mapped_column(String(50), nullable=False)
+    object_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    object_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    summary: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = ts(index=True)
+    actor: Mapped[User | None] = relationship()
+
+
+# ---------------------------------------------------------------- assistant
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    user_id: Mapped[uuid.UUID] = fk("users.id")
+    title: Mapped[str] = mapped_column(String(300), default="New conversation", nullable=False)
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = ts()
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    conversation_id: Mapped[uuid.UUID] = fk("conversations.id")
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # user | assistant
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    citations: Mapped[list | None] = mapped_column(JSONType)
+    retrieval_score: Mapped[float | None] = mapped_column(Float)
+    provider: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime] = ts()
+
+
+# ---------------------------------------------------------------- workflows
+
+
+class Workflow(Base):
+    __tablename__ = "workflows"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    inputs: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    steps: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    builtin_key: Mapped[str | None] = mapped_column(String(50))
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = ts()
+
+
+class WorkflowRun(Base):
+    __tablename__ = "workflow_runs"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workflow_id: Mapped[uuid.UUID] = fk("workflows.id")
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    user_id: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)
+    inputs: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+    step_results: Mapped[list] = mapped_column(JSONType, default=list, nullable=False)
+    output: Mapped[str | None] = mapped_column(Text)
+    output_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = ts()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

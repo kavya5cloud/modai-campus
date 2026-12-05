@@ -1,0 +1,430 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUp, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
+import { api, stream, type Citation, type Collection } from "@/lib/api";
+import { timeAgo, useApi } from "@/lib/hooks";
+import { useWorkspace } from "@/lib/workspace";
+import { Markdown, SourceList } from "@/components/Markdown";
+import { CopyButton } from "@/components/editor/AIPanel";
+import { DocPicker } from "@/components/DocPicker";
+import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Spinner, Textarea, cx } from "@/components/ui";
+
+type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; provider?: string | null };
+type Conv = { id: string; title: string; updated_at: string };
+
+export default function AssistantPage() {
+  return (
+    <Suspense>
+      <Assistant />
+    </Suspense>
+  );
+}
+
+const SUGGESTIONS = [
+  "Summarize what we know about our customers",
+  "What decisions were made recently?",
+  "Which open questions appear across our documents?",
+  "Draft a project update from recent work",
+];
+
+function Assistant() {
+  const { ws, canEdit } = useWorkspace();
+  const router = useRouter();
+  const params = useSearchParams();
+  const convs = useApi<Conv[]>(ws("/assistant/conversations"));
+  const collections = useApi<Collection[]>(ws("/knowledge/collections"));
+  const [convId, setConvId] = useState<string | null>(params.get("c"));
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [scopeDocs, setScopeDocs] = useState<string[]>([]);
+  const [scopeCol, setScopeCol] = useState("");
+  const [scopeSource] = useState(params.get("source"));
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [tool, setTool] = useState<null | "report" | "draft" | "compare" | "extract">(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const autoSent = useRef(false);
+
+  useEffect(() => {
+    if (!convId) return setMessages([]);
+    if (busy) return;
+    api<{ messages: Msg[] }>(ws(`/assistant/conversations/${convId}`))
+      .then((c) => setMessages(c.messages))
+      .catch(() => setConvId(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [convId, ws]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
+
+  const send = useCallback(
+    async (text: string) => {
+      const content = text.trim();
+      if (!content || busy) return;
+      setInput("");
+      setError("");
+      setBusy(true);
+      let id = convId;
+      try {
+        if (!id) {
+          const c = await api<Conv>(ws("/assistant/conversations"), { method: "POST", body: {} });
+          id = c.id;
+          setConvId(id);
+          router.replace(`/assistant?c=${id}`);
+        }
+        setMessages((m) => [...m, { role: "user", content, citations: [] }, { role: "assistant", content: "", citations: [], streaming: true }]);
+        const patchLast = (f: (m: Msg) => Msg) => setMessages((ms) => [...ms.slice(0, -1), f(ms[ms.length - 1])]);
+        await stream(
+          ws(`/assistant/conversations/${id}/messages`),
+          {
+            content,
+            scope: { document_ids: scopeDocs, collection_ids: scopeCol ? [scopeCol] : [], source_ids: scopeSource ? [scopeSource] : [] },
+          },
+          (e) => {
+            if (e.type === "sources") patchLast((m) => ({ ...m, citations: e.citations, provider: e.provider }));
+            if (e.type === "delta") patchLast((m) => ({ ...m, content: m.content + e.text }));
+            if (e.type === "done") patchLast((m) => ({ ...m, id: e.message_id, streaming: false }));
+          },
+        );
+        convs.reload();
+      } catch (e: any) {
+        setError(e.message);
+        setMessages((ms) => ms.map((m) => ({ ...m, streaming: false })));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, convId, convs, router, scopeCol, scopeDocs, scopeSource, ws],
+  );
+
+  useEffect(() => {
+    const q = params.get("q");
+    if (q && !autoSent.current) {
+      autoSent.current = true;
+      send(q);
+    }
+  }, [params, send]);
+
+  const newChat = () => {
+    setConvId(null);
+    setMessages([]);
+    router.replace("/assistant");
+  };
+
+  const scopeCount = scopeDocs.length + (scopeCol ? 1 : 0) + (scopeSource ? 1 : 0);
+
+  return (
+    <div className="flex h-full">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-subtle/40 lg:flex">
+        <div className="p-3">
+          <Button className="w-full" onClick={newChat}>
+            <MessageSquarePlus size={15} /> New conversation
+          </Button>
+        </div>
+        <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
+          {convs.data?.map((c) => (
+            <li key={c.id} className="group relative">
+              <button
+                onClick={() => {
+                  setConvId(c.id);
+                  router.replace(`/assistant?c=${c.id}`);
+                }}
+                className={cx("w-full rounded-lg px-2.5 py-2 text-left", convId === c.id ? "bg-hover" : "hover:bg-hover")}
+              >
+                <span className="block truncate pr-5 text-sm">{c.title}</span>
+                <span className="block text-[11px] text-faint">{timeAgo(c.updated_at)}</span>
+              </button>
+              <button
+                aria-label="Delete conversation"
+                className="absolute right-2 top-2.5 hidden text-faint hover:text-danger group-hover:block"
+                onClick={async () => {
+                  await api(ws(`/assistant/conversations/${c.id}`), { method: "DELETE" });
+                  if (convId === c.id) newChat();
+                  convs.reload();
+                }}
+              >
+                <Trash2 size={13} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-3xl px-6 py-10">
+            {messages.length === 0 ? (
+              <div className="pt-[8vh] text-center">
+                <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                  <Sparkles size={22} />
+                </span>
+                <h1 className="font-serif text-3xl tracking-tight">What can I help you find?</h1>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+                  I answer from your workspace's documents and files, and cite where each answer comes from.
+                </p>
+                <div className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm text-muted hover:border-accent hover:text-ink">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                {messages.map((m, i) => (
+                  <div key={m.id ?? i}>
+                    {m.role === "user" ? (
+                      <div className="flex justify-end">
+                        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-subtle px-4 py-2.5 text-[15px]">{m.content}</p>
+                      </div>
+                    ) : (
+                      <div className="flex gap-3">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                          <Sparkles size={14} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          {m.content ? (
+                            <Markdown text={m.content} citations={m.citations} streaming={m.streaming} />
+                          ) : (
+                            <p className="flex items-center gap-2 text-sm text-faint">
+                              <Spinner className="h-3.5 w-3.5" /> Searching your workspace…
+                            </p>
+                          )}
+                          <SourceList citations={m.citations} />
+                          {!m.streaming && m.content && (
+                            <div className="mt-2 flex gap-1">
+                              <CopyButton text={m.content} />
+                              {canEdit && m.id && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={async () => {
+                                    const d = await api<{ id: string }>(ws(`/assistant/messages/${m.id}/save`), { method: "POST" });
+                                    router.push(`/documents/${d.id}`);
+                                  }}
+                                >
+                                  <FilePlus2 size={13} /> Save as document
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <div ref={bottomRef} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-line bg-canvas px-6 py-4">
+          <div className="mx-auto max-w-3xl">
+            <ErrorNote>{error}</ErrorNote>
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+              <ToolChip icon={<ScrollText size={13} />} onClick={() => setTool("report")}>Report</ToolChip>
+              {canEdit && <ToolChip icon={<PenLine size={13} />} onClick={() => setTool("draft")}>Draft document</ToolChip>}
+              <ToolChip icon={<GitCompareArrows size={13} />} onClick={() => setTool("compare")}>Compare</ToolChip>
+              <ToolChip icon={<Table2 size={13} />} onClick={() => setTool("extract")}>Extract</ToolChip>
+              <span className="mx-1 h-4 w-px bg-line" />
+              <ToolChip icon={<FileSearch size={13} />} onClick={() => setScopeOpen(true)} active={scopeCount > 0}>
+                {scopeCount ? `Scoped to ${scopeCount} source${scopeCount > 1 ? "s" : ""}` : "All knowledge"}
+              </ToolChip>
+              {scopeCount > 0 && (
+                <button onClick={() => (setScopeDocs([]), setScopeCol(""), router.replace("/assistant"))} className="text-faint hover:text-ink" aria-label="Clear scope">
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(input);
+              }}
+              className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] focus-within:border-accent"
+            >
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
+                rows={1}
+                placeholder="Ask about your workspace…"
+                className="max-h-40 min-h-[28px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[15px] outline-none placeholder:text-faint [field-sizing:content]"
+                aria-label="Message"
+              />
+              <button className="rounded-xl bg-accent p-2 text-white hover:bg-accent-strong disabled:opacity-40" disabled={!input.trim() || busy} aria-label="Send">
+                {busy ? <Spinner className="h-4 w-4 border-white/40 border-t-white" /> : <ArrowUp size={16} />}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <Modal open={scopeOpen} onClose={() => setScopeOpen(false)} title="Limit answers to">
+        <div className="space-y-4">
+          <label className="block">
+            <Label>Collection</Label>
+            <Select className="w-full" value={scopeCol} onChange={(e) => setScopeCol(e.target.value)}>
+              <option value="">Any collection</option>
+              {collections.data?.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </Select>
+          </label>
+          <div>
+            <Label>Documents</Label>
+            <DocPicker value={scopeDocs} onChange={setScopeDocs} />
+          </div>
+          <div className="flex justify-end">
+            <Button variant="primary" onClick={() => setScopeOpen(false)}>Done</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {tool && <ToolModal tool={tool} onClose={() => setTool(null)} />}
+    </div>
+  );
+}
+
+function ToolChip({ children, icon, onClick, active }: { children: React.ReactNode; icon: React.ReactNode; onClick: () => void; active?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs",
+        active ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+const TOOL_META = {
+  report: { title: "Generate a report", button: "Generate report" },
+  draft: { title: "Draft a document", button: "Write draft" },
+  compare: { title: "Compare documents", button: "Compare" },
+  extract: { title: "Extract structured information", button: "Extract" },
+};
+
+function ToolModal({ tool, onClose }: { tool: keyof typeof TOOL_META; onClose: () => void }) {
+  const { ws, canEdit } = useWorkspace();
+  const router = useRouter();
+  const [docs, setDocs] = useState<string[]>([]);
+  const [instruction, setInstruction] = useState("");
+  const [fields, setFields] = useState("");
+  const [save, setSave] = useState(tool === "draft");
+  const [out, setOut] = useState("");
+  const [cites, setCites] = useState<Citation[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [created, setCreated] = useState<{ id: string; title: string } | null>(null);
+
+  async function run(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setOut("");
+    setError("");
+    setCreated(null);
+    try {
+      await stream(
+        ws("/assistant/actions"),
+        {
+          action: tool,
+          document_ids: docs,
+          instruction,
+          fields: fields.split(",").map((f) => f.trim()).filter(Boolean),
+          save_as_document: save && canEdit,
+        },
+        (ev) => {
+          if (ev.type === "sources") setCites(ev.citations);
+          if (ev.type === "delta") setOut((t) => t + ev.text);
+          if (ev.type === "error") setError(ev.message);
+          if (ev.type === "document") setCreated({ id: ev.id, title: ev.title });
+        },
+      );
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const needsDocs = tool === "compare" || tool === "extract";
+  return (
+    <Modal open onClose={onClose} title={TOOL_META[tool].title} width="max-w-2xl">
+      <form onSubmit={run} className="space-y-4">
+        {(tool === "report" || tool === "draft") && (
+          <label className="block">
+            <Label>{tool === "report" ? "Topic" : "What should the document say?"}</Label>
+            <Textarea
+              required
+              rows={3}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              placeholder={tool === "report" ? "e.g. Customer feedback themes this quarter" : "e.g. A one-page proposal to adopt usage-based pricing, citing our research"}
+            />
+          </label>
+        )}
+        {tool === "compare" && (
+          <label className="block">
+            <Label hint="optional">Focus</Label>
+            <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="e.g. pricing and timelines" />
+          </label>
+        )}
+        {tool === "extract" && (
+          <label className="block">
+            <Label hint="comma-separated">Fields</Label>
+            <Input required value={fields} onChange={(e) => setFields(e.target.value)} placeholder="e.g. parties, contract value, renewal date, termination terms" />
+          </label>
+        )}
+        <div>
+          <Label hint={needsDocs ? (tool === "compare" ? "choose 2 or more" : "choose 1 or more") : "optional, limits the sources used"}>Documents</Label>
+          <DocPicker value={docs} onChange={setDocs} />
+        </div>
+        {canEdit && (
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save the result as a new document
+          </label>
+        )}
+        <div className="flex justify-end">
+          <Button variant="primary" disabled={busy || (tool === "compare" && docs.length < 2) || (tool === "extract" && !docs.length)}>
+            {busy && <Spinner className="h-3.5 w-3.5 border-white/40 border-t-white" />} {TOOL_META[tool].button}
+          </Button>
+        </div>
+      </form>
+      <ErrorNote>{error}</ErrorNote>
+      {(out || busy) && (
+        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-line bg-canvas p-4">
+          <Markdown text={out} citations={cites} streaming={busy} />
+          <SourceList citations={cites} />
+        </div>
+      )}
+      {created && (
+        <div className="mt-3 flex items-center justify-between rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">
+          Saved as “{created.title}”
+          <Button size="sm" onClick={() => router.push(`/documents/${created.id}`)}>Open</Button>
+        </div>
+      )}
+      {!busy && out && !created && (
+        <div className="mt-2">
+          <CopyButton text={out} />
+          <Badge>Not saved</Badge>
+        </div>
+      )}
+    </Modal>
+  );
+}
