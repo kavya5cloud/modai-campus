@@ -39,7 +39,7 @@ export function CommentsPanel({ docId, canComment, selectedText }: { docId: stri
         </label>
         {data && roots.length === 0 && <p className="py-8 text-center text-sm text-faint">No comments yet. Select text and leave a comment to discuss it.</p>}
         {roots.map((c) => (
-          <div key={c.id} className={cx("rounded-xl border border-line bg-surface p-3", c.resolved && "opacity-60")}>
+          <div key={c.id} className={cx("rounded-2xl border border-line/80 bg-surface p-3", c.resolved && "opacity-60")}>
             {c.anchor_text && <p className="mb-2 border-l-2 border-accent pl-2 text-xs italic text-muted line-clamp-2">{c.anchor_text}</p>}
             {[c, ...replies(c.id)].map((m) => (
               <div key={m.id} className="mb-2">
@@ -184,7 +184,7 @@ export function ContextPanel({ docId }: { docId: string }) {
   return (
     <div className="space-y-6 overflow-y-auto p-4">
       <section>
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">Related knowledge</p>
+        <p className="mb-2 eyebrow">Related knowledge</p>
         {related.data?.length === 0 && <p className="text-sm text-faint">Nothing closely related yet.</p>}
         <ul className="space-y-1">
           {related.data?.map((r) => (
@@ -202,7 +202,7 @@ export function ContextPanel({ docId }: { docId: string }) {
         </ul>
       </section>
       <section>
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">Missing information</p>
+        <p className="mb-2 eyebrow">Missing information</p>
         {gaps.data?.gaps.length === 0 && <p className="text-sm text-faint">No structural gaps found.</p>}
         <ul className="space-y-1.5">
           {gaps.data?.gaps.map((g) => (

@@ -70,7 +70,7 @@ function Btn({ on, active, label, children, disabled }: { on: () => void; active
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={cx("rounded-md p-1.5 text-muted hover:bg-hover hover:text-ink disabled:opacity-40", active && "bg-hover text-ink")}
+      className={cx("rounded-lg p-1.5 text-faint transition hover:bg-hover hover:text-ink disabled:opacity-30", active && "bg-surface text-ink shadow-[var(--shadow-soft)] ring-1 ring-line")}
     >
       {children}
     </button>

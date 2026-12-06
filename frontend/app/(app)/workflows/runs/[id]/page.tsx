@@ -49,7 +49,7 @@ export default function RunPage() {
         <ArrowLeft size={15} /> Workflows
       </Link>
       <div className="mb-8 flex items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{run.workflow_name}</h1>
+        <h1 className="font-serif text-[2.6rem] leading-[1.05]">{run.workflow_name}</h1>
         <RunStatus status={run.status} />
         <span className="text-sm text-faint">started {timeAgo(run.created_at)}</span>
       </div>

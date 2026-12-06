@@ -44,7 +44,7 @@ export default function SourcePage() {
       </Link>
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{s.title}</h1>
+          <h1 className="font-serif text-[2.6rem] leading-[1.05]">{s.title}</h1>
           <p className="mt-1 text-sm text-muted">
             {s.filename} · {formatBytes(s.size_bytes)}
             {s.page_count ? ` · ${s.page_count} pages` : ""} · {s.char_count.toLocaleString()} characters · added {timeAgo(s.created_at)}
@@ -96,7 +96,7 @@ export default function SourcePage() {
             <h2 className="mb-3 text-sm font-semibold">Extracted content <span className="font-normal text-faint">({s.chunks.length} passages indexed)</span></h2>
             <div className="space-y-2">
               {s.chunks.map((c) => (
-                <div key={c.ordinal} className="rounded-xl border border-line bg-surface p-4">
+                <div key={c.ordinal} className="rounded-2xl border border-line/80 bg-surface p-4">
                   {(c.heading || c.page) && (
                     <p className="mb-1.5 text-xs text-faint">
                       {c.heading}

@@ -31,26 +31,34 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="flex min-h-screen">
-      <div className="hidden w-[44%] flex-col justify-between border-r border-line bg-subtle p-12 lg:flex">
-        <Wordmark />
-        <div>
-          <p className="font-serif text-4xl leading-tight tracking-tight">
-            Your knowledge. Connected.
+      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-[#161614] p-14 text-[#f4f2ec] lg:flex">
+        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgb(44_79_67/0.55),transparent_65%)]" />
+        <span className="relative text-[13px] font-semibold tracking-[0.28em]">MODAI</span>
+        <div className="relative">
+          <p className="font-serif text-[3.4rem] leading-[1.02]">
+            Your knowledge.
             <br />
-            <span className="text-accent">Your work. Intelligent.</span>
+            <span className="italic text-[#f4f2ec]/55">Connected.</span>
+            <br />
+            Your work.
+            <br />
+            <span className="italic text-[#f4f2ec]/55">Intelligent.</span>
           </p>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted">
-            Write, organize and research in one workspace with an assistant that understands your documents and cites its sources.
+          <p className="mt-8 max-w-sm text-[14px] leading-relaxed text-[#f4f2ec]/60">
+            Write, organize and research in one quiet workspace, with an assistant that reads your documents and cites its sources.
           </p>
         </div>
-        <p className="text-xs text-faint">© MODAI</p>
+        <p className="relative text-[11px] tracking-wide text-[#f4f2ec]/35">© MODAI</p>
       </div>
       <div className="flex flex-1 items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+        <form onSubmit={submit} className="w-full max-w-[360px] space-y-5">
           <div className="mb-8 lg:hidden">
             <Wordmark />
           </div>
-          <h1 className="text-xl font-semibold">{mode === "signup" ? "Create your workspace" : "Welcome back"}</h1>
+          <div className="pb-2">
+            <h1 className="font-serif text-[2.6rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
+            <p className="mt-3 text-sm text-muted">{mode === "signup" ? "Create your workspace in a few seconds." : "Sign in to your workspace."}</p>
+          </div>
           {mode === "signup" && (
             <label className="block">
               <Label>Name</Label>
@@ -73,7 +81,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             />
           </label>
           <ErrorNote>{error}</ErrorNote>
-          <Button variant="primary" className="w-full" disabled={busy}>
+          <Button variant="primary" className="h-11 w-full" disabled={busy}>
             {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
           </Button>
           <p className="text-center text-sm text-muted">

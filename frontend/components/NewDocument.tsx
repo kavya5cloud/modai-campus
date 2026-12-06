@@ -35,7 +35,7 @@ export function NewDocumentButton({ projectId, label = "New document" }: { proje
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="New document" width="max-w-2xl">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Tile icon={<FilePlus2 size={18} />} title="Blank document" description="Start from an empty page." onClick={() => create()} />
+          <Tile icon={<FilePlus2 size={18} strokeWidth={1.6} />} title="Blank document" description="Start from an empty page." onClick={() => create()} />
           {data?.builtin.map((t) => (
             <Tile key={t.key} icon={<span className="text-lg">{t.icon}</span>} title={t.title} description={t.description} onClick={() => create(t.key)} />
           ))}
@@ -53,11 +53,11 @@ export function NewDocumentButton({ projectId, label = "New document" }: { proje
 
 function Tile({ icon, title, description, onClick }: { icon: React.ReactNode; title: string; description: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={cx("flex items-start gap-3 rounded-xl border border-line p-3.5 text-left transition hover:border-accent hover:bg-accent-soft/40")}>
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted">{icon}</span>
+    <button onClick={onClick} className={cx("flex items-start gap-3 rounded-2xl border border-line/80 p-4 text-left transition hover:border-line-strong hover:bg-canvas hover:shadow-[var(--shadow-soft)]")}>
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-muted">{icon}</span>
       <span>
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted">{description}</span>
+        <span className="block text-[13.5px] font-medium">{title}</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-muted">{description}</span>
       </span>
     </button>
   );

@@ -35,7 +35,7 @@ export default function ProjectPage() {
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <span className="mb-3 block h-1.5 w-10 rounded-full" style={{ background: PROJECT_COLORS[p.color] ?? PROJECT_COLORS.slate }} />
-          <h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1>
+          <h1 className="font-serif text-[2.6rem] leading-[1.05]">{p.name}</h1>
           {p.description && <p className="mt-1 max-w-2xl text-sm text-muted">{p.description}</p>}
         </div>
         <div className="flex gap-2">

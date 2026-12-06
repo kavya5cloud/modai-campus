@@ -80,7 +80,7 @@ export default function KnowledgePage() {
 
       <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
         <nav className="space-y-0.5" aria-label="Collections">
-          <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wider text-faint">Collections</p>
+          <p className="mb-1 px-2.5 eyebrow">Collections</p>
           <ColButton active={!collection} onClick={() => setCollection("")} label="All files" />
           {collections.data?.map((c) => (
             <ColButton key={c.id} active={collection === c.id} onClick={() => setCollection(c.id)} label={c.name} count={c.source_count} />
@@ -105,7 +105,7 @@ export default function KnowledgePage() {
           </form>
 
           {hits && (
-            <section className="space-y-2">
+            <section>
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">{hits.length} passages</h2>
                 <button className="text-xs text-muted hover:text-ink" onClick={() => setHits(null)}>Clear</button>
@@ -115,15 +115,14 @@ export default function KnowledgePage() {
                 <Link
                   key={`${h.source_id}-${h.n}`}
                   href={h.document_id ? `/documents/${h.document_id}` : `/knowledge/${h.source_id}`}
-                  className="block rounded-xl border border-line bg-surface p-4 hover:border-line-strong"
+                  className="group block border-b border-line/80 py-4 transition-colors first:border-t"
                 >
-                  <p className="mb-1 flex items-center gap-2 text-xs text-muted">
-                    <span className="font-medium text-ink">{h.title}</span>
+                  <p className="mb-1.5 flex items-center gap-2 text-xs text-faint">
+                    <span className="text-[13.5px] font-medium text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{h.title}</span>
                     {h.heading && <span>· {h.heading}</span>}
                     {h.page && <span>· page {h.page}</span>}
-                    <Badge tone="accent">{Math.round(h.similarity * 100)}%</Badge>
                   </p>
-                  <p className="line-clamp-3 text-sm text-muted">{h.content}</p>
+                  <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted">{h.content}</p>
                 </Link>
               ))}
             </section>
@@ -154,7 +153,7 @@ export default function KnowledgePage() {
           {sources.data?.length === 0 ? (
             <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. MODAI extracts and indexes them so you can search and ask questions with citations." />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="overflow-hidden rounded-2xl border border-line/80 bg-surface">
               {pending && <p className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">Indexing files…</p>}
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-left text-xs text-faint">

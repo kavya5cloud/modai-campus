@@ -162,13 +162,13 @@ function Assistant() {
                 <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                   <Sparkles size={22} />
                 </span>
-                <h1 className="font-serif text-3xl tracking-tight">What can I help you find?</h1>
+                <h1 className="font-serif text-[2.4rem] leading-[1.05]">What can I help you find?</h1>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted">
                   I answer from your workspace's documents and files, and cite where each answer comes from.
                 </p>
                 <div className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm text-muted hover:border-accent hover:text-ink">
+                    <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line/80 bg-surface px-4 py-3 text-left text-sm text-muted hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-soft)]">
                       {s}
                     </button>
                   ))}
@@ -247,7 +247,7 @@ function Assistant() {
                 e.preventDefault();
                 send(input);
               }}
-              className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] focus-within:border-accent"
+              className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]"
             >
               <textarea
                 value={input}
@@ -408,7 +408,7 @@ function ToolModal({ tool, onClose }: { tool: keyof typeof TOOL_META; onClose: (
       </form>
       <ErrorNote>{error}</ErrorNote>
       {(out || busy) && (
-        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-line bg-canvas p-4">
+        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-2xl border border-line/80 bg-canvas p-4">
           <Markdown text={out} citations={cites} streaming={busy} />
           <SourceList citations={cites} />
         </div>

@@ -113,6 +113,11 @@ def markdown_to_text(md: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def plain_excerpt(md: str) -> str:
+    """Prose for display: heading lines dropped (headings are shown separately) and markup removed."""
+    return markdown_to_text(re.sub(r"^\s{0,3}#{1,6}\s.*$", "", md, flags=re.M))
+
+
 # ---------------------------------------------------------------- chunking
 
 

@@ -17,6 +17,7 @@ from app.services import activity, retrieval, storage, tasks
 from app.services.extract import SUPPORTED_EXTENSIONS
 from app.services.insights import related_sources
 from app.services.permissions import require_role
+from app.services.text import plain_excerpt
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/knowledge", tags=["knowledge"])
 
@@ -202,4 +203,5 @@ def semantic_search(
     db: Session = Depends(get_db),
 ):
     hits = retrieval.search(db, member.workspace_id, member.user_id, q, k=k, collection_ids=collection_id)
-    return [{**h.citation(i), "content": h.content} for i, h in enumerate(hits, 1)]
+    return [{**h.citation(i), "content": plain_excerpt(h.content)} for i, h in enumerate(hits, 1)]
+

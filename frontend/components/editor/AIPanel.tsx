@@ -92,7 +92,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
     <div className="flex h-full flex-col">
       <div className="space-y-4 overflow-y-auto p-4">
         <section>
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">This document</p>
+          <p className="mb-2 eyebrow">This document</p>
           <div className="flex flex-wrap gap-1.5">
             <Chip onClick={() => run(ws("/assistant/actions"), { action: "summarize", document_ids: [docId], style: "concise" }, "Summary", "doc")}>
               <Sparkles size={13} /> Summarize
@@ -110,7 +110,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
 
         {canEdit && (
           <section>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">Selected text</p>
+            <p className="mb-2 eyebrow">Selected text</p>
             <div className="flex flex-wrap gap-1.5">
               {SELECTION_ACTIONS.map(([k, label]) => (
                 <Chip key={k} onClick={() => writeAction(k, label)}>
@@ -131,7 +131,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
         <ErrorNote>{error}</ErrorNote>
 
         {result && (
-          <section className="rounded-xl border border-line bg-canvas p-3.5">
+          <section className="rounded-2xl border border-line/80 bg-canvas p-3.5">
             <div className="mb-2 flex items-center justify-between">
               <p className="truncate text-xs font-medium text-muted">{result.title}</p>
               {busy && <Spinner className="h-3.5 w-3.5" />}
@@ -158,7 +158,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
       </div>
 
       <form onSubmit={ask} className="mt-auto border-t border-line p-3">
-        <div className="flex items-end gap-2 rounded-xl border border-line bg-surface p-2 focus-within:border-accent">
+        <div className="flex items-end gap-2 rounded-2xl border border-line/80 bg-surface p-2 focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]">
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -173,7 +173,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
             className="max-h-32 flex-1 resize-none bg-transparent px-1 text-sm outline-none placeholder:text-faint"
             aria-label="Ask about this document"
           />
-          <button className="rounded-lg bg-accent p-1.5 text-white disabled:opacity-40" disabled={!question.trim() || busy} aria-label="Send">
+          <button className="rounded-full bg-ink p-1.5 text-white disabled:opacity-40" disabled={!question.trim() || busy} aria-label="Send">
             <ArrowUp size={14} />
           </button>
         </div>
@@ -187,7 +187,7 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
     <button
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted hover:border-accent hover:text-accent"
+      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted hover:border-line-strong hover:text-ink"
     >
       {children}
     </button>

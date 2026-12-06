@@ -19,12 +19,12 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
     <button
       ref={ref}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
-        variant === "primary" && "bg-accent text-white hover:bg-accent-strong",
-        variant === "secondary" && "border border-line bg-surface text-ink hover:bg-subtle",
+        "inline-flex items-center justify-center gap-1.5 rounded-full font-medium tracking-[-0.005em] transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
+        size === "sm" ? "h-7 px-3 text-xs" : "h-9 px-4 text-[13px]",
+        variant === "primary" && "bg-ink text-white shadow-[0_1px_2px_rgb(0_0_0/0.15)] hover:bg-[#2b2a27]",
+        variant === "secondary" && "bg-surface text-ink shadow-[var(--shadow-soft)] ring-1 ring-line hover:ring-line-strong",
         variant === "ghost" && "text-muted hover:bg-hover hover:text-ink",
-        variant === "danger" && "border border-line bg-surface text-danger hover:bg-danger-soft",
+        variant === "danger" && "bg-surface text-danger ring-1 ring-line hover:bg-danger-soft",
         className,
       )}
       {...props}
@@ -40,7 +40,7 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     <input
       ref={ref}
       className={cx(
-        "h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none",
+        "h-10 w-full rounded-2xl border border-line/80 bg-surface px-3.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/[0.04]",
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
       <textarea
         ref={ref}
         className={cx(
-          "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm placeholder:text-faint focus:border-accent focus:outline-none",
+          "w-full rounded-2xl border border-line/80 bg-surface px-3.5 py-2.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/[0.04]",
           className,
         )}
         {...props}
@@ -67,7 +67,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       {...props}
-      className={cx("h-9 rounded-lg border border-line bg-surface px-2.5 text-sm focus:border-accent focus:outline-none", props.className)}
+      className={cx("h-10 rounded-2xl border border-line/80 bg-surface px-3 text-sm hover:border-line-strong focus:border-ink/40 focus:outline-none", props.className)}
     />
   );
 }
@@ -82,14 +82,14 @@ export function Label({ children, hint }: { children: React.ReactNode; hint?: st
 }
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx("rounded-xl border border-line bg-surface", className)} {...props} />;
+  return <div className={cx("rounded-2xl border border-line/80 bg-surface shadow-[var(--shadow-soft)]", className)} {...props} />;
 }
 
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "accent" | "warn" | "danger"; children: React.ReactNode }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium capitalize",
         tone === "neutral" && "bg-subtle text-muted",
         tone === "accent" && "bg-accent-soft text-accent",
         tone === "warn" && "bg-warn-soft text-warn",
@@ -102,15 +102,15 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "acce
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <span className={cx("inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent", className)} />;
+  return <span className={cx("inline-block h-4 w-4 animate-spin rounded-full border-[1.5px] border-line border-t-ink", className)} />;
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="font-serif text-[2.6rem] leading-[1.05]">{title}</h1>
+        {description && <p className="mt-2 max-w-xl text-[14px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
@@ -129,10 +129,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-line-strong bg-surface/50 px-6 py-14 text-center">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">{icon}</div>
-      <h3 className="text-[15px] font-semibold">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>
+    <div className="flex flex-col items-center px-6 py-20 text-center">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-surface text-muted shadow-[var(--shadow-soft)] ring-1 ring-line">{icon}</div>
+      <h3 className="font-serif text-2xl">{title}</h3>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -159,21 +159,21 @@ export function Modal({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/20 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#161614]/25 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("w-full rounded-xl border border-line bg-surface shadow-float", width)}
+        className={cx("w-full overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-black/5", width)}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+        <div className="flex items-center justify-between px-6 pb-1 pt-5">
+          <h2 className="font-serif text-[1.6rem] leading-tight">{title}</h2>
           <button onClick={onClose} className="rounded-md p-1 text-faint hover:bg-hover hover:text-ink" aria-label="Close">
             <X size={16} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="px-6 pb-6 pt-4">{children}</div>
       </div>
     </div>
   );
@@ -181,7 +181,7 @@ export function Modal({
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   if (!children) return null;
-  return <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{children}</p>;
+  return <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{children}</p>;
 }
 
 export function Skeleton({ className }: { className?: string }) {

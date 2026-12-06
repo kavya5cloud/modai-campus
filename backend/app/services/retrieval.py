@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.models import Chunk, Document, Source
 from app.services.embeddings import get_embedder
 from app.services.permissions import visible_documents_clause
+from app.services.text import plain_excerpt
 
 RRF_K = 60
 
@@ -33,7 +34,7 @@ class Hit:
     def citation(self, n: int) -> dict:
         d = asdict(self)
         d["n"] = n
-        d["snippet"] = self.content[:320]
+        d["snippet"] = plain_excerpt(self.content)[:320]
         del d["content"]
         return d
 

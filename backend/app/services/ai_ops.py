@@ -12,7 +12,7 @@ from collections.abc import Iterator
 
 from app.services.llm import LLM
 from app.services.retrieval import Hit
-from app.services.text import STOPWORDS, keywords, markdown_to_text, sentences, tokenize
+from app.services.text import STOPWORDS, keywords, plain_excerpt, sentences, tokenize
 
 MAP_CHARS = 60_000  # documents longer than this are summarised map-reduce style, never truncated
 
@@ -41,7 +41,7 @@ def _overlap(sentence: str, terms: set[str]) -> float:
 
 def _top_sentences(text: str, n: int, terms: set[str] | None = None) -> list[str]:
     # Quote prose, not markup: drop heading lines and strip list/quote/table syntax.
-    text = markdown_to_text(re.sub(r"^\s{0,3}#{1,6}\s.*$", "", text, flags=re.M))
+    text = plain_excerpt(text)
     sents = sentences(text)
     if not sents:
         return [text.strip()[:300]] if text.strip() else []

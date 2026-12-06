@@ -91,7 +91,7 @@ export default function WorkflowsPage() {
           <ul className="space-y-1.5">
             {runs.data?.map((r) => (
               <li key={r.id}>
-                <Link href={`/workflows/runs/${r.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-line-strong">
+                <Link href={`/workflows/runs/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line/80 bg-surface px-3 py-2.5 hover:border-line-strong">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{r.workflow_name}</span>
                     <span className="block text-[11px] text-faint">{timeAgo(r.created_at)}</span>
