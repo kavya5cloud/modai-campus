@@ -153,7 +153,7 @@ export default function KnowledgePage() {
           {sources.data?.length === 0 ? (
             <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. MODAI extracts and indexes them so you can search and ask questions with citations." />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-line/80 bg-surface">
+            <div className="overflow-hidden rounded-xl border border-line bg-surface">
               {pending && <p className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">Indexing files…</p>}
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-left text-xs text-faint">

@@ -131,7 +131,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
         <ErrorNote>{error}</ErrorNote>
 
         {result && (
-          <section className="rounded-2xl border border-line/80 bg-canvas p-3.5">
+          <section className="rounded-xl border border-line bg-canvas p-3.5">
             <div className="mb-2 flex items-center justify-between">
               <p className="truncate text-xs font-medium text-muted">{result.title}</p>
               {busy && <Spinner className="h-3.5 w-3.5" />}
@@ -158,7 +158,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
       </div>
 
       <form onSubmit={ask} className="mt-auto border-t border-line p-3">
-        <div className="flex items-end gap-2 rounded-2xl border border-line/80 bg-surface p-2 focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]">
+        <div className="flex items-end gap-2 rounded-xl border border-line bg-surface p-2 focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]">
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}

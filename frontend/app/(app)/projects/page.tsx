@@ -44,7 +44,7 @@ export default function ProjectsPage() {
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {projects.data?.map((p) => (
-          <Link key={p.id} href={`/projects/${p.id}`} className="group rounded-2xl border border-line/80 bg-surface p-5 transition hover:border-line-strong hover:shadow-float hover:-translate-y-px">
+          <Link key={p.id} href={`/projects/${p.id}`} className="group rounded-xl border border-line bg-surface p-5 transition hover:border-line-strong hover:shadow-float hover:-translate-y-px">
             <span className="mb-4 block h-1.5 w-8 rounded-full" style={{ background: COLORS[p.color] ?? COLORS.slate }} />
             <h3 className="font-medium">{p.name}</h3>
             <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-muted">{p.description || "No description"}</p>

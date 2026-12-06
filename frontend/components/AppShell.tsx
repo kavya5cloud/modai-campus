@@ -55,21 +55,21 @@ function WorkspaceSwitcher() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-hover"
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-hover"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <Logo size={26} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold">{workspace.name}</span>
-          <span className="block text-[11px] capitalize text-faint">
+          <span className="block truncate text-[14px] tracking-[-0.01em]">{workspace.name}</span>
+          <span className="meta block text-[10px]">
             {workspace.kind} · {workspace.role}
           </span>
         </span>
         <ChevronsUpDown size={14} className="text-faint" />
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-2xl bg-surface p-1.5 shadow-float ring-1 ring-black/5">
+        <div role="menu" className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-xl bg-surface p-1.5 shadow-float ring-1 ring-black/10">
           <p className="px-2.5 pb-1 pt-1.5 text-[11px] text-faint">{user.email}</p>
           {workspaces.map((w) => (
             <button
@@ -108,7 +108,7 @@ function RecentDocs() {
   if (!data?.length) return null;
   return (
     <div className="mt-6">
-      <p className="eyebrow mb-2 px-3">Recent</p>
+      <p className="meta mb-3 px-3">Recent</p>
       {data.map((d) => (
         <Link
           key={d.id}
@@ -118,7 +118,7 @@ function RecentDocs() {
             pathname === `/documents/${d.id}` && "text-ink",
           )}
         >
-          <span className={cx("h-1 w-1 shrink-0 rounded-full", pathname === `/documents/${d.id}` ? "bg-ink" : "bg-line-strong")} />
+          <span className={cx("h-px w-2 shrink-0", pathname === `/documents/${d.id}` ? "bg-ink" : "bg-line-strong")} />
           <span className="truncate">{d.title || "Untitled"}</span>
         </Link>
       ))}
@@ -150,23 +150,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <WorkspaceSwitcher />
       <button
         onClick={() => setPaletteOpen(true)}
-        className="mt-4 flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-[13px] text-faint shadow-[var(--shadow-soft)] ring-1 ring-line transition hover:text-muted hover:ring-line-strong"
+        className="mt-5 flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] text-faint transition hover:border-line-strong hover:text-muted"
       >
         <Search size={14} strokeWidth={1.8} />
         <span className="flex-1 text-left">Search or ask…</span>
-        <kbd className="font-sans text-[10px] tracking-wider text-faint">⌘K</kbd>
+        <kbd className="font-mono text-[10.5px] text-faint">⌘K</kbd>
       </button>
-      <div className="mt-6 space-y-px">
+      <div className="mt-8 space-y-0.5">
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             className={cx(
-              "flex items-center gap-3 rounded-xl px-3 py-[7px] text-[13.5px] transition-all",
-              active(href) ? "bg-surface font-medium text-ink shadow-[var(--shadow-soft)] ring-1 ring-line" : "text-muted hover:bg-hover/70 hover:text-ink",
+              "relative flex items-center gap-3 px-3 py-[7px] text-[14px] tracking-[-0.005em] transition-colors",
+              active(href) ? "text-ink" : "text-muted hover:text-ink",
             )}
           >
-            <Icon size={16} strokeWidth={1.6} className={active(href) ? "text-ink" : "text-faint"} />
+            {active(href) && <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-ink" />}
+            <Icon size={16} strokeWidth={1.4} className={active(href) ? "text-ink" : "text-faint"} />
             {label}
           </Link>
         ))}
@@ -174,27 +175,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         <RecentDocs />
       </div>
-      <p className="px-3 pt-3 text-[10px] font-medium tracking-[0.22em] text-faint">MODAI</p>
+      <p className="meta px-3 pt-3 text-[10px]">MODAI · v0.1</p>
     </nav>
   );
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <aside className="hidden w-[248px] shrink-0 border-r border-line/70 bg-[#f6f5f1] md:block">{sidebar}</aside>
+      <aside className="hidden w-[256px] shrink-0 border-r border-line bg-white md:block">{sidebar}</aside>
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-[#161614]/25 backdrop-blur-sm md:hidden" onClick={() => setMobileOpen(false)}>
-          <aside className="h-full w-72 bg-[#f6f5f1] shadow-float" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 bg-white/60 backdrop-blur-[3px] md:hidden" onClick={() => setMobileOpen(false)}>
+          <aside className="h-full w-72 bg-white shadow-float" onClick={(e) => e.stopPropagation()}>
             {sidebar}
           </aside>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b border-line/70 bg-canvas/80 px-4 py-2.5 backdrop-blur md:hidden">
+        <div className="flex items-center gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur md:hidden">
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 hover:bg-hover" aria-label="Open navigation">
             <Menu size={18} />
           </button>
           <Logo size={22} />
-          <span className="text-[12px] font-semibold tracking-[0.22em]">MODAI</span>
+          <span className="font-serif text-[1.2rem] leading-none">MODAI</span>
         </div>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>

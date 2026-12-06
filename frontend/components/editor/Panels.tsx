@@ -39,7 +39,7 @@ export function CommentsPanel({ docId, canComment, selectedText }: { docId: stri
         </label>
         {data && roots.length === 0 && <p className="py-8 text-center text-sm text-faint">No comments yet. Select text and leave a comment to discuss it.</p>}
         {roots.map((c) => (
-          <div key={c.id} className={cx("rounded-2xl border border-line/80 bg-surface p-3", c.resolved && "opacity-60")}>
+          <div key={c.id} className={cx("rounded-xl border border-line bg-surface p-3", c.resolved && "opacity-60")}>
             {c.anchor_text && <p className="mb-2 border-l-2 border-accent pl-2 text-xs italic text-muted line-clamp-2">{c.anchor_text}</p>}
             {[c, ...replies(c.id)].map((m) => (
               <div key={m.id} className="mb-2">

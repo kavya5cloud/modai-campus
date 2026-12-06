@@ -7,6 +7,7 @@ import { ChevronRight, Play, Plus, Trash2, Workflow as WorkflowIcon } from "luci
 import { api } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
+import { Dither } from "@/components/Dither";
 import { DocPicker } from "@/components/DocPicker";
 import { RunStatus, type Run, type Workflow } from "@/components/WorkflowBits";
 import { Button, Card, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Textarea } from "@/components/ui";
@@ -45,15 +46,23 @@ export default function WorkflowsPage() {
           )
         }
       />
-      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-        <div className="grid content-start gap-3 sm:grid-cols-2">
+      <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:gap-16">
+        <div className="grid content-start gap-x-8 gap-y-14 sm:grid-cols-2">
           {wfs.data?.workflows.map((w) => (
-            <Card key={w.id} className="flex flex-col p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <WorkflowIcon size={16} />
+            <article key={w.id} className="group flex flex-col">
+              <button
+                onClick={() => canEdit && setRunning(w)}
+                className="relative block h-40 overflow-hidden rounded-[3px] bg-[#e9eee2]"
+                aria-label={`Run ${w.name}`}
+                tabIndex={-1}
+              >
+                <Dither seed={w.name} light={0.8} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
+              </button>
+              <div className="mt-3 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
+                <span>
+                  {w.builtin ? "Built-in" : "Custom"}
+                  <span className="ml-4 text-faint">{w.steps.length} {w.steps.length === 1 ? "step" : "steps"}</span>
                 </span>
-                <h3 className="flex-1 font-medium">{w.name}</h3>
                 {!w.builtin && canEdit && (
                   <button
                     className="text-faint hover:text-danger"
@@ -64,37 +73,38 @@ export default function WorkflowsPage() {
                       wfs.reload();
                     }}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} strokeWidth={1.5} />
                   </button>
                 )}
               </div>
-              <p className="flex-1 text-sm text-muted">{w.description || "Custom workflow"}</p>
-              <ol className="mt-4 flex flex-wrap items-center gap-1 text-[11px] text-faint">
+              <h3 className="mt-2 font-serif text-[1.75rem] leading-tight">{w.name}</h3>
+              <p className="mt-1.5 flex-1 text-[13.5px] leading-relaxed text-muted">{w.description || "Custom workflow"}</p>
+              <ol className="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-faint">
                 {w.steps.map((s, i) => (
-                  <li key={s.id} className="flex items-center gap-1">
-                    {i > 0 && <ChevronRight size={11} />}
-                    <span className="rounded bg-subtle px-1.5 py-0.5">{s.title || s.type}</span>
+                  <li key={s.id} className="flex items-center gap-1.5">
+                    {i > 0 && <span>→</span>}
+                    <span>{s.title || s.type}</span>
                   </li>
                 ))}
               </ol>
               {canEdit && (
                 <Button className="mt-4 self-start" size="sm" variant="primary" onClick={() => setRunning(w)}>
-                  <Play size={12} /> Run
+                  <Play size={11} strokeWidth={1.8} /> Run
                 </Button>
               )}
-            </Card>
+            </article>
           ))}
         </div>
         <aside>
-          <h2 className="mb-3 text-sm font-semibold">Run history</h2>
+          <h2 className="meta mb-3 text-muted">Run history</h2>
           {runs.data?.length === 0 && <EmptyState icon={<Play size={18} />} title="No runs yet" description="Runs you start appear here with their step-by-step results." />}
-          <ul className="space-y-1.5">
+          <ul className="border-t border-line">
             {runs.data?.map((r) => (
               <li key={r.id}>
-                <Link href={`/workflows/runs/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line/80 bg-surface px-3 py-2.5 hover:border-line-strong">
+                <Link href={`/workflows/runs/${r.id}`} className="flex items-center gap-3 border-b border-line py-3 hover:text-ink">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{r.workflow_name}</span>
-                    <span className="block text-[11px] text-faint">{timeAgo(r.created_at)}</span>
+                    <span className="block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(r.created_at)}</span>
                   </span>
                   <RunStatus status={r.status} />
                 </Link>

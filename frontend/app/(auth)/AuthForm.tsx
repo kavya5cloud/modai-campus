@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { Wordmark } from "@/components/Logo";
+import { Dither } from "@/components/Dither";
 import { Button, ErrorNote, Input, Label } from "@/components/ui";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -31,24 +32,22 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="flex min-h-screen">
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-[#161614] p-14 text-[#f4f2ec] lg:flex">
-        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgb(44_79_67/0.55),transparent_65%)]" />
-        <span className="relative text-[13px] font-semibold tracking-[0.28em]">MODAI</span>
-        <div className="relative">
-          <p className="font-serif text-[3.4rem] leading-[1.02]">
-            Your knowledge.
+      <div className="hidden w-[56%] flex-col border-r border-line p-12 lg:flex xl:p-16">
+        <Wordmark />
+        <div className="mt-auto">
+          <h2 className="font-serif text-[4.2rem] leading-[0.98] xl:text-[5rem]">
+            Your knowledge. Connected.
             <br />
-            <span className="italic text-[#f4f2ec]/55">Connected.</span>
-            <br />
-            Your work.
-            <br />
-            <span className="italic text-[#f4f2ec]/55">Intelligent.</span>
-          </p>
-          <p className="mt-8 max-w-sm text-[14px] leading-relaxed text-[#f4f2ec]/60">
-            Write, organize and research in one quiet workspace, with an assistant that reads your documents and cites its sources.
-          </p>
+            <span className="text-faint">Your work. Intelligent.</span>
+          </h2>
+          <div className="relative mt-12 h-[240px] overflow-hidden rounded-[3px] bg-[#e9eee2] xl:h-[280px]">
+            <Dither seed="modai-signin" className="absolute inset-0 h-full w-full" />
+          </div>
+          <div className="mt-4 flex justify-between font-mono text-[11.5px] uppercase tracking-[0.14em]">
+            <span>Knowledge workspace</span>
+            <span className="text-faint">Write · Research · Cite</span>
+          </div>
         </div>
-        <p className="relative text-[11px] tracking-wide text-[#f4f2ec]/35">© MODAI</p>
       </div>
       <div className="flex flex-1 items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-[360px] space-y-5">
@@ -56,8 +55,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Wordmark />
           </div>
           <div className="pb-2">
-            <h1 className="font-serif text-[2.6rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
-            <p className="mt-3 text-sm text-muted">{mode === "signup" ? "Create your workspace in a few seconds." : "Sign in to your workspace."}</p>
+            <h1 className="font-serif text-[2.8rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
+            <p className="mt-4 font-mono text-[12px] text-faint">{mode === "signup" ? "Create your workspace in a few seconds." : "Sign in to your workspace."}</p>
           </div>
           {mode === "signup" && (
             <label className="block">
@@ -86,9 +85,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </Button>
           <p className="text-center text-sm text-muted">
             {mode === "signup" ? (
-              <>Already have an account? <Link className="text-accent hover:underline" href="/login">Sign in</Link></>
+              <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/login">Sign in</Link></>
             ) : (
-              <>New to MODAI? <Link className="text-accent hover:underline" href="/signup">Create an account</Link></>
+              <>New to MODAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/signup">Create an account</Link></>
             )}
           </p>
         </form>

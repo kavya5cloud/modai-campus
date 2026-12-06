@@ -152,11 +152,11 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 bg-canvas/85 px-5 py-2.5 backdrop-blur-md">
-          <Link href={project ? `/projects/${project.id}` : "/documents"} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] text-muted transition hover:bg-hover hover:text-ink">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white/90 px-5 py-2.5 backdrop-blur-md">
+          <Link href={project ? `/projects/${project.id}` : "/documents"} className="flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted transition hover:text-ink">
             <ArrowLeft size={15} /> {project?.name ?? "Documents"}
           </Link>
-          <span className={cx("ml-1 text-xs", status === "conflict" || status === "error" ? "text-danger" : "text-faint")} aria-live="polite">
+          <span className={cx("ml-2 font-mono text-[11px] uppercase tracking-[0.12em]", status === "conflict" || status === "error" ? "text-danger" : "text-faint")} aria-live="polite">
             {canEdit ? statusText[status] : `View only · ${initial.permission}`}
           </span>
           {initial.visibility === "private" && <Lock size={13} className="text-faint" aria-label="Private" />}
@@ -165,7 +165,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               <button
                 key={key}
                 onClick={() => setPanel(panel === key ? null : key)}
-                className={cx("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition", panel === key ? "bg-ink text-white" : "text-muted hover:bg-hover hover:text-ink")}
+                className={cx("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition", panel === key ? "bg-ink text-white" : "text-muted hover:bg-hover hover:text-ink")}
                 aria-pressed={panel === key}
               >
                 {icon}
@@ -176,11 +176,11 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               <Share2 size={13} /> Share
             </Button>
             <div className="relative">
-              <button onClick={() => setMenuOpen(!menuOpen)} className="rounded-full p-1.5 text-muted hover:bg-hover" aria-label="More actions">
+              <button onClick={() => setMenuOpen(!menuOpen)} className="rounded-md p-1.5 text-muted hover:bg-hover" aria-label="More actions">
                 <Ellipsis size={16} />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-2xl bg-surface p-1.5 shadow-float ring-1 ring-black/5" onMouseLeave={() => setMenuOpen(false)}>
+                <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl bg-surface p-1.5 shadow-float ring-1 ring-black/10" onMouseLeave={() => setMenuOpen(false)}>
                   {canEdit && (
                     <MenuItem icon={<FolderInput size={14} />} onClick={() => (setMenuOpen(false), setMoveOpen(true))}>
                       Move to project
@@ -224,7 +224,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {canEdit && editor && (
-            <div className="sticky top-0 z-10 border-b border-line/60 bg-canvas/90 px-6 py-1.5 backdrop-blur-md">
+            <div className="sticky top-0 z-10 border-b border-line bg-white/90 px-6 py-1.5 backdrop-blur-md">
               <div className="mx-auto max-w-3xl">
                 <Toolbar editor={editor} />
               </div>
@@ -247,7 +247,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               rows={1}
               placeholder="Untitled"
               aria-label="Title"
-              className="mb-8 w-full resize-none overflow-hidden bg-transparent font-serif text-[3.1rem] leading-[1.05] outline-none placeholder:text-line-strong [field-sizing:content]"
+              className="mb-10 w-full resize-none overflow-hidden bg-transparent font-serif text-[3.4rem] leading-[1.12] pb-1 outline-none placeholder:text-line-strong [field-sizing:content]"
             />
             <DocEditorContent editor={editor} />
           </article>
@@ -255,7 +255,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
       </div>
 
       {panel && (
-        <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line/70 bg-surface md:flex">
+        <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-surface md:flex">
           <div className="flex items-center justify-between px-5 pb-2 pt-4">
             <h2 className="font-serif text-[1.55rem] leading-none">{tabs.find((t) => t[0] === panel)?.[1]}</h2>
             <button onClick={() => setPanel(null)} className="text-xs text-faint hover:text-ink">Close</button>

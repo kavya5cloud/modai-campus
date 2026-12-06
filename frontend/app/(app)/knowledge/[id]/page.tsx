@@ -96,7 +96,7 @@ export default function SourcePage() {
             <h2 className="mb-3 text-sm font-semibold">Extracted content <span className="font-normal text-faint">({s.chunks.length} passages indexed)</span></h2>
             <div className="space-y-2">
               {s.chunks.map((c) => (
-                <div key={c.ordinal} className="rounded-2xl border border-line/80 bg-surface p-4">
+                <div key={c.ordinal} className="rounded-xl border border-line bg-surface p-4">
                   {(c.heading || c.page) && (
                     <p className="mb-1.5 text-xs text-faint">
                       {c.heading}

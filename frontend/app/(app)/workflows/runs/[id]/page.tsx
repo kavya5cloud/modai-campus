@@ -56,7 +56,7 @@ export default function RunPage() {
 
       {run.error && <div className="mb-6"><ErrorNote>{run.error}</ErrorNote></div>}
       {run.output_document_id && (
-        <Link href={`/documents/${run.output_document_id}`} className="mb-6 flex items-center gap-2 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent hover:underline">
+        <Link href={`/documents/${run.output_document_id}`} className="mb-6 flex items-center gap-2 rounded-xl bg-accent-soft px-4 py-3 text-sm text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
           <FileText size={16} /> Open the document this run created
         </Link>
       )}

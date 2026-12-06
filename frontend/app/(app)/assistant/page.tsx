@@ -168,7 +168,7 @@ function Assistant() {
                 </p>
                 <div className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line/80 bg-surface px-4 py-3 text-left text-sm text-muted hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-soft)]">
+                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm text-muted hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-soft)]">
                       {s}
                     </button>
                   ))}
@@ -408,7 +408,7 @@ function ToolModal({ tool, onClose }: { tool: keyof typeof TOOL_META; onClose: (
       </form>
       <ErrorNote>{error}</ErrorNote>
       {(out || busy) && (
-        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-2xl border border-line/80 bg-canvas p-4">
+        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-line bg-canvas p-4">
           <Markdown text={out} citations={cites} streaming={busy} />
           <SourceList citations={cites} />
         </div>
