@@ -1,0 +1,16 @@
+# Development: publish internal services on this machine only (127.0.0.1), for debugging and local tools.
+#   docker compose -f docker-compose.yml -f compose.dev.yml up -d
+services:
+  backend:
+    ports: ["127.0.0.1:8000:8000"]
+  db:
+    ports: ["127.0.0.1:5432:5432"]
+  redis:
+    ports: ["127.0.0.1:6379:6379"]
+  minio:
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+  ollama:
+    ports: ["127.0.0.1:11434:11434"]
+networks:
+  # Published ports need a network that is not internal.
+  data: { internal: false }

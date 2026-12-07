@@ -3,12 +3,13 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import serializers as S
 from app.core.db import get_db
+from app.core.emails import CampusEmail
 from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
 from app.models import Comment, Document, DocumentShare, DocumentVersion, Folder, Membership, Project, User
@@ -277,7 +278,7 @@ def delete_comment(document_id: uuid.UUID, comment_id: uuid.UUID, member: Member
 
 
 class ShareIn(BaseModel):
-    email: EmailStr
+    email: CampusEmail
     permission: Literal["view", "comment", "edit"] = "view"
 
 

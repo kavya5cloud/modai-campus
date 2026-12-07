@@ -97,10 +97,10 @@ class ModaiRuntimeLLM(LLM):
             "messages": [{"role": "system", "content": system}, *messages],
         }
         try:
-            with httpx.Client(timeout=httpx.Timeout(300, connect=10)) as client:
+            with httpx.Client(timeout=httpx.Timeout(get_settings().llm_timeout_seconds, connect=10)) as client:
                 with client.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=headers) as r:
                     if r.status_code >= 400:
-                        raise LLMError(f"The MODAI runtime returned an error ({r.status_code}).")
+                        raise LLMError(f"The local model server returned an error ({r.status_code}). Check that the model {self.model!r} is installed.")
                     for line in r.iter_lines():
                         if not line.startswith("data:"):
                             continue
@@ -114,7 +114,7 @@ class ModaiRuntimeLLM(LLM):
                         if delta:
                             yield delta
         except httpx.HTTPError as exc:
-            raise LLMError("Could not reach the MODAI runtime.") from exc
+            raise LLMError("Could not reach the local model server.") from exc
 
 
 class LocalLLM(LLM):
@@ -129,13 +129,17 @@ class LocalLLM(LLM):
 def get_llm() -> LLM:
     s = get_settings()
     provider = s.llm_provider
+    has_external_key = bool(s.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
     if provider == "auto":
-        if s.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
-            provider = "anthropic"
-        elif s.modai_base_url:
+        if s.modai_base_url:
             provider = "modai"
+        elif has_external_key and s.allow_external_ai:
+            provider = "anthropic"
         else:
             provider = "local"
+    if provider == "anthropic" and not s.allow_external_ai:
+        log.warning("LLM_PROVIDER=anthropic ignored: ALLOW_EXTERNAL_AI is false; using extractive answers")
+        provider = "local"
     if provider == "anthropic":
         return AnthropicLLM(s.anthropic_api_key or None, s.anthropic_model, s.anthropic_effort, s.anthropic_refusal_fallbacks)
     if provider == "modai":

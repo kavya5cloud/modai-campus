@@ -23,8 +23,14 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     csrf_header: str = "x-requested-with"
 
-    # Storage
+    # Storage: "local" directory, or "s3" for an S3-compatible store on campus (MinIO by default)
+    storage_backend: Literal["local", "s3"] = "local"
     storage_dir: Path = Path("./storage")
+    s3_endpoint: str = ""
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_bucket: str = "modai"
+    s3_region: str = "us-east-1"
     max_upload_mb: int = 50
 
     # Background tasks: "thread" (in-process), "rq" (Redis queue), "sync" (inline; tests)
@@ -41,6 +47,9 @@ class Settings(BaseSettings):
     # LLM: "anthropic", "modai" (OpenAI-compatible endpoint for the existing MODAI runtime),
     # "local" (no model: extractive answers built from retrieved passages), or "auto".
     llm_provider: Literal["auto", "anthropic", "modai", "local"] = "auto"
+    # On-prem default: documents and questions never leave the institution. The operator must opt in
+    # before any external AI provider (e.g. Anthropic) is used, even if a key is present.
+    allow_external_ai: bool = False
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-opus-5-5"
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
@@ -49,6 +58,7 @@ class Settings(BaseSettings):
     modai_model: str = "modai"
     modai_api_key: str = ""
     llm_max_tokens: int = 16000
+    llm_timeout_seconds: int = 300
 
     # Retrieval
     chunk_size: int = 1200

@@ -1,13 +1,14 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import serializers as S
 from app.core.config import get_settings
 from app.core.db import get_db
+from app.core.emails import CampusEmail
 from app.core.errors import AppError, Conflict, Unauthorized
 from app.core.security import hash_password, hash_token, login_limiter, new_session_token, verify_password
 from app.deps import current_session, current_user
@@ -18,13 +19,13 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 class RegisterIn(BaseModel):
-    email: EmailStr
+    email: CampusEmail
     name: str = Field(min_length=1, max_length=200)
     password: str = Field(min_length=8, max_length=200)
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    email: CampusEmail
     password: str
 
 

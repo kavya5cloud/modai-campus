@@ -9,3 +9,9 @@ node_modules/
 frontend/next-env.d.ts
 *.tsbuildinfo
 .DS_Store
+deploy/certs/*.crt
+deploy/certs/*.key
+deploy/certs/*.pem
+backups/
+.env.tmp
+*.zip

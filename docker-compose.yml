@@ -1,59 +1,195 @@
-# Full stack: Postgres + pgvector, Redis, API, background worker, web.
-#   docker compose up --build      then open http://localhost:3000
-# Put ANTHROPIC_API_KEY (or MODAI_BASE_URL) in a .env file next to this one to enable written answers.
-x-backend-env: &backend-env
-  DATABASE_URL: postgresql+psycopg://modai:modai@db:5432/modai
-  REDIS_URL: redis://redis:6379/0
+# modAI: self-hosted campus deployment.
+#
+#   ./install.sh                  first install: secrets, certificate, CPU/GPU detection, model download
+#   docker compose up -d          start (reads .env; on GPU servers .env adds compose.gpu.yml)
+#   docker compose ps             status and health
+#
+# Only the reverse proxy publishes ports. Data services sit on an internal network with no route out,
+# and the model server is reachable only from the API and worker.
+name: modai
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-api-env: &api-env
+  ENVIRONMENT: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://modai:${POSTGRES_PASSWORD:?run ./install.sh first}@db:5432/modai
+  REDIS_URL: redis://:${REDIS_PASSWORD:?run ./install.sh first}@redis:6379/0
   TASK_BACKEND: rq
-  STORAGE_DIR: /app/storage
-  CORS_ORIGINS: '["http://localhost:3000"]'
-  COOKIE_SECURE: "false"
-  LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT: http://minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-modai}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?run ./install.sh first}
+  S3_BUCKET: modai
+  CORS_ORIGINS: '["https://${MODAI_HOSTNAME:-localhost}"]'
+  COOKIE_SECURE: "true"
+  # Trust X-Forwarded-For from the proxy, so rate limits and audit logs see real client addresses.
+  FORWARDED_ALLOW_IPS: "*"
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+  # Local AI: Ollama's OpenAI-compatible API. Nothing leaves campus unless ALLOW_EXTERNAL_AI=true.
+  LLM_PROVIDER: ${LLM_PROVIDER:-modai}
+  MODAI_BASE_URL: http://ollama:11434/v1
+  MODAI_MODEL: ${MODAI_MODEL:-granite3.3:2b}
+  LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
+  ALLOW_EXTERNAL_AI: ${ALLOW_EXTERNAL_AI:-false}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-  MODAI_BASE_URL: ${MODAI_BASE_URL:-}
-  MODAI_MODEL: ${MODAI_MODEL:-modai}
 
 services:
-  db:
-    image: pgvector/pgvector:pg16
+  proxy:
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     environment:
-      POSTGRES_USER: modai
-      POSTGRES_PASSWORD: modai
-      POSTGRES_DB: modai
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U modai"]
-      interval: 3s
-      retries: 20
-
-  redis:
-    image: redis:7-alpine
-
-  backend:
-    build: ./backend
-    environment: *backend-env
-    volumes: [storage:/app/storage]
+      MODAI_HOSTNAME: ${MODAI_HOSTNAME:-localhost}
+      NGINX_HSTS_MAX_AGE: ${NGINX_HSTS_MAX_AGE:-0}
+      NGINX_MAX_BODY: ${NGINX_MAX_BODY:-64m}
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
     depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_started }
-    # Not published: the web app reaches the API over the compose network.
-    # To call the API from your machine, add: ports: ["8000:8000"]
-    expose: ["8000"]
-
-  worker:
-    build: ./backend
-    environment: *backend-env
-    volumes: [storage:/app/storage]
-    depends_on: [backend]
-    command: ["rq", "worker", "modai", "--url", "redis://redis:6379/0"]
+      web: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [edge]
+    logging: *logging
 
   web:
     build:
       context: ./frontend
       args: { MODAI_API_URL: http://backend:8000 }
-    depends_on: [backend]
-    ports: ["3000:3000"]
+    image: modai-web:${MODAI_VERSION:-local}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    networks: [edge]
+    logging: *logging
+
+  backend:
+    build: ./backend
+    image: modai-api:${MODAI_VERSION:-local}
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    networks: [edge, data, ai]
+    logging: *logging
+
+  worker:
+    image: modai-api:${MODAI_VERSION:-local}
+    restart: unless-stopped
+    environment: *api-env
+    command: ["sh", "-c", "exec rq worker modai --url \"$$REDIS_URL\""]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=3).ping()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [data, ai]
+    logging: *logging
+
+  db:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: modai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./install.sh first}
+      POSTGRES_DB: modai
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modai -d modai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+    logging: *logging
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:7-alpine}
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run ./install.sh first}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --appendonly yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [data]
+    logging: *logging
+
+  minio:
+    # MinIO no longer publishes free images on Docker Hub. This is Chainguard's build of upstream MinIO.
+    # Mirror it into the campus registry and set MINIO_IMAGE to pin a version.
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-modai}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run ./install.sh first}
+      MINIO_BROWSER_REDIRECT: "false"
+    volumes: [miniodata:/data]
+    healthcheck:
+      # The image has bash but no curl or grep, so the check speaks HTTP over /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r _ code _ <&3 && [ \"$$code\" = 200 ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [data]
+    logging: *logging
+
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21}
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-2}
+      # Downloads go through the campus proxy, if there is one. Leave empty on air-gapped servers.
+      HTTPS_PROXY: ${MODEL_DOWNLOAD_PROXY:-}
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks: [ai]
+    logging: *logging
+
+networks:
+  edge: {}
+  # internal: no route to anything outside this host.
+  data: { internal: true }
+  # Not internal, so models can be downloaded at install time. Nothing on it publishes a port.
+  ai: {}
 
 volumes:
   pgdata:
-  storage:
+  redisdata:
+  miniodata:
+  ollama:

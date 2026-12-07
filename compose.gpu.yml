@@ -1,0 +1,12 @@
+# GPU servers: give the model server every NVIDIA GPU on the host.
+# Needs the NVIDIA driver and NVIDIA Container Toolkit. install.sh adds this file to COMPOSE_FILE in .env
+# when it finds a GPU, so plain `docker compose` commands include it.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

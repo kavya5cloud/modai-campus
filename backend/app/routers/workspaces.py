@@ -1,12 +1,13 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import serializers as S
 from app.core.db import get_db
+from app.core.emails import CampusEmail
 from app.core.errors import AppError, NotFound
 from app.deps import current_user, workspace_member
 from app.models import ROLES, Activity, Document, Membership, Project, Source, User, Workspace
@@ -69,7 +70,7 @@ def delete_workspace(member: Membership = Depends(workspace_member), db: Session
 
 
 class MemberIn(BaseModel):
-    email: EmailStr
+    email: CampusEmail
     role: str = "editor"
 
 

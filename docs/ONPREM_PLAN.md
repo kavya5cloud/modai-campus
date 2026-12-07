@@ -1,6 +1,6 @@
 # modAI on-premise campus platform: audit and plan
 
-Status: **proposal, awaiting approval.** Nothing in the running code changes until the decisions at the end are approved.
+Status: **approved defaults; M2 (local deployment) built and tested.** See section 9 for the decisions taken.
 
 ## 0. Summary
 
@@ -202,3 +202,25 @@ All migrations are **additive**. Existing tables and endpoints are kept, and not
 - **D4.** Approved model families and licences.
 - **D5.** Confirm the defaults: Nginx, Ollama for the pilot then vLLM, Keycloak, MinIO, and no Kubernetes.
 - **D6.** Retention periods and data classes, owned by the registrar, legal and IT security.
+
+## 9. Decisions taken and progress
+
+| Decision | Answer |
+|---|---|
+| D1 Repository access | **Open.** The original repository still can't be read from the build environment. |
+| D2 Identity source | **Open.** Needed before M3 (SSO). |
+| D3 Hardware | Both CPU and GPU are supported. The installer detects an NVIDIA GPU and falls back to CPU. |
+| D4 Models | Defaults chosen for the operator: `granite3.3:2b` (CPU) and `granite3.3:8b` (GPU), both Apache-2.0. The operator can switch to any Ollama model. |
+| D5 Defaults | Approved: Nginx, Ollama then vLLM, Keycloak, MinIO, no Kubernetes. |
+| D6 Retention | Set by the operator through configuration. Backup retention is `BACKUP_KEEP_DAYS` today. Content retention arrives with M4/M8. |
+
+**M2 delivered:**
+- `install.sh`, `docker-compose.yml` with internal networks, `compose.gpu.yml`, `compose.dev.yml` and `.env.example`.
+- Nginx with TLS, redirect, security headers, rate limits and SSE.
+- MinIO file storage through a generic S3 backend, and Ollama local inference.
+- Healthchecks on every service, a `/api/health/ready` dependency check, and `scripts/backup.sh` / `restore.sh`.
+- `ALLOW_EXTERNAL_AI` guard (off by default), campus email domains such as `.local` accepted, and `docs/DEPLOY.md`.
+
+**How it was verified:** a clean install on Docker; a browser signup with a `.local` address; an upload stored in MinIO and indexed by the worker; a cited answer from the local CPU model, streamed through Nginx; the HTTP→HTTPS redirect; the login rate limit; and a backup, wipe and restore cycle. 30 backend tests pass.
+
+**Note:** MinIO no longer publishes free container images. The default is Chainguard's build of MinIO (`MINIO_IMAGE`). Because storage uses the S3 API, Ceph RGW or SeaweedFS can replace it through configuration alone.
