@@ -36,7 +36,9 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }
-    ports: ["8000:8000"]
+    # Not published: the web app reaches the API over the compose network.
+    # To call the API from your machine, add: ports: ["8000:8000"]
+    expose: ["8000"]
 
   worker:
     build: ./backend
