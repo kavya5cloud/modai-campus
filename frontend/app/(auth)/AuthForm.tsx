@@ -32,15 +32,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="flex min-h-screen">
-      <div className="hidden w-[56%] flex-col border-r border-line p-12 lg:flex xl:p-16">
+      <div className="sticky top-0 hidden h-screen w-[56%] flex-col border-r border-line p-12 lg:flex xl:p-16">
         <Wordmark />
-        <div className="mt-auto">
-          <h2 className="font-serif text-[4.2rem] leading-[0.98] xl:text-[5rem]">
+        <div className="flex min-h-0 flex-1 flex-col justify-end pt-14">
+          <h2 className="font-serif leading-[0.98]" style={{ fontSize: "clamp(2.6rem, min(5.2vw, 8.4vh), 5rem)" }}>
             Your knowledge. Connected.
             <br />
             <span className="text-faint">Your work. Intelligent.</span>
           </h2>
-          <div className="relative mt-12 h-[240px] overflow-hidden rounded-[3px] bg-[#e9eee2] xl:h-[280px]">
+          <div className="relative mt-[clamp(1.5rem,5vh,3rem)] min-h-[88px] flex-1 basis-0 overflow-hidden rounded-[3px] bg-[#e9eee2]" style={{ maxHeight: 280 }}>
             <Dither seed="modai-signin" className="absolute inset-0 h-full w-full" />
           </div>
           <div className="mt-4 flex justify-between font-mono text-[11.5px] uppercase tracking-[0.14em]">
