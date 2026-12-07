@@ -87,7 +87,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {mode === "signup" ? (
               <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/login">Sign in</Link></>
             ) : (
-              <>New to MODAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/signup">Create an account</Link></>
+              <>New to modAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/signup">Create an account</Link></>
             )}
           </p>
         </form>

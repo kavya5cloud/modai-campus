@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* MODAI design tokens: white paper, black ink, hairline rules, monospace metadata, a moss green for imagery. */
+/* modAI design tokens: white paper, black ink, hairline rules, monospace metadata, a moss green for imagery. */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   /* "serif" is the display face: a light, tightly tracked grotesk */

@@ -21,7 +21,7 @@ import {
 import { api, type DocSummary } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
-import { Logo } from "./Logo";
+import { BrandLogo, WorkspaceMark } from "./Logo";
 import { CommandPalette } from "./CommandPalette";
 import { cx } from "./ui";
 
@@ -59,7 +59,7 @@ function WorkspaceSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <Logo size={26} />
+        <WorkspaceMark name={workspace.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] tracking-[-0.01em]">{workspace.name}</span>
           <span className="meta block text-[10px]">
@@ -146,7 +146,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   const sidebar = (
-    <nav className="flex h-full flex-col px-3 pb-4 pt-4" aria-label="Main">
+    <nav className="flex h-full flex-col px-3 pb-4 pt-6" aria-label="Main">
+      <Link href="/" className="mb-6 block px-2" aria-label="modAI home">
+        <BrandLogo height={24} />
+      </Link>
       <WorkspaceSwitcher />
       <button
         onClick={() => setPaletteOpen(true)}
@@ -175,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         <RecentDocs />
       </div>
-      <p className="meta px-3 pt-3 text-[10px]">MODAI · v0.1</p>
+      <p className="meta px-3 pt-3 text-[10px]">v0.1</p>
     </nav>
   );
 
@@ -194,8 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 hover:bg-hover" aria-label="Open navigation">
             <Menu size={18} />
           </button>
-          <Logo size={22} />
-          <span className="font-serif text-[1.2rem] leading-none">MODAI</span>
+          <BrandLogo height={20} />
         </div>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>

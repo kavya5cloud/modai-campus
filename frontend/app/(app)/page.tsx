@@ -128,7 +128,7 @@ export default function HomePage() {
                 onChange={(e) => setAsk(e.target.value)}
                 placeholder="Ask anything about your workspace…"
                 className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
-                aria-label="Ask MODAI"
+                aria-label="Ask modAI"
               />
               <button aria-label="Ask" className={cx("flex h-8 w-8 items-center justify-center rounded-md transition", ask.trim() ? "bg-ink text-white" : "text-faint")}>
                 <ArrowUpRight size={16} strokeWidth={1.5} />

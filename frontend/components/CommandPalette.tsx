@@ -48,7 +48,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const items: Item[] = q.trim()
     ? [
-        { key: "ask", icon: <Sparkles size={15} />, title: `Ask MODAI: “${q}”`, href: `/assistant?q=${encodeURIComponent(q)}` },
+        { key: "ask", icon: <Sparkles size={15} />, title: `Ask modAI: “${q}”`, href: `/assistant?q=${encodeURIComponent(q)}` },
         ...(res?.documents ?? []).map((d) => ({ key: d.id, icon: <FileText size={15} />, title: d.title, sub: "Document", href: `/documents/${d.id}` })),
         ...(res?.projects ?? []).map((p) => ({ key: p.id, icon: <FolderKanban size={15} />, title: p.name, sub: "Project", href: `/projects/${p.id}` })),
         ...(res?.files ?? []).map((f) => ({ key: f.id, icon: <BookOpen size={15} />, title: f.title, sub: "File", href: `/knowledge/${f.id}` })),

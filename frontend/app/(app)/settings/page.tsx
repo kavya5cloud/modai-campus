@@ -261,7 +261,7 @@ function AISettings() {
   const provider = health.data?.llm_provider;
   const label: Record<string, string> = {
     anthropic: "Claude (Anthropic API)",
-    modai: "MODAI runtime",
+    modai: "modAI runtime",
     local: "None — extractive answers only",
   };
   return (
@@ -276,7 +276,7 @@ function AISettings() {
         {provider === "local" && (
           <p className="mt-3 text-sm text-muted">
             No model is configured on the server, so the assistant returns cited passages instead of written answers, and writing tools are unavailable. Set
-            <code className="mx-1 rounded bg-subtle px-1">ANTHROPIC_API_KEY</code> or point <code className="mx-1 rounded bg-subtle px-1">MODAI_BASE_URL</code> at your MODAI runtime.
+            <code className="mx-1 rounded bg-subtle px-1">ANTHROPIC_API_KEY</code> or point <code className="mx-1 rounded bg-subtle px-1">MODAI_BASE_URL</code> at your modAI runtime.
           </p>
         )}
         <p className="mt-3 text-sm text-muted">

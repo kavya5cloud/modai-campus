@@ -6,7 +6,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "MODAI", template: "%s · MODAI" },
+  title: { default: "modAI", template: "%s · modAI" },
   description: "Your knowledge. Connected. Your work. Intelligent.",
 };
 

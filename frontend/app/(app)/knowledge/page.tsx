@@ -67,7 +67,7 @@ export default function KnowledgePage() {
     <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
       <PageHeader
         title="Knowledge"
-        description="Files and documents MODAI can search, cite and reason over."
+        description="Files and documents modAI can search, cite and reason over."
         actions={
           canEdit && (
             <Button variant="primary" onClick={() => fileRef.current?.click()} disabled={uploading}>
@@ -151,7 +151,7 @@ export default function KnowledgePage() {
           <ErrorNote>{error}</ErrorNote>
 
           {sources.data?.length === 0 ? (
-            <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. MODAI extracts and indexes them so you can search and ask questions with citations." />
+            <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. modAI extracts and indexes them so you can search and ask questions with citations." />
           ) : (
             <div className="overflow-hidden rounded-xl border border-line bg-surface">
               {pending && <p className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">Indexing files…</p>}
