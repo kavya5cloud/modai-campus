@@ -10,7 +10,9 @@ import {
   FileText,
   FolderKanban,
   Home,
+  Landmark,
   LogOut,
+  ShieldCheck,
   Menu,
   Plus,
   Search,
@@ -29,6 +31,7 @@ const NAV = [
   { href: "/", label: "Home", icon: Home },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/knowledge", label: "Knowledge", icon: BookOpen },
+  { href: "/hub", label: "Knowledge Hub", icon: Landmark },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/assistant", label: "AI Assistant", icon: Sparkles },
   { href: "/workflows", label: "Workflows", icon: Workflow },
@@ -87,7 +90,7 @@ function WorkspaceSwitcher() {
           ))}
           <div className="my-1 border-t border-line" />
           <Link href="/settings?tab=workspaces" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-subtle">
-            <Plus size={14} /> New team workspace
+            <Plus size={14} /> New workspace
           </Link>
           <button onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-subtle">
             <LogOut size={14} /> Sign out
@@ -128,6 +131,8 @@ function RecentDocs() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useWorkspace();
+  const nav = user.admin_role && user.admin_role !== "none" ? [...NAV, { href: "/admin", label: "Administration", icon: ShieldCheck }] : NAV;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -160,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <kbd className="font-mono text-[10.5px] text-faint">⌘K</kbd>
       </button>
       <div className="mt-8 space-y-0.5">
-        {NAV.map(({ href, label, icon: Icon }) => (
+        {nav.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -178,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         <RecentDocs />
       </div>
-      <p className="meta px-3 pt-3 text-[10px]">v0.1</p>
+      <p className="meta px-3 pt-3 text-[10px]">v0.2 · {user.campus_role ?? "member"}</p>
     </nav>
   );
 

@@ -21,11 +21,25 @@ def _iso(dt):
 
 
 def user(u: User) -> dict:
-    return {"id": str(u.id), "email": u.email, "name": u.name}
+    return {
+        "id": str(u.id), "email": u.email, "name": u.name, "campus_role": u.campus_role,
+        "admin_role": u.admin_role, "auth_provider": u.auth_provider,
+    }
+
+
+def user_admin(u: User) -> dict:
+    """For the admin console: account facts only, never content."""
+    return {
+        **user(u), "status": u.status, "org_unit_id": str(u.org_unit_id) if u.org_unit_id else None,
+        "created_at": _iso(u.created_at), "last_login_at": _iso(u.last_login_at), "has_password": bool(u.password_hash),
+    }
 
 
 def workspace(w: Workspace, role: str | None = None) -> dict:
-    return {"id": str(w.id), "name": w.name, "kind": w.kind, "role": role, "created_at": _iso(w.created_at)}
+    return {
+        "id": str(w.id), "name": w.name, "kind": w.kind, "role": role, "description": w.description,
+        "org_unit_id": str(w.org_unit_id) if w.org_unit_id else None, "created_at": _iso(w.created_at),
+    }
 
 
 def member(m: Membership) -> dict:
@@ -67,7 +81,10 @@ def comment(c: Comment) -> dict:
 
 
 def collection(c: Collection, count: int | None = None) -> dict:
-    return {"id": str(c.id), "name": c.name, "description": c.description, "created_at": _iso(c.created_at), "source_count": count}
+    return {
+        "id": str(c.id), "name": c.name, "description": c.description, "created_at": _iso(c.created_at), "source_count": count,
+        "published": bool(c.published), "audience": c.audience or {"roles": [], "org_units": []}, "published_at": _iso(c.published_at),
+    }
 
 
 def source(s: Source) -> dict:
@@ -75,7 +92,8 @@ def source(s: Source) -> dict:
         "id": str(s.id), "kind": s.kind, "title": s.title, "filename": s.filename, "mime_type": s.mime_type, "size_bytes": s.size_bytes,
         "status": s.status, "error": s.error, "page_count": s.page_count, "char_count": s.char_count, "summary": s.summary,
         "collection_id": str(s.collection_id) if s.collection_id else None, "document_id": str(s.document_id) if s.document_id else None,
-        "created_at": _iso(s.created_at), "indexed_at": _iso(s.indexed_at),
+        "created_at": _iso(s.created_at), "indexed_at": _iso(s.indexed_at), "visibility": s.visibility,
+        "created_by": str(s.created_by) if s.created_by else None,
     }
 
 

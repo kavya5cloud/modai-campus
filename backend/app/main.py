@@ -1,19 +1,35 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
-from app.routers import assistant, auth, documents, knowledge, projects, workflows, workspaces
+from app.routers import admin, assistant, auth, documents, hub, knowledge, projects, workflows, workspaces
 from app.services.llm import get_llm
 
 settings = get_settings()
 configure_logging(settings.log_level)
 
-app = FastAPI(title="MODAI API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.environment != "test":
+        from app.services.index_sync import ensure_index
+
+        try:
+            ensure_index()
+        except Exception:  # never block startup on this; /api/health/ready and the console show index state
+            logging.getLogger("modai.index").exception("vector index check failed")
+    yield
+
+
+app = FastAPI(title="MODAI API", version="0.2.0", lifespan=lifespan)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -31,6 +47,20 @@ async def csrf_guard(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def prometheus_metrics(request: Request, call_next):
+    import time
+
+    started = time.monotonic()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    path = getattr(route, "path", None) or "unmatched"
+    if path != "/metrics":
+        metrics.HTTP_REQUESTS.labels(request.method, path, str(response.status_code)).inc()
+        metrics.HTTP_LATENCY.labels(request.method, path).observe(time.monotonic() - started)
+    return response
+
+
 app.add_middleware(RequestLogMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -41,8 +71,23 @@ app.add_middleware(
 )
 install_error_handlers(app)
 
-for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows):
+for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin):
     app.include_router(r.router)
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus():
+    """Scraped by Prometheus on the internal network; the proxy never routes /metrics here."""
+    if settings.task_backend == "rq":
+        try:
+            import redis
+            from rq import Queue
+
+            metrics.QUEUE_DEPTH.set(len(Queue("modai", connection=redis.Redis.from_url(settings.redis_url, socket_timeout=2))))
+        except Exception:
+            pass
+    body, ctype = metrics.render()
+    return Response(body, media_type=ctype)
 
 
 @app.get("/api/health")
@@ -94,9 +139,10 @@ def ready():
         r = httpx.get(f"{settings.modai_base_url.rstrip('/')}/models", timeout=5)
         r.raise_for_status()
         installed = [m.get("id") for m in r.json().get("data", [])]
-        if settings.modai_model not in installed:
-            raise LookupError(f"model {settings.modai_model} not installed")
-        return {"provider": "local-runtime", "model": settings.modai_model}
+        current = llm.current_model()
+        if current not in installed:
+            raise LookupError(f"model {current} not installed")
+        return {"provider": "local-runtime", "model": current}
 
     for name, fn in (("database", db), ("queue", queue), ("storage", files), ("model", model)):
         run(name, fn)

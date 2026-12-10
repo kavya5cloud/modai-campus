@@ -28,7 +28,7 @@ def _run(path: str, *args) -> None:
         log.exception("task failed: %s", path)
 
 
-def enqueue(path: str, *args) -> None:
+def enqueue(path: str, *args, timeout: int = 1800) -> None:
     backend = get_settings().task_backend
     if backend == "sync":
         _resolve(path)(*args)
@@ -36,6 +36,6 @@ def enqueue(path: str, *args) -> None:
         from redis import Redis
         from rq import Queue
 
-        Queue("modai", connection=Redis.from_url(get_settings().redis_url)).enqueue(path, *args, job_timeout=1800)
+        Queue("modai", connection=Redis.from_url(get_settings().redis_url)).enqueue(path, *args, job_timeout=timeout)
     else:
         _pool.submit(_run, path, *args)

@@ -2,18 +2,36 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Wordmark } from "@/components/Logo";
 import { Dither } from "@/components/Dither";
 import { Button, ErrorNote, Input, Label } from "@/components/ui";
 
+type Providers = { institution: string; local: boolean; registration: "open" | "domains" | "closed"; sso: { name: string; url: string } | null };
+
+const SSO_ERRORS: Record<string, string> = {
+  sso_failed: "Campus sign-in didn't complete. Try again, or contact the IT service desk if it keeps happening.",
+  sso_unavailable: "The campus sign-in service can't be reached right now. Try again shortly.",
+};
+
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const params = useSearchParams();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [error, setError] = useState("");
+  const [error, setError] = useState(SSO_ERRORS[params.get("error") ?? ""] ?? "");
   const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<Providers | null>(null);
+  const [showLocal, setShowLocal] = useState(false);
+  useEffect(() => {
+    api<Providers>("/auth/providers").then(setProviders).catch(() => setProviders(null));
+  }, []);
+  const next = params.get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const ssoHref = providers?.sso ? `/api${providers.sso.url.replace(/^\/api/, "")}?next=${encodeURIComponent(safeNext)}` : null;
+  // With SSO configured and password sign-in turned off, the form is only for break-glass administrator access.
+  const localHidden = !!providers?.sso && providers.local === false && !showLocal;
+  const canSignUp = !providers || providers.registration !== "closed";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,8 +40,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (mode === "signup") await api("/auth/register", { method: "POST", body: form });
       else await api("/auth/login", { method: "POST", body: { email: form.email, password: form.password } });
-      const next = params.get("next");
-      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+      router.replace(safeNext);
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -56,8 +73,31 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
           <div className="pb-2">
             <h1 className="font-serif text-[2.8rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
-            <p className="mt-4 font-mono text-[12px] text-faint">{mode === "signup" ? "Create your workspace in a few seconds." : "Sign in to your workspace."}</p>
+            <p className="mt-4 font-mono text-[12px] text-faint">
+              {mode === "signup" ? "Create your workspace in a few seconds." : `Sign in to ${providers?.institution && providers.institution !== "modAI" ? providers.institution : "your workspace"}.`}
+            </p>
           </div>
+          {ssoHref && (
+            <>
+              <a href={ssoHref} className="flex h-11 w-full items-center justify-center rounded-[9px] bg-ink text-[14px] text-white transition-colors hover:bg-[#33332f]">
+                Continue with {providers!.sso!.name}
+              </a>
+              {!localHidden && (
+                <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+                  <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+                </div>
+              )}
+            </>
+          )}
+          {localHidden ? (
+            <>
+              <ErrorNote>{error}</ErrorNote>
+              <button type="button" onClick={() => setShowLocal(true)} className="w-full text-center font-mono text-[11.5px] text-faint hover:text-ink">
+                Administrator sign-in
+              </button>
+            </>
+          ) : (
+          <>
           {mode === "signup" && (
             <label className="block">
               <Label>Name</Label>
@@ -80,11 +120,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             />
           </label>
           <ErrorNote>{error}</ErrorNote>
-          <Button variant="primary" className="h-11 w-full" disabled={busy}>
+          <Button variant={ssoHref ? "secondary" : "primary"} className="h-11 w-full" disabled={busy}>
             {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
           </Button>
+          </>
+          )}
           <p className="text-center text-sm text-muted">
-            {mode === "signup" ? (
+            {!canSignUp && mode === "login" ? (
+              <span className="text-faint">New here? Accounts are created by your campus IT team.</span>
+            ) : mode === "signup" ? (
               <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/login">Sign in</Link></>
             ) : (
               <>New to modAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/signup">Create an account</Link></>

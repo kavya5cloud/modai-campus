@@ -13,6 +13,7 @@ import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Spinner, Textare
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; provider?: string | null };
 type Conv = { id: string; title: string; updated_at: string };
+type Agent = { key: string; name: string; description: string; scope: string; default: boolean };
 
 export default function AssistantPage() {
   return (
@@ -35,6 +36,9 @@ function Assistant() {
   const params = useSearchParams();
   const convs = useApi<Conv[]>(ws("/assistant/conversations"));
   const collections = useApi<Collection[]>(ws("/knowledge/collections"));
+  const agents = useApi<Agent[]>(ws("/assistant/agents"));
+  const [agentKey, setAgentKey] = useState<string>("");
+  const agent = agents.data?.find((a) => a.key === agentKey) ?? agents.data?.find((a) => a.default) ?? agents.data?.[0];
   const [convId, setConvId] = useState<string | null>(params.get("c"));
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -82,6 +86,7 @@ function Assistant() {
           ws(`/assistant/conversations/${id}/messages`),
           {
             content,
+            agent: agent?.key,
             scope: { document_ids: scopeDocs, collection_ids: scopeCol ? [scopeCol] : [], source_ids: scopeSource ? [scopeSource] : [] },
           },
           (e) => {
@@ -98,7 +103,7 @@ function Assistant() {
         setBusy(false);
       }
     },
-    [busy, convId, convs, router, scopeCol, scopeDocs, scopeSource, ws],
+    [agent?.key, busy, convId, convs, router, scopeCol, scopeDocs, scopeSource, ws],
   );
 
   useEffect(() => {
@@ -162,10 +167,24 @@ function Assistant() {
                 <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                   <Sparkles size={22} />
                 </span>
-                <h1 className="font-serif text-[2.4rem] leading-[1.05]">What can I help you find?</h1>
+                <h1 className="font-serif text-[2.4rem] leading-[1.05]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-                  I answer from your workspace's documents and files, and cite where each answer comes from.
+                  {agent?.description ?? "I answer from your workspace's documents and files, and cite where each answer comes from."}
                 </p>
+                {!!agents.data && agents.data.length > 1 && (
+                  <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-1.5">
+                    {agents.data.map((a) => (
+                      <button
+                        key={a.key}
+                        onClick={() => setAgentKey(a.key)}
+                        title={a.description}
+                        className={cx("rounded-full px-3 py-1 text-xs ring-1", agent?.key === a.key ? "bg-ink text-white ring-ink" : "text-muted ring-line-strong hover:text-ink")}
+                      >
+                        {a.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm text-muted hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-soft)]">
@@ -267,6 +286,17 @@ function Assistant() {
                 {busy ? <Spinner className="h-4 w-4 border-white/40 border-t-white" /> : <ArrowUp size={16} />}
               </button>
             </form>
+            {!!agents.data && agents.data.length > 1 && (
+              <div className="mt-2 flex items-center gap-2 font-mono text-[11px] text-faint">
+                <span>Assistant</span>
+                <select value={agent?.key ?? ""} onChange={(e) => setAgentKey(e.target.value)} className="bg-transparent text-muted outline-none hover:text-ink" aria-label="Assistant">
+                  {agents.data.map((a) => (
+                    <option key={a.key} value={a.key}>{a.name}</option>
+                  ))}
+                </select>
+                <span className="truncate">· {agent?.scope === "hub" ? "Knowledge Hub only" : agent?.scope === "workspace" ? "this workspace only" : agent?.scope === "none" ? "platform health" : "workspace + Knowledge Hub"}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

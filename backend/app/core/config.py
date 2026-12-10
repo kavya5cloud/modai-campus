@@ -22,6 +22,25 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     cors_origins: list[str] = ["http://localhost:3000"]
     csrf_header: str = "x-requested-with"
+    # Signs short-lived values such as the SSO login state. install.sh generates one; without it a
+    # random value is used per process (SSO logins then only work with a single API process).
+    secret_key: str = ""
+    # The address users open, e.g. https://modai.campus.local. Used for SSO redirect URLs.
+    public_url: str = ""
+
+    # Campus single sign-on (OpenID Connect): Keycloak, AD FS, Entra ID, Shibboleth via a broker, ...
+    oidc_issuer: str = ""                 # expected "iss", e.g. https://sso.campus.local/realms/campus
+    oidc_discovery_url: str = ""          # defaults to <issuer>/.well-known/openid-configuration
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_scopes: str = "openid email profile"
+    oidc_display_name: str = "Campus SSO"
+    oidc_groups_claim: str = "groups"     # claim holding the user's groups or roles
+    # Map IdP groups to campus roles, e.g. {"students": "student", "academic-staff": "faculty"}
+    oidc_role_map: dict[str, str] = {}
+    oidc_admin_groups: list[str] = []     # members become IT administrators
+    oidc_auditor_groups: list[str] = []   # members can read the audit log
+    oidc_org_unit_claim: str = ""         # claim matched against org unit codes, e.g. "department"
 
     # Storage: "local" directory, or "s3" for an S3-compatible store on campus (MinIO by default)
     storage_backend: Literal["local", "s3"] = "local"
@@ -38,6 +57,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     # Embeddings: "hash" is a local, deterministic embedder that needs no network.
+    clamav_host: str = ""  # set to enable antivirus scanning of uploads (compose profile "antivirus")
+    clamav_port: int = 3310
     embedding_provider: Literal["hash", "openai_compatible"] = "hash"
     embedding_dim: int = 384
     embedding_base_url: str = ""

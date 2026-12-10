@@ -85,7 +85,13 @@ def test_upload_rejects_bad_files(user):
     c, ws = user
     r = c.post(f"/api/workspaces/{ws}/knowledge/sources", files=[("files", ("evil.exe", b"MZ", "application/octet-stream"))])
     assert r.status_code == 415
-    bad = upload(c, ws, [("broken.pdf", b"not a pdf", "application/pdf")])
+    # Content must match the extension: a renamed file is refused before it is stored.
+    r = c.post(f"/api/workspaces/{ws}/knowledge/sources", files=[("files", ("fake.pdf", b"not a pdf", "application/pdf"))])
+    assert r.status_code == 415 and r.json()["error"]["code"] == "invalid_file"
+    r = c.post(f"/api/workspaces/{ws}/knowledge/sources", files=[("files", ("notes.txt", b"MZ\x90\x00binary", "text/plain"))])
+    assert r.status_code == 415
+    # A real-looking but corrupt PDF is accepted, then fails indexing with a readable error.
+    bad = upload(c, ws, [("broken.pdf", b"%PDF-1.7 garbage", "application/pdf")])
     src = c.get(f"/api/workspaces/{ws}/knowledge/sources/{bad[0]['id']}").json()
     assert src["status"] == "failed" and src["error"]
 

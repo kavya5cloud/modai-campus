@@ -129,14 +129,15 @@ function WorkspaceSettings() {
           )}
         </div>
         <p className="text-xs text-muted">
-          Your role: <Badge>{workspace.role}</Badge> · {workspace.kind === "personal" ? "Personal workspace (private to you)" : "Team workspace"}
+          Your role: <Badge>{workspace.role}</Badge> · {workspace.kind === "personal" ? "Personal workspace (private to you)" : `${workspace.kind[0].toUpperCase()}${workspace.kind.slice(1)} workspace`}
         </p>
       </Card>
 
       <Card className="p-6">
         <h2 className="mb-1 text-sm font-semibold">Members</h2>
         <p className="mb-4 text-xs text-muted">Viewers can read; editors can create and edit; admins manage members; owners can do everything.</p>
-        {isAdmin && workspace.kind === "team" && (
+        {isAdmin && workspace.kind !== "personal" && <BulkAdd onDone={() => members.reload()} />}
+        {isAdmin && workspace.kind !== "personal" && (
           <form
             className="mb-4 flex gap-2"
             onSubmit={async (e) => {
@@ -217,8 +218,7 @@ function WorkspaceSettings() {
 }
 
 function Workspaces() {
-  const { workspaces, switchWorkspace, refresh } = useWorkspace();
-  const [name, setName] = useState("");
+  const { workspaces, switchWorkspace } = useWorkspace();
   return (
     <div className="space-y-6">
       <Card className="p-6">
@@ -234,22 +234,111 @@ function Workspaces() {
           ))}
         </ul>
       </Card>
-      <Card className="p-6">
-        <h2 className="mb-1 text-sm font-semibold">Create a team workspace</h2>
-        <p className="mb-4 text-xs text-muted">Team workspaces are shared spaces with their own documents, knowledge, workflows and members.</p>
-        <form
-          className="flex gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const w = await api<{ id: string }>("/workspaces", { method: "POST", body: { name } });
+      <CreateWorkspace />
+    </div>
+  );
+}
+
+const KINDS = [
+  { key: "team", label: "Team", hint: "Committees, clubs, project groups.", who: null },
+  { key: "course", label: "Course", hint: "A class: materials, enrolled students, a tutor assistant.", who: ["faculty", "staff"] },
+  { key: "research", label: "Research", hint: "A lab or thesis. Files are private to their uploader by default; the assistant never mixes in outside material.", who: null },
+  { key: "department", label: "Department", hint: "Department-wide policies and records.", who: ["staff"] },
+] as const;
+
+function CreateWorkspace() {
+  const { user, refresh, switchWorkspace } = useWorkspace();
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<string>("team");
+  const [error, setError] = useState("");
+  const allowed = KINDS.filter((k) => !k.who || user.admin_role === "it_admin" || (k.who as readonly string[]).includes(user.campus_role ?? ""));
+  return (
+    <Card className="p-6">
+      <h2 className="mb-1 text-sm font-semibold">Create a workspace</h2>
+      <p className="mb-4 text-xs text-muted">Each workspace has its own documents, knowledge, assistant history, workflows and members.</p>
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError("");
+          try {
+            const w = await api<{ id: string }>("/workspaces", { method: "POST", body: { name, kind } });
             await refresh();
             switchWorkspace(w.id);
+          } catch (err: any) {
+            setError(err.message);
+          }
+        }}
+      >
+        <div className="grid gap-2 sm:grid-cols-2">
+          {allowed.map((k) => (
+            <button
+              type="button"
+              key={k.key}
+              onClick={() => setKind(k.key)}
+              className={cx("rounded-lg px-3.5 py-3 text-left ring-1", kind === k.key ? "ring-ink" : "ring-line hover:ring-line-strong")}
+            >
+              <span className="block text-sm">{k.label}</span>
+              <span className="mt-0.5 block text-xs text-faint">{k.hint}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Input required placeholder={kind === "course" ? "e.g. CS101 Introduction to Programming" : "e.g. Robotics lab"} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button variant="primary">Create</Button>
+        </div>
+        <ErrorNote>{error}</ErrorNote>
+      </form>
+    </Card>
+  );
+}
+
+function BulkAdd({ onDone }: { onDone: () => void }) {
+  const { ws } = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [role, setRole] = useState("viewer");
+  const [result, setResult] = useState<{ added: string[]; already_members: string[]; unknown: string[] } | null>(null);
+  if (!open)
+    return (
+      <button onClick={() => setOpen(true)} className="mb-3 font-mono text-[11.5px] text-faint hover:text-ink">
+        + Add many (paste a class list)
+      </button>
+    );
+  return (
+    <div className="mb-5 space-y-2 rounded-lg border border-line p-3">
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={4}
+        placeholder="One email per line, or separated by commas"
+        className="w-full rounded-md border border-line p-2 font-mono text-xs outline-none focus:border-ink"
+      />
+      <div className="flex items-center gap-2">
+        <Select value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="viewer">as Viewers</option>
+          <option value="editor">as Editors</option>
+        </Select>
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={async () => {
+            const emails = text.split(/[\s,;]+/).filter((x) => x.includes("@"));
+            if (!emails.length) return;
+            setResult(await api(ws("/members/bulk"), { method: "POST", body: { emails, role } }));
+            onDone();
           }}
         >
-          <Input required placeholder="e.g. Product team" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button variant="primary">Create</Button>
-        </form>
-      </Card>
+          Add
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+      </div>
+      {result && (
+        <p className="text-xs text-muted">
+          Added {result.added.length}. {result.already_members.length ? `${result.already_members.length} already members. ` : ""}
+          {result.unknown.length ? `No account yet for: ${result.unknown.join(", ")}.` : ""}
+        </p>
+      )}
     </div>
   );
 }

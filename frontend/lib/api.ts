@@ -41,7 +41,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
 }
 
 export type StreamEvent =
-  | { type: "sources"; citations: Citation[]; provider?: string }
+  | { type: "sources"; citations: Citation[]; provider?: string; agent?: string }
   | { type: "delta"; text: string }
   | { type: "document"; id: string; title: string }
   | { type: "error"; message: string }
@@ -83,8 +83,13 @@ export async function stream(path: string, body: unknown, onEvent: (e: StreamEve
 
 // ------------------------------------------------------------------ types
 
-export type User = { id: string; email: string; name: string };
-export type Workspace = { id: string; name: string; kind: "personal" | "team"; role: Role };
+export type CampusRole = "student" | "faculty" | "researcher" | "staff";
+export type AdminRole = "none" | "it_admin" | "auditor";
+export type User = { id: string; email: string; name: string; campus_role?: CampusRole; admin_role?: AdminRole; auth_provider?: string };
+export type WorkspaceKind = "personal" | "team" | "course" | "department" | "research";
+export type Workspace = { id: string; name: string; kind: WorkspaceKind; role: Role; description?: string; org_unit_id?: string | null };
+export type OrgUnit = { id: string; name: string; code: string | null; parent_id: string | null };
+export type Audience = { roles: CampusRole[]; org_units: string[] };
 export type Role = "viewer" | "editor" | "admin" | "owner";
 export type DocSummary = {
   id: string;
@@ -110,6 +115,8 @@ export type Citation = {
   page: number | null;
   snippet: string;
   similarity: number;
+  hub?: boolean;
+  collection_id?: string | null;
 };
 export type Source = {
   id: string;
@@ -123,6 +130,17 @@ export type Source = {
   summary: string | null;
   collection_id: string | null;
   created_at: string;
+  visibility?: "workspace" | "private";
+  created_by?: string | null;
 };
-export type Collection = { id: string; name: string; description: string; source_count: number };
+export type Collection = {
+  id: string;
+  name: string;
+  description: string;
+  source_count: number;
+  published?: boolean;
+  audience?: Audience;
+  published_at?: string | null;
+  workspace?: { id: string; name: string; kind: WorkspaceKind };
+};
 export type Activity = { id: string; verb: string; object_type: string; object_id: string | null; summary: string; created_at: string; actor: User | null };

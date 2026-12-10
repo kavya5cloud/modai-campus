@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.core.errors import NotFound, Unauthorized
+from app.core.errors import Forbidden, NotFound, Unauthorized
 from app.core.security import hash_token
 from app.models import AuthSession, Membership, User
 
@@ -19,6 +19,8 @@ def current_session(request: Request, db: Session = Depends(get_db)) -> AuthSess
     sess = db.scalar(select(AuthSession).where(AuthSession.token_hash == hash_token(token)))
     if not sess or sess.expires_at < datetime.now(timezone.utc):
         raise Unauthorized("Your session has expired. Sign in again.")
+    if sess.user.status != "active":
+        raise Unauthorized("This account is disabled.")
     return sess
 
 
@@ -37,3 +39,16 @@ def workspace_member(
     if not member:
         raise NotFound("Workspace not found.")
     return member
+
+
+def it_admin(user: User = Depends(current_user)) -> User:
+    """IT administrators run the platform. This grants no access to workspace content."""
+    if user.admin_role != "it_admin":
+        raise Forbidden("This needs the IT administrator role.")
+    return user
+
+
+def audit_reader(user: User = Depends(current_user)) -> User:
+    if user.admin_role not in ("it_admin", "auditor"):
+        raise Forbidden("This needs the IT administrator or auditor role.")
+    return user

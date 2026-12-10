@@ -61,7 +61,14 @@ def _query_terms(q: str) -> set[str]:
 # ---------------------------------------------------------------- question answering
 
 
-def answer(llm: LLM, question: str, history: list[dict], hits: list[Hit], workspace_hint: str = "") -> Iterator[str]:
+def answer(
+    llm: LLM, question: str, history: list[dict], hits: list[Hit], workspace_hint: str = "",
+    agent_prompt: str = "", live_context: str = "",
+) -> Iterator[str]:
+    if not llm.generative and live_context:
+        yield OFFLINE_NOTE
+        yield "Current platform snapshot:\n\n" + "\n".join(f"- {line}" for line in live_context.splitlines())
+        return
     if not llm.generative:
         yield OFFLINE_NOTE
         if not hits:
@@ -73,9 +80,11 @@ def answer(llm: LLM, question: str, history: list[dict], hits: list[Hit], worksp
             best = " ".join(_top_sentences(h.content, 2, terms))
             yield f"- **{h.title}**: {best} [{i}]\n"
         return
-    system = BASE_SYSTEM + (f"\n\nWorkspace context: {workspace_hint}" if workspace_hint else "")
-    if hits:
-        context = f"Sources from the workspace:\n\n{format_sources(hits)}\n\n"
+    system = BASE_SYSTEM + (f"\n\n{agent_prompt}" if agent_prompt else "") + (f"\n\nWorkspace context: {workspace_hint}" if workspace_hint else "")
+    if live_context:
+        context = f"Live platform health snapshot:\n\n{live_context}\n\n"
+    elif hits:
+        context = f"Sources (from the workspace and campus Knowledge Hub):\n\n{format_sources(hits)}\n\n"
     else:
         context = "No workspace sources matched this question. Answer from general knowledge only if appropriate, and say that the workspace had nothing relevant.\n\n"
     msgs = [*history[-12:], {"role": "user", "content": f"{context}Question: {question}"}]

@@ -88,10 +88,26 @@ class ModaiRuntimeLLM(LLM):
         self.model = model
         self.api_key = api_key
 
+    def current_model(self) -> str:
+        """The operator can switch the chat model in the admin console without a restart."""
+        from app.services import platform
+
+        try:
+            return platform.get("chat_model") or self.model
+        except Exception:
+            return self.model
+
     def stream(self, system: str, messages: list[dict], max_tokens: int | None = None) -> Iterator[str]:
+        from app.services.inference import timed_stream
+
+        model = self.current_model()
+        chars = len(system) + sum(len(m.get("content") or "") for m in messages)
+        yield from timed_stream("chat", model, chars, self._stream(model, system, messages, max_tokens))
+
+    def _stream(self, model: str, system: str, messages: list[dict], max_tokens: int | None) -> Iterator[str]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         body = {
-            "model": self.model,
+            "model": model,
             "stream": True,
             "max_tokens": max_tokens or get_settings().llm_max_tokens,
             "messages": [{"role": "system", "content": system}, *messages],
@@ -100,7 +116,7 @@ class ModaiRuntimeLLM(LLM):
             with httpx.Client(timeout=httpx.Timeout(get_settings().llm_timeout_seconds, connect=10)) as client:
                 with client.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=headers) as r:
                     if r.status_code >= 400:
-                        raise LLMError(f"The local model server returned an error ({r.status_code}). Check that the model {self.model!r} is installed.")
+                        raise LLMError(f"The local model server returned an error ({r.status_code}). Check that the model {model!r} is installed.")
                     for line in r.iter_lines():
                         if not line.startswith("data:"):
                             continue

@@ -13,7 +13,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Chunk, Conversation, Document, Membership, Message, Project, Source
-from app.services.permissions import visible_documents_clause
+from app.services.permissions import readable_file_clause, readable_source_clause, visible_documents_clause
 from app.services.text import STOPWORDS, tokenize
 
 GAP_SIMILARITY = 0.22  # assistant answers whose best source scored below this are treated as gaps
@@ -38,7 +38,7 @@ def related_sources(db: Session, member: Membership, *, document_id: uuid.UUID |
         .outerjoin(Document, Document.id == Source.document_id)
         .where(
             Source.workspace_id == member.workspace_id, Source.id != src.id, Source.status == "ready",
-            or_(Source.document_id.is_(None), visible_documents_clause(member.user_id)),
+            readable_source_clause(member.user_id),
         )
         .group_by(Source.id)
         .order_by("d")
@@ -106,7 +106,7 @@ def workspace_insights(db: Session, member: Membership) -> dict:
     visible = select(Document).where(Document.workspace_id == ws, Document.is_template.is_(False), visible_documents_clause(uid))
 
     total_docs = db.scalar(select(func.count()).select_from(visible.subquery())) or 0
-    sources = db.execute(select(Source.status, func.count()).where(Source.workspace_id == ws, Source.kind == "file").group_by(Source.status)).all()
+    sources = db.execute(select(Source.status, func.count()).where(Source.workspace_id == ws, Source.kind == "file", readable_file_clause(uid)).group_by(Source.status)).all()
     source_counts = {s: c for s, c in sources}
 
     stale = db.scalars(visible.where(Document.updated_at < _now() - timedelta(days=60)).order_by(Document.updated_at).limit(5)).all()
@@ -114,7 +114,7 @@ def workspace_insights(db: Session, member: Membership) -> dict:
     thin = db.scalars(
         visible.where(func.length(Document.content_text) < 80, Document.created_at < _now() - timedelta(days=1)).limit(5)
     ).all()
-    failed = db.scalars(select(Source).where(Source.workspace_id == ws, Source.status == "failed").limit(5)).all()
+    failed = db.scalars(select(Source).outerjoin(Document, Document.id == Source.document_id).where(Source.workspace_id == ws, Source.status == "failed", readable_source_clause(uid)).limit(5)).all()
 
     # Knowledge gaps: the user's questions the workspace could not answer well.
     gap_rows = db.execute(

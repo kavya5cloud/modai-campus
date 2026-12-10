@@ -36,6 +36,9 @@ def _clean():
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} CASCADE"))
     login_limiter.reset()
+    from app.services import platform
+
+    platform.invalidate()
 
 
 def make_client() -> TestClient:

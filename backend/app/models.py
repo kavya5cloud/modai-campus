@@ -48,13 +48,41 @@ def ts(**kw) -> Mapped[datetime]:
 # ---------------------------------------------------------------- identity
 
 
+# Campus roles come from SSO groups (or an administrator). They decide which Knowledge Hub content a
+# person sees and which workspace types they may create. They never grant access to workspace content.
+CAMPUS_ROLES = ("student", "faculty", "researcher", "staff")
+# Platform roles: it_admin runs the system (users, models, settings) but has no implicit access to
+# anyone's documents; auditor can read the audit log.
+ADMIN_ROLES = ("none", "it_admin", "auditor")
+
+
+class OrgUnit(Base):
+    """A faculty, department, office or institute. Nested through parent_id."""
+
+    __tablename__ = "org_units"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(50), unique=True)
+    parent_id: Mapped[uuid.UUID | None] = fk("org_units.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = uuid_pk()
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(300), nullable=False)
+    # Null for accounts that only sign in through campus SSO.
+    password_hash: Mapped[str | None] = mapped_column(String(300))
+    campus_role: Mapped[str] = mapped_column(String(20), default="student", nullable=False)
+    admin_role: Mapped[str] = mapped_column(String(20), default="none", nullable=False)
+    org_unit_id: Mapped[uuid.UUID | None] = fk("org_units.id", nullable=True, ondelete="SET NULL")
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)  # active | disabled
+    auth_provider: Mapped[str] = mapped_column(String(20), default="local", nullable=False)  # local | oidc
+    external_id: Mapped[str | None] = mapped_column(String(300), unique=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = ts()
+    org_unit: Mapped[OrgUnit | None] = relationship()
 
 
 class AuthSession(Base):
@@ -77,7 +105,10 @@ class Workspace(Base):
     __tablename__ = "workspaces"
     id: Mapped[uuid.UUID] = uuid_pk()
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    kind: Mapped[str] = mapped_column(String(20), default="team", nullable=False)  # personal | team
+    # personal | team | course | department | research
+    kind: Mapped[str] = mapped_column(String(20), default="team", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    org_unit_id: Mapped[uuid.UUID | None] = fk("org_units.id", nullable=True, ondelete="SET NULL")
     created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
     created_at: Mapped[datetime] = ts()
 
@@ -193,6 +224,12 @@ class Collection(Base):
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
     created_at: Mapped[datetime] = ts()
+    # Knowledge Hub: a published collection is readable by everyone its audience matches,
+    # without workspace membership. audience = {"roles": [...], "org_units": [...]}; empty lists = everyone.
+    published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    audience: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
 
 
 class Source(Base):
@@ -206,6 +243,8 @@ class Source(Base):
         UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), unique=True, nullable=True
     )
     kind: Mapped[str] = mapped_column(String(20), nullable=False)  # file | document
+    # Uploaded files only (documents follow their own visibility): workspace | private (uploader only).
+    visibility: Mapped[str] = mapped_column(String(20), default="workspace", nullable=False)
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     filename: Mapped[str | None] = mapped_column(String(500))
     mime_type: Mapped[str | None] = mapped_column(String(200))
@@ -281,6 +320,7 @@ class Message(Base):
     citations: Mapped[list | None] = mapped_column(JSONType)
     retrieval_score: Mapped[float | None] = mapped_column(Float)
     provider: Mapped[str | None] = mapped_column(String(50))
+    agent: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = ts()
 
 
@@ -316,3 +356,48 @@ class WorkflowRun(Base):
     created_at: Mapped[datetime] = ts()
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------------------------------------------------------------- platform
+
+
+class AuditEvent(Base):
+    """Append-only security log. A database trigger rejects UPDATE, and DELETE outside the retention job."""
+
+    __tablename__ = "audit_events"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    created_at: Mapped[datetime] = ts(index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    actor_email: Mapped[str | None] = mapped_column(String(320))
+    action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    target_type: Mapped[str | None] = mapped_column(String(50))
+    target_id: Mapped[str | None] = mapped_column(String(100))
+    workspace_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    ip: Mapped[str | None] = mapped_column(String(64))
+    outcome: Mapped[str] = mapped_column(String(20), default="success", nullable=False)  # success | denied | failure
+    details: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+
+
+class PlatformSetting(Base):
+    """Operator-controlled settings, edited in the admin console."""
+
+    __tablename__ = "platform_settings"
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[dict | list | str | int | bool | None] = mapped_column(JSONType)
+    updated_at: Mapped[datetime] = ts(onupdate=utcnow)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class InferenceLog(Base):
+    """One row per model call, for the admin console's latency and volume figures. No prompt text."""
+
+    __tablename__ = "inference_logs"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    created_at: Mapped[datetime] = ts(index=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # chat | embed
+    model: Mapped[str] = mapped_column(String(200), nullable=False)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_token_ms: Mapped[int | None] = mapped_column(Integer)
+    input_chars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    output_chars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ok: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

@@ -15,7 +15,7 @@ from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -25,11 +25,12 @@ from app.core.db import SessionLocal, get_db
 from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
 from app.models import Conversation, Membership, Message
-from app.services import ai_ops, retrieval
+from app.services import agents as agent_registry
+from app.services import ai_ops, audit, platform, retrieval
 from app.services.documents import create_document
 from app.services.insights import document_gaps
 from app.services.llm import LLMError, get_llm
-from app.services.permissions import require_document, require_role
+from app.services.permissions import hub_collection_ids, require_document, require_role
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/assistant", tags=["assistant"])
 log = logging.getLogger("modai.assistant")
@@ -71,7 +72,19 @@ def _conv(c: Conversation) -> dict:
 
 
 def _msg(m: Message) -> dict:
-    return {"id": str(m.id), "role": m.role, "content": m.content, "citations": m.citations or [], "provider": m.provider, "created_at": m.created_at.isoformat()}
+    return {
+        "id": str(m.id), "role": m.role, "content": m.content, "citations": m.citations or [], "provider": m.provider,
+        "agent": m.agent, "created_at": m.created_at.isoformat(),
+    }
+
+
+@router.get("/agents")
+def list_agents(member: Membership = Depends(workspace_member)):
+    default = "course_tutor" if member.workspace.kind == "course" else "research" if member.workspace.kind == "research" else "workspace"
+    return [
+        {"key": a.key, "name": a.name, "description": a.description, "scope": a.scope, "default": a.key == default}
+        for a in agent_registry.available(member.user)
+    ]
 
 
 @router.get("/conversations")
@@ -113,11 +126,17 @@ class Scope(BaseModel):
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=20000)
     scope: Scope = Scope()
+    agent: str | None = Field(default=None, max_length=50)
 
 
 @router.post("/conversations/{conversation_id}/messages")
-def send_message(conversation_id: uuid.UUID, body: MessageIn, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+def send_message(
+    conversation_id: uuid.UUID, body: MessageIn, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db),
+):
     conv = _conversation(db, member, conversation_id)
+    agent = agent_registry.resolve(member.user, body.agent)
+    if not agent:
+        raise NotFound("That assistant isn't available to you.")
     for did in body.scope.document_ids:
         require_document(db, did, member)
     history = [
@@ -127,25 +146,37 @@ def send_message(conversation_id: uuid.UUID, body: MessageIn, member: Membership
     # Retrieval query uses the recent user turns so follow-ups ("what about X?") keep context.
     recent_user = [h["content"] for h in history if h["role"] == "user"][-2:]
     query = " ".join([*recent_user, body.content])[-2000:]
-    hits = retrieval.search(
-        db, member.workspace_id, member.user_id, query, k=8, document_ids=body.scope.document_ids or None,
-        collection_ids=body.scope.collection_ids or None, source_ids=body.scope.source_ids or None,
-    )
-    db.add(Message(conversation_id=conv.id, role="user", content=body.content))
+    hits: list[retrieval.Hit] = []
+    live_context = ""
+    if agent.scope == "none":
+        live_context = agent_registry.ops_snapshot(db)
+    else:
+        hub_ids = hub_collection_ids(db, member.user) if "hub" in agent.scope else None
+        hits = retrieval.search(
+            db, None if agent.scope == "hub" else member.workspace_id, member.user_id, query, k=8,
+            document_ids=body.scope.document_ids or None, collection_ids=body.scope.collection_ids or None,
+            source_ids=body.scope.source_ids or None, hub_collection_ids=hub_ids,
+        )
+    db.add(Message(conversation_id=conv.id, role="user", content=body.content, agent=agent.key))
+    if platform.get("audit_ai_queries", db):
+        # That a question was asked and what it drew on; never the question or the answer.
+        audit.record(db, "ai.query", actor=member.user, target_type="conversation", target_id=conv.id, workspace_id=member.workspace_id,
+                     request=request, details={"agent": agent.key, "sources": [h.source_id for h in hits], "hub_sources": sum(h.hub for h in hits)})
     if conv.title == "New conversation":
         conv.title = body.content.strip().splitlines()[0][:80]
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
-    conv_id, ws_name = conv.id, member.workspace.name
+    conv_id, ws_name, agent_key = conv.id, member.workspace.name, agent.key
     citations = [h.citation(i) for i, h in enumerate(hits, 1)]
     best = max((h.similarity for h in hits), default=None)
     llm = get_llm()
 
     def gen() -> Iterator[str]:
-        yield _sse({"type": "sources", "citations": citations, "provider": llm.name})
+        yield _sse({"type": "sources", "citations": citations, "provider": llm.name, "agent": agent_key})
         parts: list[str] = []
         try:
-            for text in ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”."):
+            for text in ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”.",
+                                      agent_prompt=agent.prompt, live_context=live_context):
                 parts.append(text)
                 yield _sse({"type": "delta", "text": text})
         except LLMError as exc:
@@ -153,7 +184,8 @@ def send_message(conversation_id: uuid.UUID, body: MessageIn, member: Membership
             yield _sse({"type": "error", "message": str(exc)})
         content = "".join(parts).strip() or "_No response._"
         with SessionLocal() as s:
-            m = Message(conversation_id=conv_id, role="assistant", content=content, citations=citations, retrieval_score=best, provider=llm.name)
+            m = Message(conversation_id=conv_id, role="assistant", content=content, citations=citations, retrieval_score=best,
+                        provider=llm.name, agent=agent_key)
             s.add(m)
             s.commit()
             yield _sse({"type": "done", "message_id": str(m.id)})
@@ -226,14 +258,16 @@ def run_action(body: ActionIn, member: Membership = Depends(workspace_member), d
         if not body.instruction.strip():
             raise AppError("Describe the report topic.")
         hits = retrieval.search(db, member.workspace_id, member.user_id, body.instruction, k=10,
-                                document_ids=body.document_ids or None, collection_ids=body.collection_ids or None)
+                                document_ids=body.document_ids or None, collection_ids=body.collection_ids or None,
+                                hub_collection_ids=None if body.document_ids else hub_collection_ids(db, member.user))
         gen_text = ai_ops.report(llm, body.instruction, hits)
         default_title = body.instruction[:120]
     elif a == "draft":
         if not body.instruction.strip():
             raise AppError("Describe what to write.")
         hits = retrieval.search(db, member.workspace_id, member.user_id, body.instruction, k=6,
-                                document_ids=body.document_ids or None, collection_ids=body.collection_ids or None)
+                                document_ids=body.document_ids or None, collection_ids=body.collection_ids or None,
+                                hub_collection_ids=None if body.document_ids else hub_collection_ids(db, member.user))
         gen_text = ai_ops.draft(llm, body.instruction, hits)
         default_title = body.instruction[:120]
     elif a == "write":

@@ -36,6 +36,25 @@ x-api-env: &api-env
   LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-300}
   ALLOW_EXTERNAL_AI: ${ALLOW_EXTERNAL_AI:-false}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # Semantic search: embeddings from the same local model server. Change the model and the index rebuilds itself.
+  EMBEDDING_PROVIDER: openai_compatible
+  EMBEDDING_BASE_URL: http://ollama:11434/v1
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-granite-embedding:30m}
+  EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+  SECRET_KEY: ${SECRET_KEY:?run ./install.sh first}
+  PUBLIC_URL: https://${MODAI_HOSTNAME:-localhost}
+  # Campus single sign-on (OpenID Connect: Keycloak, Entra ID, Google Workspace, Shibboleth OIDC). Empty: off.
+  OIDC_ISSUER: ${OIDC_ISSUER:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_DISPLAY_NAME: ${OIDC_DISPLAY_NAME:-Campus sign-in}
+  OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups}
+  OIDC_ROLE_MAP: ${OIDC_ROLE_MAP:-{}}
+  OIDC_ADMIN_GROUPS: ${OIDC_ADMIN_GROUPS:-[]}
+  OIDC_AUDITOR_GROUPS: ${OIDC_AUDITOR_GROUPS:-[]}
+  OIDC_ORG_UNIT_CLAIM: ${OIDC_ORG_UNIT_CLAIM:-}
+  # Antivirus: start the "antivirus" profile and set CLAMAV_HOST=clamav. Empty: uploads are checked by content only.
+  CLAMAV_HOST: ${CLAMAV_HOST:-}
 
 services:
   proxy:
@@ -110,6 +129,22 @@ services:
     networks: [data, ai]
     logging: *logging
 
+  scheduler:
+    # Housekeeping: applies the retention policies set in the admin console, hourly.
+    image: modai-api:${MODAI_VERSION:-local}
+    restart: unless-stopped
+    environment: *api-env
+    command: ["python", "-m", "app.scheduler"]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/modai-scheduler.alive') < 120 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    networks: [data]
+    logging: *logging
+
   db:
     image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}
     restart: unless-stopped
@@ -181,14 +216,91 @@ services:
     networks: [ai]
     logging: *logging
 
+  # ---------------------------------------------------------------- optional: antivirus
+  # docker compose --profile antivirus up -d, then CLAMAV_HOST=clamav in .env and docker compose up -d backend
+  clamav:
+    profiles: [antivirus]
+    image: ${CLAMAV_IMAGE:-clamav/clamav:stable}
+    restart: unless-stopped
+    environment:
+      HTTPS_PROXY: ${MODEL_DOWNLOAD_PROXY:-}
+    volumes: [clamav:/var/lib/clamav]
+    networks: [data, ai]  # ai: signature updates
+    logging: *logging
+
+  # ---------------------------------------------------------------- optional: monitoring
+  # docker compose --profile monitoring up -d   ->  https://<host>/grafana/ (sign in as admin / GRAFANA_ADMIN_PASSWORD)
+  prometheus:
+    profiles: [monitoring]
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.5.0}
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=${METRICS_RETENTION:-30d}"]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    networks: [edge, data, monitoring]
+    logging: *logging
+
+  grafana:
+    profiles: [monitoring]
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.1.1}
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run ./install.sh first}
+      GF_SERVER_ROOT_URL: https://${MODAI_HOSTNAME:-localhost}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    networks: [edge, monitoring]
+    logging: *logging
+
+  node-exporter:
+    profiles: [monitoring]
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter:v1.9.1}
+    restart: unless-stopped
+    command: ["--path.rootfs=/host"]
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    networks: [monitoring]
+    logging: *logging
+
+  postgres-exporter:
+    profiles: [monitoring]
+    image: ${POSTGRES_EXPORTER_IMAGE:-prometheuscommunity/postgres-exporter:v0.17.1}
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://modai:${POSTGRES_PASSWORD}@db:5432/modai?sslmode=disable
+    networks: [data]
+    logging: *logging
+
+  redis-exporter:
+    profiles: [monitoring]
+    image: ${REDIS_EXPORTER_IMAGE:-oliver006/redis_exporter:v1.74.0}
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [data]
+    logging: *logging
+
 networks:
   edge: {}
+  monitoring: { internal: true }
   # internal: no route to anything outside this host.
   data: { internal: true }
   # Not internal, so models can be downloaded at install time. Nothing on it publishes a port.
   ai: {}
 
 volumes:
+  prometheus:
+  grafana:
+  clamav:
   pgdata:
   redisdata:
   miniodata:

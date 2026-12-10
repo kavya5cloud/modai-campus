@@ -74,3 +74,71 @@ def visible_documents_clause(user_id: uuid.UUID):
         Document.deleted_at.is_(None),
         or_(Document.visibility == "workspace", Document.created_by == user_id, shared),
     )
+
+
+# ---------------------------------------------------------------- uploaded files and the Knowledge Hub
+
+
+def readable_file_clause(user_id: uuid.UUID):
+    """For queries over uploaded files only (no Document join needed)."""
+    from app.models import Source
+
+    return or_(Source.visibility == "workspace", Source.created_by == user_id)
+
+
+def readable_source_clause(user_id: uuid.UUID):
+    """Within a workspace the user belongs to: which sources may they read?
+
+    Documents follow document permissions. Uploaded files are visible to all members unless the
+    uploader marked them private. The query must outer-join Document on Source.document_id.
+    """
+    from app.models import Source
+
+    return or_(
+        and_(Source.document_id.is_(None), or_(Source.visibility == "workspace", Source.created_by == user_id)),
+        and_(Source.document_id.is_not(None), visible_documents_clause(user_id)),
+    )
+
+
+def published_source_clause():
+    """Of the sources in a published collection, only workspace-visible ones ever reach the Hub."""
+    from app.models import Source
+
+    return or_(
+        and_(Source.document_id.is_(None), Source.visibility == "workspace"),
+        and_(Source.document_id.is_not(None), Document.deleted_at.is_(None), Document.visibility == "workspace"),
+    )
+
+
+def org_unit_lineage(db: Session, unit_id: uuid.UUID | None) -> list[str]:
+    """The user's department and every unit above it: audiences aimed at a faculty include its departments."""
+    from app.models import OrgUnit
+
+    out: list[str] = []
+    seen: set[uuid.UUID] = set()
+    while unit_id and unit_id not in seen:
+        seen.add(unit_id)
+        out.append(str(unit_id))
+        unit = db.get(OrgUnit, unit_id)
+        unit_id = unit.parent_id if unit else None
+    return out
+
+
+def audience_matches(audience: dict | None, campus_role: str, lineage: list[str]) -> bool:
+    audience = audience or {}
+    roles = audience.get("roles") or []
+    units = audience.get("org_units") or []
+    if roles and campus_role not in roles:
+        return False
+    if units and not set(units) & set(lineage):
+        return False
+    return True
+
+
+def hub_collection_ids(db: Session, user) -> list[uuid.UUID]:
+    """Published collections whose audience includes this user (by campus role and department)."""
+    from app.models import Collection
+
+    lineage = org_unit_lineage(db, user.org_unit_id)
+    rows = db.execute(select(Collection.id, Collection.audience).where(Collection.published.is_(True))).all()
+    return [cid for cid, aud in rows if audience_matches(aud, user.campus_role, lineage)]

@@ -1,18 +1,21 @@
 """Hybrid retrieval: pgvector cosine similarity + Postgres full-text search, fused with RRF.
 
-Every query is scoped to one workspace and filtered by document-level access control, so the
-assistant can never cite a private document the asking user can't open.
+Every query is scoped to one workspace and filtered by document-level and file-level access
+control, so the assistant can never cite a private document or file the asking user can't open.
+Optionally it also searches Knowledge Hub collections that were published to an audience the user
+is in (computed by permissions.hub_collection_ids); only workspace-visible items of a published
+collection are ever reachable that way.
 """
 
 import uuid
 from dataclasses import asdict, dataclass
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Chunk, Document, Source
 from app.services.embeddings import get_embedder
-from app.services.permissions import visible_documents_clause
+from app.services.permissions import published_source_clause, readable_source_clause
 from app.services.text import plain_excerpt
 
 RRF_K = 60
@@ -30,6 +33,8 @@ class Hit:
     content: str
     similarity: float
     score: float
+    hub: bool = False
+    collection_id: str | None = None
 
     def citation(self, n: int) -> dict:
         d = asdict(self)
@@ -39,17 +44,17 @@ class Hit:
         return d
 
 
-def _base(workspace_id: uuid.UUID, user_id: uuid.UUID, source_ids, collection_ids, document_ids):
+def _base(workspace_id, user_id: uuid.UUID, source_ids, collection_ids, document_ids, hub_ids=None):
+    branches = []
+    if workspace_id is not None:
+        branches.append(and_(Chunk.workspace_id == workspace_id, Source.workspace_id == workspace_id, readable_source_clause(user_id)))
+    if hub_ids:
+        branches.append(and_(Source.collection_id.in_(hub_ids), published_source_clause()))
     q = (
         select(Chunk, Source)
         .join(Source, Source.id == Chunk.source_id)
         .outerjoin(Document, Document.id == Source.document_id)
-        .where(
-            Chunk.workspace_id == workspace_id,
-            Source.workspace_id == workspace_id,
-            Source.status == "ready",
-            or_(Source.document_id.is_(None), visible_documents_clause(user_id)),
-        )
+        .where(Source.status == "ready", or_(*branches) if branches else false())
     )
     scope = []
     if source_ids:
@@ -65,7 +70,7 @@ def _base(workspace_id: uuid.UUID, user_id: uuid.UUID, source_ids, collection_id
 
 def search(
     db: Session,
-    workspace_id: uuid.UUID,
+    workspace_id: uuid.UUID | None,
     user_id: uuid.UUID,
     query: str,
     *,
@@ -74,7 +79,9 @@ def search(
     collection_ids: list[uuid.UUID] | None = None,
     document_ids: list[uuid.UUID] | None = None,
     per_source_limit: int = 3,
+    hub_collection_ids: list[uuid.UUID] | None = None,
 ) -> list[Hit]:
+    """Search one workspace (None: skip it) plus, optionally, the given published Hub collections."""
     query = query.strip()
     if not query:
         return []
@@ -83,7 +90,7 @@ def search(
 
     distance = Chunk.embedding.cosine_distance(qvec)
     vec_rows = db.execute(
-        _base(workspace_id, user_id, source_ids, collection_ids, document_ids)
+        _base(workspace_id, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
         .add_columns(distance.label("distance"))
         .order_by(distance)
         .limit(pool)
@@ -93,7 +100,7 @@ def search(
     tsv = func.to_tsvector("english", Chunk.content)
     rank = func.ts_rank_cd(tsv, tsq)
     fts_rows = db.execute(
-        _base(workspace_id, user_id, source_ids, collection_ids, document_ids)
+        _base(workspace_id, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
         .add_columns(rank.label("rank"))
         .where(tsv.op("@@")(tsq))
         .order_by(rank.desc())
@@ -130,6 +137,8 @@ def search(
                 content=chunk.content,
                 similarity=round(sim, 4),
                 score=round(e["score"], 5),
+                hub=source.workspace_id != workspace_id,
+                collection_id=str(source.collection_id) if source.collection_id else None,
             )
         )
         if len(hits) >= k:

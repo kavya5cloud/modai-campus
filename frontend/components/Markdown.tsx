@@ -24,7 +24,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
               if (!c) return <>{children}</>;
               return (
                 <Link
-                  href={c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
+                  href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
                   title={`${c.title}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
                   className="mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded bg-accent-soft px-1 align-[1px] text-[10.5px] font-semibold text-accent no-underline hover:bg-accent hover:text-white"
                 >
@@ -53,7 +53,7 @@ export function SourceList({ citations }: { citations: Citation[] }) {
       {citations.map((c) => (
         <Link
           key={c.n}
-          href={c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
+          href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
           title={c.snippet}
           className="flex max-w-[260px] items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted hover:border-line-strong hover:text-ink"
         >
@@ -61,6 +61,7 @@ export function SourceList({ citations }: { citations: Citation[] }) {
           {c.kind === "file" ? <BookOpen size={12} /> : <FileText size={12} />}
           <span className="truncate">{c.title}</span>
           {c.page && <span className="text-faint">p.{c.page}</span>}
+          {c.hub && <span className="font-mono text-[9.5px] uppercase tracking-wider text-faint">hub</span>}
         </Link>
       ))}
     </div>

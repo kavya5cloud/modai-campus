@@ -46,7 +46,7 @@ setvar() {
   chmod 600 .env
 }
 
-for key in POSTGRES_PASSWORD REDIS_PASSWORD MINIO_ROOT_PASSWORD; do
+for key in POSTGRES_PASSWORD REDIS_PASSWORD MINIO_ROOT_PASSWORD SECRET_KEY GRAFANA_ADMIN_PASSWORD; do
   [ -n "$(getvar "$key")" ] || setvar "$key" "$(openssl rand -hex 24)"
 done
 [ -n "$HOST" ] && setvar MODAI_HOSTNAME "$HOST"
@@ -101,19 +101,22 @@ wait_healthy() {
   docker compose logs --tail 40 "$svc" >&2
   die "$svc did not become healthy (last status: $status). The log above shows why."
 }
-for svc in db redis minio ollama backend web proxy; do
+for svc in db redis minio ollama backend worker scheduler web proxy; do
   printf '  waiting for %-8s' "$svc"; wait_healthy "$svc"; echo " ok"
 done
 
 # --- Model ---------------------------------------------------------------------
 if [ "$PULL_MODEL" = 1 ]; then
-  if docker compose exec -T ollama ollama show "$MODEL" >/dev/null 2>&1; then
-    echo "Model $MODEL is already installed."
-  else
-    bold "Downloading $MODEL (a one-time download of 1.5–5 GB)"
-    docker compose exec -T ollama ollama pull "$MODEL" \
-      || echo "Could not download $MODEL. modAI still works and quotes passages from your documents. See docs/DEPLOY.md, 'Offline model install'."
-  fi
+  EMBED="$(getvar EMBEDDING_MODEL)"; EMBED="${EMBED:-granite-embedding:30m}"
+  for m in "$EMBED" "$MODEL"; do
+    if docker compose exec -T ollama ollama show "$m" >/dev/null 2>&1; then
+      echo "Model $m is already installed."
+    else
+      bold "Downloading $m (one-time)"
+      docker compose exec -T ollama ollama pull "$m" \
+        || echo "Could not download $m. See docs/DEPLOY.md, 'Offline model install'. modAI keeps running; answers quote passages until a chat model is installed."
+    fi
+  done
 fi
 
 # --- Check ---------------------------------------------------------------------

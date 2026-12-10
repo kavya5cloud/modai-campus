@@ -61,4 +61,43 @@ class RateLimiter:
             self._hits.clear()
 
 
-login_limiter = RateLimiter(limit=10, window_seconds=300)
+class RedisRateLimiter:
+    """Fixed-window limiter shared by every API process and server, through Redis."""
+
+    def __init__(self, url: str, limit: int, window_seconds: int, prefix: str) -> None:
+        import redis
+
+        self.redis = redis.Redis.from_url(url, socket_timeout=2)
+        self.limit, self.window, self.prefix = limit, window_seconds, prefix
+        self._fallback = RateLimiter(limit, window_seconds)
+
+    def allow(self, key: str) -> bool:
+        bucket = f"{self.prefix}:{key}:{int(time.time() // self.window)}"
+        try:
+            pipe = self.redis.pipeline()
+            pipe.incr(bucket)
+            pipe.expire(bucket, self.window + 5)
+            count = pipe.execute()[0]
+            return int(count) <= self.limit
+        except Exception:  # noqa: BLE001 - Redis down: keep limiting, per process
+            return self._fallback.allow(key)
+
+    def reset(self) -> None:
+        self._fallback.reset()
+        try:
+            for k in self.redis.scan_iter(f"{self.prefix}:*"):
+                self.redis.delete(k)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _make_login_limiter():
+    from app.core.config import get_settings
+
+    s = get_settings()
+    if s.task_backend == "rq":  # Redis is part of the deployment
+        return RedisRateLimiter(s.redis_url, limit=10, window_seconds=300, prefix="modai:login")
+    return RateLimiter(limit=10, window_seconds=300)
+
+
+login_limiter = _make_login_limiter()

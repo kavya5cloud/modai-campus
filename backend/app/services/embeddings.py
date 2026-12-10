@@ -3,8 +3,8 @@
 `hash` is a deterministic local embedder (feature hashing over word unigrams, bigrams and character
 trigrams). It needs no network or model download, so the whole product works offline and in tests.
 It captures lexical similarity only; configure `openai_compatible` (any /v1/embeddings endpoint,
-including a self-hosted model) for true semantic embeddings. Changing provider or dimension
-requires re-indexing (POST /knowledge/reindex).
+including Ollama's /v1 on campus) for true semantic embeddings. Changing provider, model or
+dimension triggers an automatic re-index on the next start (services/index_sync.py).
 """
 
 import hashlib
@@ -73,6 +73,19 @@ class OpenAICompatibleEmbedder(Embedder):
         self.dim = dim
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        import time
+
+        from app.services import inference
+
+        started, ok = time.monotonic(), False
+        try:
+            out = self._embed(texts)
+            ok = True
+            return out
+        finally:
+            inference.record("embed", self.model, started, input_chars=sum(len(t) for t in texts), ok=ok)
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
         out: list[list[float]] = []
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         with httpx.Client(timeout=60) as client:

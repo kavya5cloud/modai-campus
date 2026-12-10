@@ -1,7 +1,10 @@
 import hashlib
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -10,13 +13,13 @@ from sqlalchemy.orm import Session
 from app import serializers as S
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.core.errors import AppError, NotFound
+from app.core.errors import AppError, Forbidden, NotFound
 from app.deps import workspace_member
-from app.models import Chunk, Collection, Membership, Source
-from app.services import activity, retrieval, storage, tasks
+from app.models import CAMPUS_ROLES, Chunk, Collection, Membership, OrgUnit, Source
+from app.services import activity, audit, filecheck, retrieval, storage, tasks
 from app.services.extract import SUPPORTED_EXTENSIONS
 from app.services.insights import related_sources
-from app.services.permissions import require_role
+from app.services.permissions import readable_file_clause, require_role, role_at_least
 from app.services.text import plain_excerpt
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/knowledge", tags=["knowledge"])
@@ -31,6 +34,15 @@ class SourcePatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=500)
     collection_id: uuid.UUID | None = None
     clear_collection: bool = False
+    visibility: Literal["workspace", "private"] | None = None
+
+
+class Audience(BaseModel):
+    roles: list[str] = []
+    org_units: list[uuid.UUID] = []
+
+
+PUBLISHER_ROLES = ("faculty", "staff")
 
 
 def _collection(db: Session, member: Membership, cid: uuid.UUID) -> Collection:
@@ -44,12 +56,18 @@ def _source(db: Session, member: Membership, sid: uuid.UUID) -> Source:
     s = db.get(Source, sid)
     if not s or s.workspace_id != member.workspace_id or s.kind != "file":
         raise NotFound("File not found.")
+    if s.visibility == "private" and s.created_by != member.user_id:
+        raise NotFound("File not found.")  # private files don't exist for anyone else, admins included
     return s
 
 
 @router.get("/collections")
 def list_collections(member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
-    counts = dict(db.execute(select(Source.collection_id, func.count()).where(Source.workspace_id == member.workspace_id, Source.kind == "file").group_by(Source.collection_id)).all())
+    counts = dict(db.execute(
+        select(Source.collection_id, func.count())
+        .where(Source.workspace_id == member.workspace_id, Source.kind == "file", readable_file_clause(member.user_id))
+        .group_by(Source.collection_id)
+    ).all())
     rows = db.scalars(select(Collection).where(Collection.workspace_id == member.workspace_id).order_by(Collection.name)).all()
     return [S.collection(c, counts.get(c.id, 0)) for c in rows]
 
@@ -73,18 +91,74 @@ def update_collection(collection_id: uuid.UUID, body: CollectionIn, member: Memb
 
 
 @router.delete("/collections/{collection_id}", status_code=204)
-def delete_collection(collection_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
-    """Removes the collection; its files stay in the Knowledge hub, uncategorised."""
+def delete_collection(collection_id: uuid.UUID, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    """Removes the collection; its files stay in the workspace, uncategorised."""
     require_role(member, "editor")
-    db.delete(_collection(db, member, collection_id))
+    c = _collection(db, member, collection_id)
+    if c.published:
+        require_role(member, "admin")
+    audit.record(db, "collection.delete", actor=member.user, target_type="collection", target_id=c.id,
+                 workspace_id=member.workspace_id, request=request, details={"name": c.name, "was_published": bool(c.published)})
+    db.delete(c)
     db.commit()
+
+
+# ---------------------------------------------------------------- publishing to the campus Knowledge Hub
+
+
+def _may_publish(member: Membership) -> None:
+    u = member.user
+    if member.workspace.kind == "personal":
+        raise AppError("Collections in a personal workspace can't be published. Move them to a course, department or team workspace.")
+    require_role(member, "admin")
+    if u.admin_role != "it_admin" and u.campus_role not in PUBLISHER_ROLES:
+        raise Forbidden("Only faculty and staff can publish to the Knowledge Hub.")
+
+
+@router.put("/collections/{collection_id}/publish")
+def publish_collection(collection_id: uuid.UUID, body: Audience, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    """Publish (or re-target) a collection. An empty audience means everyone on campus.
+
+    Only workspace-visible files and documents in the collection become readable through the Hub;
+    private items stay private.
+    """
+    _may_publish(member)
+    c = _collection(db, member, collection_id)
+    bad = [r for r in body.roles if r not in CAMPUS_ROLES]
+    if bad:
+        raise AppError(f"Unknown campus role(s): {', '.join(bad)}.")
+    units = list(dict.fromkeys(body.org_units))
+    if units and len(db.scalars(select(OrgUnit.id).where(OrgUnit.id.in_(units))).all()) != len(units):
+        raise AppError("One or more departments don't exist.")
+    first = not c.published
+    c.published, c.published_by = True, member.user_id
+    c.audience = {"roles": list(dict.fromkeys(body.roles)), "org_units": [str(u) for u in units]}
+    if first:
+        c.published_at = datetime.now(timezone.utc)
+    audit.record(db, "hub.publish" if first else "hub.retarget", actor=member.user, target_type="collection", target_id=c.id,
+                 workspace_id=member.workspace_id, request=request, details={"name": c.name, "audience": c.audience})
+    activity.record(db, member.workspace_id, member.user_id, "published", "collection", c.id, f"published “{c.name}” to the Knowledge Hub")
+    db.commit()
+    return S.collection(c)
+
+
+@router.delete("/collections/{collection_id}/publish")
+def unpublish_collection(collection_id: uuid.UUID, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "admin")
+    c = _collection(db, member, collection_id)
+    if c.published:
+        c.published, c.published_at = False, None
+        audit.record(db, "hub.unpublish", actor=member.user, target_type="collection", target_id=c.id,
+                     workspace_id=member.workspace_id, request=request, details={"name": c.name})
+        db.commit()
+    return S.collection(c)
 
 
 @router.get("/sources")
 def list_sources(
     collection_id: uuid.UUID | None = None, q: str | None = None, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)
 ):
-    query = select(Source).where(Source.workspace_id == member.workspace_id, Source.kind == "file")
+    query = select(Source).where(Source.workspace_id == member.workspace_id, Source.kind == "file", readable_file_clause(member.user_id))
     if collection_id:
         query = query.where(Source.collection_id == collection_id)
     if q:
@@ -96,10 +170,13 @@ def list_sources(
 async def upload(
     files: list[UploadFile] = File(...),
     collection_id: uuid.UUID | None = Form(None),
+    visibility: Literal["workspace", "private"] | None = Form(None),
     member: Membership = Depends(workspace_member),
     db: Session = Depends(get_db),
 ):
     require_role(member, "editor")
+    # Research workspaces keep files private to the uploader unless they choose otherwise.
+    visibility = visibility or ("private" if member.workspace.kind == "research" else "workspace")
     if collection_id:
         _collection(db, member, collection_id)
     limit = get_settings().max_upload_mb * 1024 * 1024
@@ -114,10 +191,11 @@ async def upload(
             raise AppError(f"{name} is larger than {get_settings().max_upload_mb} MB.", code="too_large", status_code=413)
         if not data:
             raise AppError(f"{name} is empty.")
+        filecheck.validate(name, ext, data)
         s = Source(
             workspace_id=member.workspace_id, collection_id=collection_id, kind="file", title=name.rsplit(".", 1)[0] or name,
             filename=name, mime_type=SUPPORTED_EXTENSIONS[ext], size_bytes=len(data), storage_key=storage.save(member.workspace_id, data),
-            sha256=hashlib.sha256(data).hexdigest(), status="pending", created_by=member.user_id,
+            sha256=hashlib.sha256(data).hexdigest(), status="pending", created_by=member.user_id, visibility=visibility,
         )
         db.add(s)
         db.flush()
@@ -143,9 +221,15 @@ def get_source(source_id: uuid.UUID, member: Membership = Depends(workspace_memb
 
 
 @router.patch("/sources/{source_id}")
-def update_source(source_id: uuid.UUID, body: SourcePatch, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+def update_source(source_id: uuid.UUID, body: SourcePatch, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
     require_role(member, "editor")
     s = _source(db, member, source_id)
+    if body.visibility and body.visibility != s.visibility:
+        if s.created_by != member.user_id and not role_at_least(member.role, "admin"):
+            raise Forbidden("Only the uploader or a workspace admin can change who sees this file.")
+        audit.record(db, "file.visibility", actor=member.user, target_type="source", target_id=s.id, workspace_id=member.workspace_id,
+                     request=request, details={"from": s.visibility, "to": body.visibility})
+        s.visibility = body.visibility
     if body.title:
         s.title = body.title
     if body.clear_collection:
@@ -177,10 +261,12 @@ def reprocess(source_id: uuid.UUID, member: Membership = Depends(workspace_membe
 
 
 @router.delete("/sources/{source_id}", status_code=204)
-def delete_source(source_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+def delete_source(source_id: uuid.UUID, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
     require_role(member, "editor")
     s = _source(db, member, source_id)
     key = s.storage_key
+    audit.record(db, "file.delete", actor=member.user, target_type="source", target_id=s.id, workspace_id=member.workspace_id,
+                 request=request, details={"filename": s.filename, "sha256": s.sha256})
     db.delete(s)
     db.commit()
     if key:
