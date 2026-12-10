@@ -33,7 +33,7 @@ Running it again is safe. Existing secrets, certificates, data and models are ke
 
 Then:
 - Add the DNS record (`modai.campus.local` → the server's IP) in campus DNS.
-- Open `https://modai.campus.local` and create the first account.
+- Open `https://modai.campus.local` and create the first account. **The first account becomes the IT administrator**: it sees *Administration* in the sidebar, and every later account follows the sign-up policy.
 
 ### What runs
 
@@ -46,7 +46,10 @@ Then:
 | `db` (Postgres + pgvector) | Data and vector index | API and worker only (internal network, no route out) |
 | `redis` | Job queue (password protected) | API and worker only (internal network) |
 | `minio` | Uploaded files (S3 API) | API and worker only (internal network) |
-| `ollama` | Local language model | API and worker only |
+| `ollama` | Local language and embedding models | API and worker only |
+| `scheduler` | Applies retention policies hourly | No inbound connections |
+| *optional* `prometheus`, `grafana`, exporters | Monitoring (`--profile monitoring`) | Grafana through the proxy at `/grafana/` |
+| *optional* `clamav` | Antivirus for uploads (`--profile antivirus`) | API only |
 
 Useful commands:
 
@@ -74,13 +77,9 @@ Ollama serves the model on campus. The defaults are Apache-2.0 licensed:
 | CPU | `granite3.3:2b` | 1.5 GB | About 10–15 s per answer on 4 cores. Fine for a pilot. |
 | GPU | `granite3.3:8b` | 4.9 GB | Better answers. Runs on a 12 GB+ GPU. |
 
-To change the model, the operator pulls it and sets `MODAI_MODEL`:
+**Switching models without a restart:** *Administration → AI models* lists what's installed, downloads suggested or any other Ollama models (progress is shown), switches the model that answers, and deletes unused ones. `MODAI_MODEL` in `.env` stays the installation default; the console's choice overrides it.
 
-```bash
-docker compose exec ollama ollama pull qwen2.5:7b-instruct   # any model from the Ollama library
-```
-
-Then set `MODAI_MODEL=qwen2.5:7b-instruct` in `.env` and run `docker compose up -d backend worker`.
+**Embeddings** (semantic search) come from the same Ollama, `granite-embedding:30m` by default (384 dimensions). For multilingual campuses set `EMBEDDING_MODEL=granite-embedding:278m` and `EMBEDDING_DIM=768`, pull it, and run `docker compose up -d`: the API notices the change and re-indexes everything in the background. Search keeps working (by keyword) while it does.
 
 Check each model's licence before using it campus-wide.
 
@@ -134,7 +133,54 @@ scripts/restore.sh backups/20261207-021500 # asks you to type RESTORE
 - Models aren't backed up; download or copy them again.
 - Rehearse a restore on a spare machine every term.
 
-## 7. Operator settings
+## 7. Campus sign-in (SSO)
+
+modAI speaks OpenID Connect, so it works with Keycloak, Microsoft Entra ID, Google Workspace, Okta and Shibboleth's OIDC provider.
+
+1. At the identity provider, register a **confidential** client with redirect URI `https://<MODAI_HOSTNAME>/api/auth/oidc/callback`, scopes `openid email profile`, and a `groups` claim in the ID token.
+2. In `.env` set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and map groups to campus roles:
+   ```
+   OIDC_ROLE_MAP={"students":"student","faculty":"faculty","researchers":"researcher","staff":"staff"}
+   OIDC_ADMIN_GROUPS=["modai-admins"]
+   OIDC_AUDITOR_GROUPS=["modai-auditors"]
+   OIDC_ORG_UNIT_CLAIM=department     # optional: a claim holding the department code
+   ```
+3. `docker compose up -d backend`. The sign-in page now shows *Continue with Campus sign-in*.
+4. In *Administration → Policies*, set self sign-up to *Off*, and optionally turn off password sign-in (IT administrators keep it as a break-glass route).
+
+Each sign-in refreshes the person's name, role and department from the identity provider. Accounts that already exist with the same email are linked, not duplicated. Departments are matched by the code set in *Administration → Departments*.
+
+## 8. Roles, the Knowledge Hub and agents
+
+| Who | Can |
+|---|---|
+| Student | Use their personal workspace, join course and team workspaces, read what's published to them in the Knowledge Hub, create team and research workspaces |
+| Faculty | Also create course workspaces and publish collections to the Hub |
+| Researcher | Like students, plus research workspaces where uploads are private by default |
+| Staff | Also create department workspaces and publish to the Hub |
+| IT administrator | Run the platform: people, departments, models, policies. **No access to anyone's content** unless invited to a workspace like anyone else |
+| Auditor | Read and export the audit log |
+
+**Knowledge Hub.** A workspace admin who is faculty or staff can publish a collection to an audience: roles (e.g. students) and/or departments (a faculty includes its departments). Everyone in the audience can then read, download and ask the assistant about it. Files marked private, and private documents, are never published, even inside a published collection.
+
+**Assistant agents.** *Workspace assistant* (this workspace plus what's published to you), *Campus guide* (Hub only), *Course tutor* (explains, doesn't hand over graded answers), *Research assistant* (this workspace only, never the Hub), and *Operations assistant* (IT admins only; reads platform health, never documents). What each agent can read is enforced by the search, not by its prompt.
+
+**Audit log.** Sign-ins, failures and denials, admin actions, sharing and visibility changes, publishing, Hub downloads, deletions and (by default) assistant use are recorded, the last as "who asked, which agent, which sources" without the question or answer. The database refuses to change or delete entries; only the retention job may remove entries older than the operator's limit. *Administration → Audit log* filters and exports CSV.
+
+## 9. Monitoring and antivirus
+
+```bash
+docker compose --profile monitoring up -d
+```
+Prometheus, Grafana, and node, Postgres and Redis exporters start. Open `https://<MODAI_HOSTNAME>/grafana/` and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD` from `.env`. The *modAI overview* dashboard shows request rate and latency, AI answer time and time to first token, queue depth, CPU, memory, disk, Postgres and Redis. `/metrics` is only reachable inside the server's Docker networks.
+
+```bash
+docker compose --profile antivirus up -d    # then set CLAMAV_HOST=clamav in .env
+docker compose up -d backend
+```
+Every upload is then scanned before it is stored. If the scanner is down, uploads are refused rather than stored unscanned. Without it, uploads are still checked by content: the bytes must match the file type, executables and macro-enabled Word files are rejected.
+
+## 10. Operator settings
 
 Every setting is in `.env`, documented in `.env.example`. The ones operators change most:
 
@@ -148,9 +194,9 @@ Every setting is in `.env`, documented in `.env.example`. The ones operators cha
 | `BACKUP_KEEP_DAYS` | How long backups are kept |
 | `MODEL_DOWNLOAD_PROXY` | Campus proxy for model downloads, if required |
 
-Retention periods for documents, conversations and audit logs will also be operator settings once those features land (milestones M4 and M8).
+Institution policies live in *Administration → Policies* and apply without a restart: institution name, self sign-up (open, campus domains only, or off), the role new accounts start with, password sign-in, auditing of assistant use, and **retention** for assistant conversations, deleted documents, the audit log and model performance logs (0 keeps forever; applied hourly by the `scheduler` service, which records each run in the audit log).
 
-## 8. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -159,3 +205,6 @@ Retention periods for documents, conversations and audit logs will also be opera
 | Status shows `FAIL model` | The model isn't downloaded. Run `docker compose exec ollama ollama pull <MODAI_MODEL>`. |
 | Answers are slow | On CPU, use a smaller model or lower `LLM_MAX_TOKENS`. Better: run the GPU mode. |
 | A service is unhealthy | Run `docker compose logs --tail 50 <service>`. |
+| Uploads stay "failed" with an indexing error | The embedding model isn't installed: `docker compose exec ollama ollama pull granite-embedding:30m`, then *Reprocess*. |
+| Campus sign-in returns to the login page with an error | *Administration → Audit log*, filter `auth.sso_login`: the failure reason is recorded (wrong redirect URI, clock skew, unverified email, disabled account). |
+| `node-exporter` fails with "not a shared or slave mount" | Already handled: the compose file mounts `/` read-only without mount propagation. |

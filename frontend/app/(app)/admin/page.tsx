@@ -69,7 +69,15 @@ function Overview() {
   const ready = useApi<any>("/health");
   if (!o.data) return <Skeleton className="h-64" />;
   const d = o.data;
-  const max = Math.max(1, ...(series.data ?? []).map((p) => p.answers));
+  // Always 24 hourly slots, so a quiet day doesn't stretch one bar across the chart.
+  const byHour = new Map((series.data ?? []).map((p) => [new Date(p.hour).getTime(), p]));
+  const nowHour = new Date();
+  nowHour.setMinutes(0, 0, 0);
+  const slots = Array.from({ length: 24 }, (_, i) => {
+    const t = nowHour.getTime() - (23 - i) * 3600_000;
+    return byHour.get(t) ?? { hour: new Date(t).toISOString(), answers: 0, p50_ms: null };
+  });
+  const max = Math.max(1, ...slots.map((p) => p.answers));
   return (
     <div className="space-y-8">
       <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
@@ -88,9 +96,9 @@ function Overview() {
           <p className="text-sm text-faint">No answers yet.</p>
         ) : (
           <div className="flex h-32 items-end gap-1" role="img" aria-label="Answers per hour">
-            {series.data.map((p) => (
+            {slots.map((p) => (
               <div key={p.hour} className="group relative flex-1">
-                <div className="w-full rounded-t-[2px] bg-ink/80 group-hover:bg-ink" style={{ height: `${(p.answers / max) * 120 + 2}px` }} />
+                <div className="w-full rounded-t-[2px] bg-ink/80 group-hover:bg-ink" style={{ height: `${p.answers ? (p.answers / max) * 120 + 2 : 1}px`, opacity: p.answers ? 1 : 0.25 }} />
                 <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] text-white group-hover:block">
                   {new Date(p.hour).getHours()}:00 · {p.answers} · {ms(p.p50_ms)}
                 </span>

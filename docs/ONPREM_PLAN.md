@@ -208,11 +208,11 @@ All migrations are **additive**. Existing tables and endpoints are kept, and not
 | Decision | Answer |
 |---|---|
 | D1 Repository access | **Open.** The original repository still can't be read from the build environment. |
-| D2 Identity source | **Open.** Needed before M3 (SSO). |
+| D2 Identity source | **Built generic.** OpenID Connect works with Keycloak, Entra ID, Google Workspace or Shibboleth OIDC; email + password stays available. The campus picks its provider at install time. |
 | D3 Hardware | Both CPU and GPU are supported. The installer detects an NVIDIA GPU and falls back to CPU. |
 | D4 Models | Defaults chosen for the operator: `granite3.3:2b` (CPU) and `granite3.3:8b` (GPU), both Apache-2.0. The operator can switch to any Ollama model. |
 | D5 Defaults | Approved: Nginx, Ollama then vLLM, Keycloak, MinIO, no Kubernetes. |
-| D6 Retention | Set by the operator through configuration. Backup retention is `BACKUP_KEEP_DAYS` today. Content retention arrives with M4/M8. |
+| D6 Retention | Operator policies in the admin console (conversations, trash, audit log, model logs), applied hourly. Backups: `BACKUP_KEEP_DAYS`. |
 
 **M2 delivered:**
 - `install.sh`, `docker-compose.yml` with internal networks, `compose.gpu.yml`, `compose.dev.yml` and `.env.example`.
@@ -224,3 +224,23 @@ All migrations are **additive**. Existing tables and endpoints are kept, and not
 **How it was verified:** a clean install on Docker; a browser signup with a `.local` address; an upload stored in MinIO and indexed by the worker; a cited answer from the local CPU model, streamed through Nginx; the HTTP→HTTPS redirect; the login rate limit; and a backup, wipe and restore cycle. 30 backend tests pass.
 
 **Note:** MinIO no longer publishes free container images. The default is Chainguard's build of MinIO (`MINIO_IMAGE`). Because storage uses the S3 API, Ceph RGW or SeaweedFS can replace it through configuration alone.
+
+**M3–M8 delivered:**
+- **M3 identity:** departments (nested), campus roles (student, faculty, researcher, staff), admin roles (IT admin, auditor), OIDC SSO with PKCE and group mapping, a registration policy, Redis rate limits, and an append-only audit log enforced by a database trigger.
+- **M4 campus workspaces:** course, department, research and team workspaces with role-gated creation and class-list enrolment; private files inside shared workspaces; the Knowledge Hub, with publishing to roles and departments and permission-aware retrieval across workspace and Hub.
+- **M5 models:** local embeddings through Ollama with automatic re-indexing on change, model download, switching and deletion in the console, and per-call latency telemetry.
+- **M6 hardening:** content-based upload validation (type must match, no executables, no macros, no zip bombs), optional ClamAV, and correct client addresses behind the proxy.
+- **M7 agents:** workspace assistant, campus guide, course tutor, research assistant and operations assistant, each with an enforced retrieval scope.
+- **M8 operations:** admin console (overview, people, departments, models, audit, policies), Prometheus metrics, Grafana dashboard, exporters, and a retention scheduler.
+
+**How M3–M8 were verified:** 57 backend tests, including leak tests per persona and an end-to-end SSO test against a signed-token fake identity provider. The installer then upgraded the running M2 deployment in place (migration, new secrets, automatic re-embedding of existing knowledge). A browser run through Nginx covered an IT admin, a professor, a student and a researcher:
+- A professor published a course syllabus to Science students.
+- A student found it in the Hub, and the campus guide answered from it with a citation using the local model.
+- The professor's private answer key stayed unreachable by detail, download, search and assistant.
+- The researcher (wrong role) and the IT admin (no content rights) saw nothing.
+- A renamed executable was refused.
+- Assistant use was audited without its text.
+
+Monitoring came up with all scrape targets healthy. A backup and restore preserved data and the audit trigger.
+
+**Remaining before production on a real campus:** connect the campus identity provider (D2), install a campus TLS certificate, and point campus DNS at the server. D1 (auditing the original repository) still needs GitHub access.

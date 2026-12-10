@@ -11,6 +11,10 @@ MODAI is an AI-native workspace for writing documents, collecting knowledge, and
 | Knowledge | PDF, DOCX, TXT, MD, HTML, CSV and JSON uploads, collections, extraction and chunking, hybrid semantic and keyword search, related sources |
 | Assistant | Chat across the whole workspace with streaming, cited answers (`[1]` links to the passage). Summarize, compare, extract, report and draft, then save any result as a document |
 | Workflows | Reusable step pipelines (retrieve, summarize, compare, extract, report, LLM, create document) with inputs, templating and run history. Five built-in workflows |
+| Campus | Course, department, research and team workspaces; student, faculty, researcher and staff roles; departments; campus single sign-on (OpenID Connect); private files |
+| Knowledge Hub | Faculty and staff publish collections to roles and departments. Everyone in the audience can browse, search, download and ask about them, and private items never leak |
+| Agents | Workspace assistant, campus guide, course tutor, research assistant and an operations assistant for IT. What each one can read is enforced by retrieval |
+| Administration | People, departments, local AI models (download, switch), an append-only audit log with CSV export, retention policies, and Prometheus/Grafana monitoring |
 | Intelligence | Related knowledge, document gaps, recurring themes, stale or unfiled content, questions the workspace couldn't answer, and forecasts that appear only once there is enough history |
 
 Stack: Next.js 16, React 19, TypeScript, Tailwind 4 and TipTap on the frontend. FastAPI, SQLAlchemy 2, Alembic, PostgreSQL with pgvector, PyMuPDF, python-docx and Redis/RQ on the backend. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/AUDIT.md](docs/AUDIT.md) for the audit notes and known limitations.
@@ -23,7 +27,7 @@ modAI runs entirely on institution-owned hardware, with a local AI model and no 
 ./install.sh --hostname modai.campus.local
 ```
 
-The installer generates secrets and a TLS certificate, detects a GPU (or uses the CPU), starts every service behind Nginx on HTTPS, downloads a local model and checks each component. Then open `https://modai.campus.local` (or `https://localhost` on the same machine) and create the first account.
+The installer generates secrets and a TLS certificate, detects a GPU (or uses the CPU), starts every service behind Nginx on HTTPS, downloads a local model and checks each component. Then open `https://modai.campus.local` (or `https://localhost` on the same machine) and create the first account, which becomes the IT administrator.
 
 Full guide: [docs/DEPLOY.md](docs/DEPLOY.md), covering requirements, certificates, models and offline installs, the firewall, backup and restore, and operator settings. Architecture and roadmap: [docs/ONPREM_PLAN.md](docs/ONPREM_PLAN.md).
 

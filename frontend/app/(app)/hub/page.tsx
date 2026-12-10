@@ -65,9 +65,9 @@ export default function HubPage() {
           description="When faculty or staff publish a collection to your role or department, it appears here and the assistant can cite it."
         />
       ) : (
-        <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cols.data.map((c) => (
-            <Link key={c.id} href={`/hub/${c.id}`} className="group flex min-h-40 flex-col bg-surface p-6 transition-colors hover:bg-subtle/60">
+            <Link key={c.id} href={`/hub/${c.id}`} className="group flex min-h-40 flex-col rounded-xl border border-line bg-surface p-6 transition-colors hover:border-line-strong">
               <p className="meta text-[10px]">{c.workspace?.kind} · {c.workspace?.name}</p>
               <h3 className="mt-3 font-serif text-[1.6rem] leading-tight group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{c.name}</h3>
               {c.description && <p className="mt-2 line-clamp-2 text-sm text-muted">{c.description}</p>}

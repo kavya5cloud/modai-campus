@@ -140,6 +140,7 @@ cat <<EOF
   · Make $HOST resolve to this server in campus DNS (or add it to /etc/hosts for a quick test).
     On this machine you can also open https://localhost$( [ -n "$PORT" ] && [ "$PORT" != 443 ] && echo ":$PORT").
   · The certificate is self-signed until you install a campus one: deploy/certs/README.md
-  · The first account you create can create workspaces and invite others.
+  · The first account you create becomes the IT administrator (Administration in the sidebar).
+  · Optional: docker compose --profile monitoring up -d   (Grafana at /grafana/)
   · Status: docker compose ps     Logs: docker compose logs -f backend     Backup: scripts/backup.sh
 EOF

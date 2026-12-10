@@ -266,7 +266,7 @@ services:
     restart: unless-stopped
     command: ["--path.rootfs=/host"]
     pid: host
-    volumes: ["/:/host:ro,rslave"]
+    volumes: ["/:/host:ro"]
     networks: [monitoring]
     logging: *logging
 
