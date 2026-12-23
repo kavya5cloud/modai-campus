@@ -208,3 +208,16 @@ Institution policies live in *Administration → Policies* and apply without a r
 | Uploads stay "failed" with an indexing error | The embedding model isn't installed: `docker compose exec ollama ollama pull granite-embedding:30m`, then *Reprocess*. |
 | Campus sign-in returns to the login page with an error | *Administration → Audit log*, filter `auth.sso_login`: the failure reason is recorded (wrong redirect URI, clock skew, unverified email, disabled account). |
 | `node-exporter` fails with "not a shared or slave mount" | Already handled: the compose file mounts `/` read-only without mount propagation. |
+
+## 12. Optional: web app on Vercel
+
+You can host the web app (the `frontend` folder) on Vercel and keep the backend, database and AI models on your own server. Your documents stay on campus. Vercel serves the pages and passes each `/api` request through to your backend.
+
+1. Make the backend reachable over HTTPS from the internet, for example at `https://modai-api.campus.edu`. Vercel can't reach a server that only exists on the campus network.
+2. In Vercel, import this repository and set **Root Directory** to `frontend`. `frontend/vercel.json` sets up the build.
+3. Under **Environment Variables**, add `MODAI_API_URL` with your backend address. The build stops with an error if it's missing.
+4. On the backend, set `PUBLIC_URL` to the Vercel address (for example `https://modai.vercel.app`) so campus sign-in returns there. In your identity provider, register `<Vercel address>/api/auth/oidc/callback` as the redirect address.
+
+Known limits:
+- The backend sees Vercel's servers as the client, so audit IP addresses and the sign-in rate limit apply to Vercel's addresses instead of each person's.
+- Vercel caps upload size and request length. Large files and long AI answers work best on the on-premise install (section 2).
