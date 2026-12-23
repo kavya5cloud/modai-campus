@@ -2,14 +2,15 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
 import { api, stream, type Citation, type Collection } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { Markdown, SourceList } from "@/components/Markdown";
 import { CopyButton } from "@/components/editor/AIPanel";
 import { DocPicker } from "@/components/DocPicker";
-import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Spinner, Textarea, cx } from "@/components/ui";
+import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Skeleton, Spinner, Textarea, cx } from "@/components/ui";
+import { Aurora } from "@/components/Aurora";
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; provider?: string | null };
 type Conv = { id: string; title: string; updated_at: string };
@@ -124,13 +125,22 @@ function Assistant() {
 
   return (
     <div className="flex h-full">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-subtle/40 lg:flex">
-        <div className="p-3">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-line lg:flex">
+        <div className="border-b border-line p-4">
           <Button className="w-full" onClick={newChat}>
-            <MessageSquarePlus size={15} /> New conversation
+            <MessageSquarePlus size={15} strokeWidth={1.6} /> New conversation
           </Button>
         </div>
-        <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
+        <p className="meta px-5 pb-2 pt-6">Conversations</p>
+        <ul className="flex-1 overflow-y-auto px-2 pb-4">
+          {convs.loading && !convs.data &&
+            [0, 1, 2].map((k) => (
+              <li key={k} className="px-3 py-2.5">
+                <Skeleton className="h-3.5 w-4/5" />
+                <Skeleton className="mt-2 h-2.5 w-12" />
+              </li>
+            ))}
+          {convs.data?.length === 0 && <li className="px-3 py-2 text-[13px] leading-relaxed text-faint">Your conversations will be listed here.</li>}
           {convs.data?.map((c) => (
             <li key={c.id} className="group relative">
               <button
@@ -138,14 +148,18 @@ function Assistant() {
                   setConvId(c.id);
                   router.replace(`/assistant?c=${c.id}`);
                 }}
-                className={cx("w-full rounded-lg px-2.5 py-2 text-left", convId === c.id ? "bg-hover" : "hover:bg-hover")}
+                className={cx(
+                  "relative w-full rounded-[3px] px-3 py-2.5 text-left transition-colors",
+                  convId === c.id ? "bg-white/[0.05] text-ink" : "text-muted hover:bg-white/[0.03] hover:text-ink",
+                )}
               >
-                <span className="block truncate pr-5 text-sm">{c.title}</span>
-                <span className="block text-[11px] text-faint">{timeAgo(c.updated_at)}</span>
+                {convId === c.id && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[2px] bg-ink" />}
+                <span className="block truncate pr-5 text-[13.5px]">{c.title}</span>
+                <span className="mt-0.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(c.updated_at)}</span>
               </button>
               <button
                 aria-label="Delete conversation"
-                className="absolute right-2 top-2.5 hidden text-faint hover:text-danger group-hover:block"
+                className="absolute right-2.5 top-3 hidden text-faint hover:text-danger focus-visible:block group-hover:block"
                 onClick={async () => {
                   await api(ws(`/assistant/conversations/${c.id}`), { method: "DELETE" });
                   if (convId === c.id) newChat();
@@ -163,60 +177,78 @@ function Assistant() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl px-6 py-10">
             {messages.length === 0 ? (
-              <div className="pt-[8vh] text-center">
-                <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-                  <Sparkles size={22} />
-                </span>
-                <h1 className="font-serif text-[2.4rem] leading-[1.05]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
-                <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+              <div className="pt-[3vh]">
+                <div className="relative h-28 overflow-hidden rounded-[3px] bg-subtle sm:h-36">
+                  <Aurora seed={agent?.key ?? "assistant"} intensity={0.9} className="absolute inset-0 h-full w-full" />
+                </div>
+                <p className="mt-5 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
+                  <span className="text-ink">AI Assistant</span>
+                  <span className="text-faint">Cites sources</span>
+                </p>
+                <h1 className="mt-4 font-serif text-[2.4rem] leading-[1.02] sm:text-[3.2rem]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
+                <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
                   {agent?.description ?? "I answer from your workspace's documents and files, and cite where each answer comes from."}
                 </p>
                 {!!agents.data && agents.data.length > 1 && (
-                  <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-1.5">
+                  <div className="mt-8 flex flex-wrap gap-1.5" role="group" aria-label="Choose an assistant">
                     {agents.data.map((a) => (
                       <button
                         key={a.key}
                         onClick={() => setAgentKey(a.key)}
                         title={a.description}
-                        className={cx("rounded-full px-3 py-1 text-xs ring-1", agent?.key === a.key ? "bg-ink text-on-ink ring-ink" : "text-muted ring-line-strong hover:text-ink")}
+                        aria-pressed={agent?.key === a.key}
+                        className={cx(
+                          "h-8 rounded-[3px] px-3 text-[12.5px] transition-colors",
+                          agent?.key === a.key ? "bg-ink text-on-ink" : "bg-white/[0.03] text-muted ring-1 ring-line-strong hover:bg-white/[0.06] hover:text-ink",
+                        )}
                       >
                         {a.name}
                       </button>
                     ))}
                   </div>
                 )}
-                <div className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
-                  {SUGGESTIONS.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm text-muted hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-soft)]">
-                      {s}
-                    </button>
+                <p className="meta mb-3 mt-12">Try asking</p>
+                <ul className="border-t border-line">
+                  {SUGGESTIONS.map((s, idx) => (
+                    <li key={s}>
+                      <button
+                        onClick={() => send(s)}
+                        className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-line py-4 text-left transition-colors hover:bg-white/[0.02]"
+                      >
+                        <span className="font-mono text-[11px] tracking-[0.14em] text-faint">{String(idx + 1).padStart(2, "0")}</span>
+                        <span className="text-[15px] text-muted transition-colors group-hover:text-ink">{s}</span>
+                        <ArrowUpRight size={15} strokeWidth={1.4} className="self-center text-faint transition-colors group-hover:text-ink" />
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ) : (
-              <div className="space-y-8">
+              <div className="space-y-10">
                 {messages.map((m, i) => (
                   <div key={m.id ?? i}>
                     {m.role === "user" ? (
-                      <div className="flex justify-end">
-                        <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-subtle px-4 py-2.5 text-[15px]">{m.content}</p>
+                      <div className="flex flex-col items-end">
+                        <span className="meta mb-2">You</span>
+                        <p className="max-w-[85%] whitespace-pre-wrap rounded-[3px] bg-white/[0.05] px-4 py-3 text-[15px] leading-relaxed ring-1 ring-line">{m.content}</p>
                       </div>
                     ) : (
-                      <div className="flex gap-3">
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                          <Sparkles size={14} />
+                      <div className="flex gap-4">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-accent-soft text-accent ring-1 ring-accent/20">
+                          <Sparkles size={13} strokeWidth={1.6} />
                         </span>
                         <div className="min-w-0 flex-1">
+                          <span className="meta mb-2 block">modAI</span>
                           {m.content ? (
                             <Markdown text={m.content} citations={m.citations} streaming={m.streaming} />
                           ) : (
-                            <p className="flex items-center gap-2 text-sm text-faint">
+                            <p className="flex items-center gap-2.5 py-1 text-sm text-faint">
                               <Spinner className="h-3.5 w-3.5" /> Searching your workspace…
                             </p>
                           )}
                           <SourceList citations={m.citations} />
                           {!m.streaming && m.content && (
-                            <div className="mt-2 flex gap-1">
+                            <div className="mt-3 flex gap-1 border-t border-line pt-3">
                               <CopyButton text={m.content} />
                               {canEdit && m.id && (
                                 <Button
@@ -243,20 +275,20 @@ function Assistant() {
           </div>
         </div>
 
-        <div className="border-t border-line bg-canvas px-6 py-4">
-          <div className="mx-auto max-w-3xl">
-            <ErrorNote>{error}</ErrorNote>
-            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <div className="border-t border-line bg-canvas pb-4 pt-3">
+          <div className="mx-auto max-w-3xl px-6">
+            {error && <div className="mb-3"><ErrorNote>{error}</ErrorNote></div>}
+            <div className="-mx-6 mb-3 flex items-center gap-1.5 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
               <ToolChip icon={<ScrollText size={13} />} onClick={() => setTool("report")}>Report</ToolChip>
               {canEdit && <ToolChip icon={<PenLine size={13} />} onClick={() => setTool("draft")}>Draft document</ToolChip>}
               <ToolChip icon={<GitCompareArrows size={13} />} onClick={() => setTool("compare")}>Compare</ToolChip>
               <ToolChip icon={<Table2 size={13} />} onClick={() => setTool("extract")}>Extract</ToolChip>
-              <span className="mx-1 h-4 w-px bg-line" />
+              <span aria-hidden className="mx-1 h-4 w-px bg-line-strong" />
               <ToolChip icon={<FileSearch size={13} />} onClick={() => setScopeOpen(true)} active={scopeCount > 0}>
                 {scopeCount ? `Scoped to ${scopeCount} source${scopeCount > 1 ? "s" : ""}` : "All knowledge"}
               </ToolChip>
               {scopeCount > 0 && (
-                <button onClick={() => (setScopeDocs([]), setScopeCol(""), router.replace("/assistant"))} className="text-faint hover:text-ink" aria-label="Clear scope">
+                <button onClick={() => (setScopeDocs([]), setScopeCol(""), router.replace("/assistant"))} className="shrink-0 p-1 text-faint hover:text-ink" aria-label="Clear scope">
                   <X size={13} />
                 </button>
               )}
@@ -266,7 +298,7 @@ function Assistant() {
                 e.preventDefault();
                 send(input);
               }}
-              className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]"
+              className="flex items-end gap-2 rounded-[3px] border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink/70"
             >
               <textarea
                 value={input}
@@ -279,22 +311,26 @@ function Assistant() {
                 }}
                 rows={1}
                 placeholder="Ask about your workspace…"
-                className="max-h-40 min-h-[28px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[15px] outline-none placeholder:text-faint [field-sizing:content]"
+                className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-relaxed outline-none placeholder:text-faint [field-sizing:content]"
                 aria-label="Message"
               />
-              <button className="rounded-xl bg-accent p-2 text-on-ink hover:bg-accent-strong disabled:opacity-40" disabled={!input.trim() || busy} aria-label="Send">
-                {busy ? <Spinner className="h-4 w-4 border-white/40 border-t-white" /> : <ArrowUp size={16} />}
+              <button
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:bg-white/[0.08] disabled:text-faint"
+                disabled={!input.trim() || busy}
+                aria-label="Send"
+              >
+                {busy ? <Spinner className="h-4 w-4 border-faint/40 border-t-ink" /> : <ArrowUp size={16} strokeWidth={1.8} />}
               </button>
             </form>
             {!!agents.data && agents.data.length > 1 && (
-              <div className="mt-2 flex items-center gap-2 font-mono text-[11px] text-faint">
-                <span>Assistant</span>
-                <select value={agent?.key ?? ""} onChange={(e) => setAgentKey(e.target.value)} className="bg-transparent text-muted outline-none hover:text-ink" aria-label="Assistant">
+              <div className="mt-2.5 flex min-w-0 items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">
+                <span className="shrink-0">Assistant</span>
+                <select value={agent?.key ?? ""} onChange={(e) => setAgentKey(e.target.value)} className="min-w-0 shrink bg-transparent uppercase tracking-[0.12em] text-muted outline-none hover:text-ink" aria-label="Assistant">
                   {agents.data.map((a) => (
                     <option key={a.key} value={a.key}>{a.name}</option>
                   ))}
                 </select>
-                <span className="truncate">· {agent?.scope === "hub" ? "Knowledge Hub only" : agent?.scope === "workspace" ? "this workspace only" : agent?.scope === "none" ? "platform health" : "workspace + Knowledge Hub"}</span>
+                <span className="hidden truncate sm:inline">· {agent?.scope === "hub" ? "Knowledge Hub only" : agent?.scope === "workspace" ? "this workspace only" : agent?.scope === "none" ? "platform health" : "workspace + Knowledge Hub"}</span>
               </div>
             )}
           </div>
@@ -333,8 +369,8 @@ function ToolChip({ children, icon, onClick, active }: { children: React.ReactNo
       type="button"
       onClick={onClick}
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs",
-        active ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+        "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[3px] px-2.5 text-[12px] transition-colors [&_svg]:opacity-80",
+        active ? "bg-accent-soft text-accent ring-1 ring-accent/30" : "bg-white/[0.03] text-muted ring-1 ring-line hover:bg-white/[0.06] hover:text-ink hover:ring-line-strong",
       )}
     >
       {icon}
@@ -426,31 +462,31 @@ function ToolModal({ tool, onClose }: { tool: keyof typeof TOOL_META; onClose: (
           <DocPicker value={docs} onChange={setDocs} />
         </div>
         {canEdit && (
-          <label className="flex items-center gap-2 text-sm text-muted">
-            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save the result as a new document
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted hover:text-ink">
+            <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-ink)]" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save the result as a new document
           </label>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-line pt-5">
           <Button variant="primary" disabled={busy || (tool === "compare" && docs.length < 2) || (tool === "extract" && !docs.length)}>
-            {busy && <Spinner className="h-3.5 w-3.5 border-white/40 border-t-white" />} {TOOL_META[tool].button}
+            {busy && <Spinner className="h-3.5 w-3.5 border-on-ink/30 border-t-on-ink" />} {TOOL_META[tool].button}
           </Button>
         </div>
       </form>
       <ErrorNote>{error}</ErrorNote>
       {(out || busy) && (
-        <div className="mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-line bg-canvas p-4">
+        <div className="mt-5 max-h-[45vh] overflow-y-auto rounded-[3px] border border-line bg-canvas px-5 py-4">
           <Markdown text={out} citations={cites} streaming={busy} />
           <SourceList citations={cites} />
         </div>
       )}
       {created && (
-        <div className="mt-3 flex items-center justify-between rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-[3px] bg-accent-soft px-4 py-2.5 text-sm text-accent ring-1 ring-accent/20">
           Saved as “{created.title}”
           <Button size="sm" onClick={() => router.push(`/documents/${created.id}`)}>Open</Button>
         </div>
       )}
       {!busy && out && !created && (
-        <div className="mt-2">
+        <div className="mt-3 flex items-center gap-2">
           <CopyButton text={out} />
           <Badge>Not saved</Badge>
         </div>

@@ -3,18 +3,18 @@ import { Aurora } from "@/components/Aurora";
 import { BrandLogo } from "@/components/Logo";
 
 export const metadata = {
-  title: "modAI · Campus intelligence, on your own servers",
-  description: "An AI workspace that runs on your campus servers. Answers cite your documents, and nobody sees what they shouldn't.",
+  title: "modAI · AI-native infrastructure for your internal team",
+  description: "AI-native infrastructure for your internal team. Your data stays on your premises.",
 };
 
 const PRINCIPLES = [
   {
     title: "Private",
-    body: "Runs on your servers with local models. Documents, questions and answers never leave the campus network.",
+    body: "Runs on your servers with local models. Documents, questions and answers never leave your network.",
   },
   {
     title: "Permission-aware",
-    body: "Every answer is drawn only from what the person asking is allowed to read, down to the department and the file.",
+    body: "Every answer is drawn only from what the person asking is allowed to read, down to the team and the file.",
   },
   {
     title: "Auditable",
@@ -26,12 +26,12 @@ const CAPABILITIES = [
   {
     seed: "cap-hub",
     title: "Knowledge Hub",
-    body: "Publish syllabi, handbooks and policies to exactly the roles and departments that need them, and nobody else.",
+    body: "Publish handbooks, policies and guides to exactly the teams and roles that need them, and nobody else.",
   },
   {
     seed: "cap-assistant",
     title: "Assistant and agents",
-    body: "A campus guide, a course tutor and a research assistant that answer from your sources and cite every claim.",
+    body: "Assistants for onboarding, research and operations that answer from your sources and cite every claim.",
   },
   {
     seed: "cap-docs",
@@ -41,7 +41,7 @@ const CAPABILITIES = [
   {
     seed: "cap-admin",
     title: "Administration",
-    body: "Departments, roles, models, retention and audit in one console, with live usage and health.",
+    body: "Teams, roles, models, retention and audit in one console, with live usage and health.",
   },
 ];
 
@@ -97,13 +97,11 @@ export default function WelcomePage() {
       {/* Hero */}
       <Aurora seed="modai-hero" palette={0} intensity={1.15} className="min-h-[100svh]">
         <section className="relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col items-center justify-center px-6 pb-36 pt-32 text-center">
-          <h1 className="font-serif text-[clamp(3.1rem,8.6vw,7.4rem)] leading-[0.94]">
-            Your knowledge.
-            <br />
-            Connected.
+          <h1 className="max-w-[16ch] font-serif text-[clamp(2.9rem,7vw,6.4rem)] leading-[0.95]">
+            AI-native infrastructure for your internal team.
           </h1>
-          <p className="mt-7 max-w-[30rem] text-[clamp(1.05rem,1.5vw,1.25rem)] leading-[1.45] text-ink/80">
-            An AI workspace that runs on your own campus servers. Answers cite your documents, and nobody sees what they shouldn&apos;t.
+          <p className="mt-7 max-w-[31rem] text-[clamp(1.05rem,1.5vw,1.25rem)] leading-[1.45] text-ink/80">
+            Your data stays on your premises. modAI runs on your own servers with local models, and every answer cites its source.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Cta href="/signup" primary>Get started</Cta>
@@ -131,9 +129,9 @@ export default function WelcomePage() {
         </div>
         <div className="relative mx-auto flex min-h-[92vh] max-w-[1240px] flex-col items-center justify-center px-6 py-32 text-center">
           <div className="absolute inset-0 -z-0 bg-[radial-gradient(45%_40%_at_50%_50%,#1c1c1c_55%,transparent)]" />
-          <h2 className="relative font-serif text-[clamp(2.6rem,6.4vw,5.6rem)] leading-[0.98]">Your work. Intelligent.</h2>
+          <h2 className="relative font-serif text-[clamp(2.6rem,6.4vw,5.6rem)] leading-[0.98]">Your knowledge. Connected.</h2>
           <p className="relative mt-6 max-w-[34rem] text-[clamp(1rem,1.4vw,1.2rem)] leading-[1.5] text-ink/75">
-            Search, write and ask across everything your campus knows.
+            Search, write and ask across everything your team knows.
             <br className="hidden sm:block" /> Every answer shows where it came from.
           </p>
           <div className="relative mt-10">
@@ -148,12 +146,12 @@ export default function WelcomePage() {
         <div className="relative mx-auto max-w-[1240px] px-6 py-28 sm:px-10">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
             <h2 className="font-serif text-[1.9rem] !font-medium !tracking-[-0.03em]">Why modAI</h2>
-            <span className="text-[13px] text-ink/55">Built for campuses, not for the cloud</span>
+            <span className="text-[13px] text-ink/55">Built for your premises, not someone else&apos;s cloud</span>
           </div>
           <div className="mt-16 max-w-[66rem] space-y-8 font-serif text-[clamp(1.9rem,3.6vw,3.3rem)] !font-medium leading-[1.14] !tracking-[-0.035em]">
             <p>
-              <span className="text-ink">Campus knowledge lives in documents.</span>{" "}
-              <span className="text-ink/40">Yet the tools that understand it send it somewhere else: </span>
+              <span className="text-ink">Your team&apos;s knowledge lives in documents.</span>{" "}
+              <span className="text-ink/40">Yet the AI tools that understand it send it somewhere else: </span>
               <span className="text-ink">off-site</span>
               <span className="text-ink/40">, </span>
               <span className="text-ink">unaudited</span>
@@ -163,10 +161,10 @@ export default function WelcomePage() {
             </p>
             <p>
               <span className="text-ink/40">modAI keeps </span>
-              <span className="text-ink">intelligence on campus</span>
+              <span className="text-ink">intelligence on your premises</span>
               <span className="text-ink/40">: models that </span>
               <span className="text-ink">read, cite and answer</span>
-              <span className="text-ink/40"> from your own documents, inside your own walls.</span>
+              <span className="text-ink/40"> from your own documents, inside your own network.</span>
             </p>
           </div>
           <div className="mt-24 grid gap-12 md:grid-cols-3">
@@ -187,7 +185,7 @@ export default function WelcomePage() {
         <div className="relative mx-auto max-w-[1240px] px-6 pb-32 pt-12 sm:px-10">
           <p className="eyebrow text-center !text-ink/55">What modAI does</p>
           <h2 className="mt-5 text-center font-serif text-[clamp(2.2rem,4.4vw,3.6rem)] !font-medium leading-[1.05] !tracking-[-0.04em]">
-            Ask your campus. Check every answer.
+            Ask your team&apos;s knowledge. Check every answer.
           </h2>
           <div className="caps mt-16 flex flex-col gap-3 md:h-[560px] md:flex-row">
             {CAPABILITIES.map((c, i) => (
@@ -225,7 +223,7 @@ export default function WelcomePage() {
         <section className="mx-auto flex max-w-[1240px] flex-col items-center px-6 py-36 text-center">
           <h2 className="font-serif text-[clamp(2.4rem,5.4vw,4.6rem)] leading-[1]">Bring intelligence home.</h2>
           <p className="mt-6 max-w-[30rem] text-[1.1rem] leading-[1.5] text-ink/75">
-            One command installs the whole platform on a campus server, CPU or GPU.
+            One command installs the whole platform on your own server, CPU or GPU. Your data never leaves.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Cta href="/signup" primary>Get started</Cta>
@@ -236,7 +234,7 @@ export default function WelcomePage() {
 
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-[11px] uppercase tracking-[0.16em] text-ink/45 sm:px-10">
-          <span>© {new Date().getFullYear()} modAI · Self-hosted campus intelligence</span>
+          <span>© {new Date().getFullYear()} modAI · AI-native infrastructure, on your premises</span>
           <span>Private · Permission-aware · Auditable</span>
         </div>
       </footer>

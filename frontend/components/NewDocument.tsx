@@ -38,30 +38,45 @@ export function NewDocumentButton({ projectId, label = "New document", trigger }
         </Button>
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="New document" width="max-w-2xl">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Tile icon={<FilePlus2 size={18} strokeWidth={1.6} />} title="Blank document" description="Start from an empty page." onClick={() => create()} />
-          {data?.builtin.map((t) => (
-            <Tile key={t.key} icon={<span className="text-lg">{t.icon}</span>} title={t.title} description={t.description} onClick={() => create(t.key)} />
+        <p className="mb-3 eyebrow">Start from</p>
+        <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2">
+          <Tile index={1} icon={<FilePlus2 size={17} strokeWidth={1.5} />} title="Blank document" description="Start from an empty page." onClick={() => create()} />
+          {data?.builtin.map((t, i) => (
+            <Tile key={t.key} index={i + 2} icon={<span className="text-base grayscale-[0.35]">{t.icon}</span>} title={t.title} description={t.description} onClick={() => create(t.key)} />
           ))}
-          {data?.custom.map((t) => (
-            <Tile key={t.id} icon={<span className="text-lg">{t.icon || "📄"}</span>} title={t.title} description="Workspace template" onClick={() => create(t.id)} />
+          {data?.custom.map((t, i) => (
+            <Tile
+              key={t.id}
+              index={(data?.builtin.length ?? 0) + i + 2}
+              icon={<span className="text-base grayscale-[0.35]">{t.icon || "📄"}</span>}
+              title={t.title}
+              description="Workspace template"
+              onClick={() => create(t.id)}
+            />
           ))}
+          {!data && [0, 1, 2].map((i) => <div key={i} className="h-[92px] animate-pulse bg-surface" />)}
+          {data && (data.builtin.length + data.custom.length) % 2 === 0 && <div className="hidden bg-surface sm:block" aria-hidden />}
         </div>
-        <div className="mt-3">
-          <ErrorNote>{error}</ErrorNote>
-        </div>
+        {error && (
+          <div className="mt-4">
+            <ErrorNote>{error}</ErrorNote>
+          </div>
+        )}
       </Modal>
     </>
   );
 }
 
-function Tile({ icon, title, description, onClick }: { icon: React.ReactNode; title: string; description: string; onClick: () => void }) {
+function Tile({ icon, title, description, onClick, index }: { icon: React.ReactNode; title: string; description: string; onClick: () => void; index: number }) {
   return (
-    <button onClick={onClick} className={cx("flex items-start gap-3 rounded-lg border border-line p-4 text-left transition hover:border-ink")}>
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-muted">{icon}</span>
-      <span>
-        <span className="block text-[13.5px] font-medium">{title}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-muted">{description}</span>
+    <button onClick={onClick} className={cx("group flex items-start gap-3.5 bg-surface p-4 text-left transition-colors hover:bg-hover sm:p-5")}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-muted ring-1 ring-line-strong/80 transition-colors group-hover:text-ink group-hover:ring-white/20">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="block text-[13.5px] font-medium text-ink">{title}</span>
+          <span className="font-mono text-[10.5px] tabular-nums tracking-[0.1em] text-faint">{String(index).padStart(2, "0")}</span>
+        </span>
+        <span className="mt-1 block text-xs leading-relaxed text-muted">{description}</span>
       </span>
     </button>
   );

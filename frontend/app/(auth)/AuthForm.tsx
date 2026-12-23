@@ -12,7 +12,7 @@ type Providers = { institution: string; local: boolean; registration: "open" | "
 
 const SSO_ERRORS: Record<string, string> = {
   sso_failed: "Campus sign-in didn't complete. Try again, or contact the IT service desk if it keeps happening.",
-  sso_unavailable: "The campus sign-in service can't be reached right now. Try again shortly.",
+  sso_unavailable: "The single sign-on service can't be reached right now. Try again shortly.",
 };
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -61,7 +61,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               Connected.
             </h2>
             <p className="mt-6 max-w-[26rem] text-[1.05rem] leading-[1.5] text-ink/75">
-              Your work. Intelligent. An AI workspace that runs on your own campus servers.
+              AI-native infrastructure for your internal team. Your data stays on your premises.
             </p>
             <div className="mt-12 flex justify-between border-t border-white/15 pt-4 text-[11px] uppercase tracking-[0.16em] text-ink/60">
               <span>Knowledge workspace</span>
@@ -131,7 +131,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           )}
           <p className="text-center text-sm text-muted">
             {!canSignUp && mode === "login" ? (
-              <span className="text-faint">New here? Accounts are created by your campus IT team.</span>
+              <span className="text-faint">New here? Accounts are created by your IT team.</span>
             ) : mode === "signup" ? (
               <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/login">Sign in</Link></>
             ) : (

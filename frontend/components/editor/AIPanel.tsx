@@ -90,19 +90,19 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
 
   return (
     <div className="flex h-full flex-col">
-      <div className="space-y-4 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-5 py-5">
         <section>
-          <p className="mb-2 eyebrow">This document</p>
+          <p className="mb-3 eyebrow">This document</p>
           <div className="flex flex-wrap gap-1.5">
             <Chip onClick={() => run(ws("/assistant/actions"), { action: "summarize", document_ids: [docId], style: "concise" }, "Summary", "doc")}>
-              <Sparkles size={13} /> Summarize
+              <Sparkles size={13} strokeWidth={1.6} /> Summarize
             </Chip>
             <Chip onClick={() => run(ws("/assistant/actions"), { action: "gaps", document_ids: [docId] }, "What's missing", "doc")}>
-              <ListChecks size={13} /> Find gaps
+              <ListChecks size={13} strokeWidth={1.6} /> Find gaps
             </Chip>
             {canEdit && (
               <Chip onClick={() => writeAction("continue", "Continue writing")}>
-                <Wand2 size={13} /> Continue writing
+                <Wand2 size={13} strokeWidth={1.6} /> Continue writing
               </Chip>
             )}
           </div>
@@ -110,7 +110,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
 
         {canEdit && (
           <section>
-            <p className="mb-2 eyebrow">Selected text</p>
+            <p className="mb-3 eyebrow">Selected text</p>
             <div className="flex flex-wrap gap-1.5">
               {SELECTION_ACTIONS.map(([k, label]) => (
                 <Chip key={k} onClick={() => writeAction(k, label)}>
@@ -120,7 +120,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
             </div>
             <Textarea
               rows={2}
-              className="mt-2 text-xs"
+              className="mt-3 resize-none text-[13px]"
               placeholder="Optional instruction, e.g. “for an executive audience”"
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
@@ -131,15 +131,19 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
         <ErrorNote>{error}</ErrorNote>
 
         {result && (
-          <section className="rounded-xl border border-line bg-canvas p-3.5">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="truncate text-xs font-medium text-muted">{result.title}</p>
+          <section className="rounded-[3px] border border-line bg-canvas">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+              <p className="flex min-w-0 items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">
+                <Sparkles size={12} strokeWidth={1.6} className="shrink-0 text-accent" />
+                <span className="truncate">{result.title}</span>
+              </p>
               {busy && <Spinner className="h-3.5 w-3.5" />}
             </div>
+            <div className="px-4 py-3.5">
             {result.text ? <Markdown text={result.text} citations={result.citations} streaming={busy} /> : busy && <p className="text-sm text-faint">Thinking…</p>}
             <SourceList citations={result.kind === "ask" ? result.citations : []} />
             {!busy && result.text && (
-              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3.5">
                 {canEdit && result.kind === "write" && (
                   <Button size="sm" variant="primary" onClick={() => apply("replace")}>
                     <Replace size={13} /> Replace selection
@@ -153,12 +157,13 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
                 <CopyButton text={result.text} />
               </div>
             )}
+            </div>
           </section>
         )}
       </div>
 
-      <form onSubmit={ask} className="mt-auto border-t border-line p-3">
-        <div className="flex items-end gap-2 rounded-xl border border-line bg-surface p-2 focus-within:border-line-strong focus-within:shadow-[var(--shadow-soft)]">
+      <form onSubmit={ask} className="border-t border-line p-4">
+        <div className="flex items-end gap-2 rounded-[3px] border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink">
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -170,11 +175,11 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
             }}
             rows={1}
             placeholder="Ask about this document…"
-            className="max-h-32 flex-1 resize-none bg-transparent px-1 text-sm outline-none placeholder:text-faint"
+            className="max-h-32 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed outline-none placeholder:text-faint"
             aria-label="Ask about this document"
           />
-          <button className="rounded-full bg-ink p-1.5 text-on-ink disabled:opacity-40" disabled={!question.trim() || busy} aria-label="Send">
-            <ArrowUp size={14} />
+          <button className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:opacity-30" disabled={!question.trim() || busy} aria-label="Send">
+            <ArrowUp size={14} strokeWidth={1.8} />
           </button>
         </div>
       </form>
@@ -187,7 +192,7 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
     <button
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted hover:border-line-strong hover:text-ink"
+      className="inline-flex h-7 items-center gap-1.5 rounded-[3px] bg-white/[0.03] px-2.5 text-xs text-muted ring-1 ring-inset ring-line-strong/80 transition-colors hover:bg-white/[0.07] hover:text-ink hover:ring-white/20"
     >
       {children}
     </button>

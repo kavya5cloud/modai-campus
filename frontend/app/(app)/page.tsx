@@ -50,7 +50,7 @@ export default function HomePage() {
           <br />
           {user.name.split(" ")[0]}
         </h1>
-        <p className="text-right font-mono text-[12px] leading-[1.9] text-faint">
+        <p className="font-mono text-[12px] leading-[1.9] text-faint sm:text-right">
           {weekday}.
           <br />
           {i ? `${i.stats.documents} ${i.stats.documents === 1 ? "document" : "documents"}, ${i.stats.files_ready} ${i.stats.files_ready === 1 ? "file" : "files"}, ${i.stats.projects} ${i.stats.projects === 1 ? "project" : "projects"} in ${workspace.name}.` : "\u00a0"}
@@ -58,7 +58,7 @@ export default function HomePage() {
       </header>
 
       <div className="grid gap-12 pt-12 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
-        <aside className="space-y-12 lg:sticky lg:top-12 lg:self-start">
+        <aside className="order-2 space-y-12 lg:sticky lg:top-12 lg:order-1 lg:self-start">
           <nav aria-label="Start">
             <p className="meta mb-4">Start</p>
             <ul className="space-y-3 font-mono text-[13px] uppercase tracking-[0.1em]">
@@ -112,7 +112,7 @@ export default function HomePage() {
           )}
         </aside>
 
-        <div className="min-w-0">
+        <div className="order-1 min-w-0 lg:order-2">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -121,27 +121,27 @@ export default function HomePage() {
             className="relative h-[300px] overflow-hidden rounded-[3px] bg-subtle sm:h-[340px]"
           >
             <Aurora seed={workspace.id} className="absolute inset-0 h-full w-full" />
-            <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-lg bg-canvas/90 px-4 py-3 backdrop-blur sm:inset-x-8 sm:bottom-8">
-              <Sparkles size={16} strokeWidth={1.5} className="text-accent" />
+            <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-[3px] bg-canvas/85 py-2 pl-4 pr-2 ring-1 ring-white/10 backdrop-blur transition-shadow focus-within:ring-white/25 sm:inset-x-8 sm:bottom-8">
+              <Sparkles size={16} strokeWidth={1.5} className="shrink-0 text-accent" />
               <input
                 value={ask}
                 onChange={(e) => setAsk(e.target.value)}
                 placeholder="Ask anything about your workspace…"
-                className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
+                className="min-w-0 flex-1 bg-transparent py-1.5 text-[15px] outline-none placeholder:text-faint"
                 aria-label="Ask modAI"
               />
-              <button aria-label="Ask" className={cx("flex h-8 w-8 items-center justify-center rounded-md transition", ask.trim() ? "bg-ink text-on-ink" : "text-faint")}>
+              <button aria-label="Ask" className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] transition-colors", ask.trim() ? "bg-ink text-on-ink hover:bg-ink/85" : "text-faint hover:text-muted")}>
                 <ArrowUpRight size={16} strokeWidth={1.5} />
               </button>
             </div>
           </form>
-          <div className="mt-4 flex items-baseline justify-between font-mono text-[12px] uppercase tracking-[0.14em]">
-            <span className="text-ink">
-              Assistant <span className="ml-4">{longDate()}</span>
+          <div className="mt-4 flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.14em]">
+            <span className="whitespace-nowrap text-ink">
+              Assistant <span className="ml-4 text-muted">{longDate()}</span>
             </span>
-            <span className="text-faint">Cites sources</span>
+            <span className="hidden whitespace-nowrap text-faint sm:inline">Cites sources</span>
           </div>
-          <p className="mt-3 font-serif text-[2.1rem] leading-[1.1]">What does your workspace know?</p>
+          <p className="mt-3 font-serif text-[1.8rem] leading-[1.1] sm:text-[2.1rem]">What does your workspace know?</p>
 
           <section className="mt-20">
             <div className="mb-2 flex items-baseline justify-between">
@@ -166,7 +166,7 @@ export default function HomePage() {
               <ul className="border-t border-line">
                 {i.recommendations.map((r, idx) => (
                   <li key={idx} className="border-b border-line">
-                    <Link href={r.action} className="group flex items-center justify-between gap-6 py-4 text-[15px] text-ink">
+                    <Link href={r.action} className="group flex items-center justify-between gap-6 py-4 text-[15px] text-muted transition-colors hover:text-ink">
                       <span>{r.text}</span>
                       <ArrowUpRight size={16} strokeWidth={1.4} className="shrink-0 text-faint transition group-hover:text-ink" />
                     </Link>
@@ -178,12 +178,18 @@ export default function HomePage() {
 
           <section className="mt-16">
             <h2 className="meta mb-2 text-muted">Activity</h2>
-            {activity.loading && !activity.data && <Skeleton className="h-20" />}
+            {activity.loading && !activity.data && (
+              <div className="space-y-px">
+                {[0, 1, 2].map((k) => (
+                  <Skeleton key={k} className="my-3 h-4" />
+                ))}
+              </div>
+            )}
             {activity.data?.length === 0 && <p className="py-6 text-sm text-faint">Activity from you and your team will appear here.</p>}
             <ul className="border-t border-line">
               {activity.data?.map((a) => (
-                <li key={a.id} className="flex items-baseline gap-6 border-b border-line py-3.5">
-                  <span className="w-24 shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{timeAgo(a.created_at)}</span>
+                <li key={a.id} className="flex items-baseline gap-4 border-b border-line py-3.5 sm:gap-6">
+                  <span className="w-16 shrink-0 sm:w-24 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{timeAgo(a.created_at)}</span>
                   <p className="min-w-0 flex-1 truncate text-[14px]">
                     <span>{a.actor?.name ?? "Someone"}</span> <span className="text-muted">{a.summary}</span>
                   </p>

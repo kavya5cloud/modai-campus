@@ -22,14 +22,14 @@ export default function DocumentsPage() {
   const docs = useApi<DocSummary[]>(ws(`/documents?${params}`));
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-6 lg:px-10 lg:py-14">
       <PageHeader title="Documents" description="Everything written in this workspace." actions={<NewDocumentButton />} />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative min-w-[220px] flex-1">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title" className="pl-8" />
+      <div className="mb-8 flex flex-wrap items-center gap-2">
+        <div className="relative basis-full sm:min-w-[220px] sm:flex-1 sm:basis-auto">
+          <Search size={14} strokeWidth={1.6} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title" className="pl-9" />
         </div>
-        <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project">
+        <Select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project" className="min-w-0 flex-1 sm:flex-none">
           <option value="">All projects</option>
           <option value="__unfiled">Not in a project</option>
           {projects.data?.map((p) => (
@@ -38,12 +38,18 @@ export default function DocumentsPage() {
             </option>
           ))}
         </Select>
-        <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+        <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className="min-w-0 flex-1 sm:flex-none">
           <option value="updated">Last edited</option>
           <option value="created">Created</option>
           <option value="title">Title</option>
         </Select>
       </div>
+      {docs.data && docs.data.length > 0 && (
+        <div className="mb-3 flex items-baseline justify-between">
+          <p className="eyebrow">{q || project ? "Matching" : "All documents"}</p>
+          <p className="meta tabular-nums">{String(docs.data.length).padStart(2, "0")}</p>
+        </div>
+      )}
       {docs.data && docs.data.length === 0 ? (
         <EmptyState
           icon={<FileText size={20} />}
@@ -52,7 +58,7 @@ export default function DocumentsPage() {
           action={!q && !project ? <NewDocumentButton /> : undefined}
         />
       ) : (
-        <DocumentList docs={docs.data} projects={projects.data} loading={docs.loading} />
+        <DocumentList docs={docs.data} projects={projects.data} loading={docs.loading} numbered />
       )}
     </div>
   );

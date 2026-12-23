@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "modAI", template: "%s · modAI" },
-  description: "Your knowledge. Connected. Your work. Intelligent.",
+  description: "AI-native infrastructure for your internal team. Your data stays on your premises.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

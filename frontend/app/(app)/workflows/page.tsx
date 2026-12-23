@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, Play, Plus, Trash2, Workflow as WorkflowIcon } from "lucide-react";
+import { ArrowUpRight, Play, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { Aurora } from "@/components/Aurora";
 import { DocPicker } from "@/components/DocPicker";
 import { RunStatus, type Run, type Workflow } from "@/components/WorkflowBits";
-import { Button, Card, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Textarea } from "@/components/ui";
+import { Button, ErrorNote, Input, Label, Modal, PageHeader, Skeleton, Textarea } from "@/components/ui";
 
 const EXAMPLE = JSON.stringify(
   {
@@ -48,7 +48,16 @@ export default function WorkflowsPage() {
       />
       <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:gap-16">
         <div className="grid content-start gap-x-8 gap-y-14 sm:grid-cols-2">
-          {wfs.data?.workflows.map((w) => (
+          {wfs.loading && !wfs.data &&
+            [0, 1, 2, 3].map((k) => (
+              <div key={k}>
+                <Skeleton className="h-40" />
+                <Skeleton className="mt-4 h-3 w-24" />
+                <Skeleton className="mt-3 h-7 w-2/3" />
+                <Skeleton className="mt-3 h-3.5 w-full" />
+              </div>
+            ))}
+          {wfs.data?.workflows.map((w, idx) => (
             <article key={w.id} className="group flex flex-col">
               <button
                 onClick={() => canEdit && setRunning(w)}
@@ -58,8 +67,9 @@ export default function WorkflowsPage() {
               >
                 <Aurora seed={w.name} intensity={0.9} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
               </button>
-              <div className="mt-3 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
+              <div className="mt-4 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
                 <span>
+                  <span className="mr-4 text-faint">{String(idx + 1).padStart(2, "0")}</span>
                   {w.builtin ? "Built-in" : "Custom"}
                   <span className="ml-4 text-faint">{w.steps.length} {w.steps.length === 1 ? "step" : "steps"}</span>
                 </span>
@@ -95,18 +105,36 @@ export default function WorkflowsPage() {
             </article>
           ))}
         </div>
-        <aside>
-          <h2 className="meta mb-3 text-muted">Run history</h2>
-          {runs.data?.length === 0 && <EmptyState icon={<Play size={18} />} title="No runs yet" description="Runs you start appear here with their step-by-step results." />}
+        <aside className="lg:sticky lg:top-10 lg:self-start">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="meta text-muted">Run history</h2>
+            {!!runs.data?.length && <span className="meta">{String(runs.data.length).padStart(2, "0")}</span>}
+          </div>
           <ul className="border-t border-line">
+            {runs.loading && !runs.data &&
+              [0, 1, 2].map((k) => (
+                <li key={k} className="border-b border-line py-3.5">
+                  <Skeleton className="h-3.5 w-2/3" />
+                  <Skeleton className="mt-2 h-2.5 w-16" />
+                </li>
+              ))}
+            {runs.data?.length === 0 && (
+              <li className="border-b border-line py-8">
+                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                  <Play size={11} strokeWidth={1.8} /> No runs yet
+                </p>
+                <p className="mt-2 text-[13px] leading-relaxed text-faint">Runs you start appear here with their step-by-step results.</p>
+              </li>
+            )}
             {runs.data?.map((r) => (
               <li key={r.id}>
-                <Link href={`/workflows/runs/${r.id}`} className="flex items-center gap-3 border-b border-line py-3 hover:text-ink">
+                <Link href={`/workflows/runs/${r.id}`} className="group flex items-center gap-3 border-b border-line py-3.5 transition-colors hover:bg-white/[0.02]">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{r.workflow_name}</span>
-                    <span className="block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(r.created_at)}</span>
+                    <span className="block truncate text-sm text-ink">{r.workflow_name}</span>
+                    <span className="mt-0.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(r.created_at)}</span>
                   </span>
                   <RunStatus status={r.status} />
+                  <ArrowUpRight size={14} strokeWidth={1.4} className="shrink-0 text-faint transition-colors group-hover:text-ink" />
                 </Link>
               </li>
             ))}
@@ -159,7 +187,8 @@ function RunModal({ wf, onClose, onStarted }: { wf: Workflow; onClose: () => voi
           }
         }}
       >
-        {wf.inputs.length === 0 && <p className="text-sm text-muted">This workflow has no inputs.</p>}
+        {wf.description && <p className="-mt-2 text-sm leading-relaxed text-muted">{wf.description}</p>}
+        {wf.inputs.length === 0 && <p className="text-sm text-faint">This workflow has no inputs.</p>}
         {wf.inputs.map((spec) => (
           <div key={spec.name}>
             <Label hint={spec.required ? undefined : "optional"}>{spec.label || spec.name}</Label>
@@ -173,7 +202,7 @@ function RunModal({ wf, onClose, onStarted }: { wf: Workflow; onClose: () => voi
           </div>
         ))}
         <ErrorNote>{error}</ErrorNote>
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-line pt-5">
           <Button variant="primary" disabled={busy}>
             <Play size={13} /> Start run
           </Button>
@@ -222,13 +251,13 @@ function CreateModal({ stepTypes, onClose, onCreated }: { stepTypes: string[]; o
         </div>
         <label className="block">
           <Label hint={`step types: ${stepTypes.join(", ")}`}>Definition</Label>
-          <Textarea rows={14} className="font-mono text-xs" value={spec} onChange={(e) => setSpec(e.target.value)} spellCheck={false} />
-          <p className="mt-1.5 text-xs text-faint">
+          <Textarea rows={14} className="text-xs leading-relaxed [font-family:var(--font-code)]" value={spec} onChange={(e) => setSpec(e.target.value)} spellCheck={false} />
+          <p className="mt-2 text-xs leading-relaxed text-faint [&_code]:rounded-[2px] [&_code]:bg-subtle [&_code]:px-1 [&_code]:py-px [&_code]:text-muted [&_code]:[font-family:var(--font-code)]">
             Reference inputs with <code>{"{{inputs.name}}"}</code> and earlier results with <code>{"{{steps.id.output}}"}</code>.
           </p>
         </label>
         <ErrorNote>{error}</ErrorNote>
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-line pt-5">
           <Button variant="primary">Create workflow</Button>
         </div>
       </form>

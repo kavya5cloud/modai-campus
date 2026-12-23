@@ -6,7 +6,7 @@ import { BookOpen, FolderOpen, Landmark, Lock, Plus, Search, Trash2, Unlock, Upl
 import { api, type Audience, type CampusRole, type Collection, type OrgUnit, type Source } from "@/lib/api";
 import { formatBytes, timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
-import { Badge, Button, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Spinner, cx } from "@/components/ui";
+import { Button, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Skeleton, Spinner, cx } from "@/components/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv,.json,.html,.htm";
@@ -76,22 +76,22 @@ export default function KnowledgePage() {
         actions={
           canEdit && (
             <Button variant="primary" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              {uploading ? <Spinner className="border-white/40 border-t-white" /> : <Upload size={15} />} Upload
+              {uploading ? <Spinner className="border-on-ink/25 border-t-on-ink" /> : <Upload size={15} />} Upload
             </Button>
           )
         }
       />
       <input ref={fileRef} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => e.target.files && upload(e.target.files)} />
 
-      <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
-        <nav className="space-y-0.5" aria-label="Collections">
-          <p className="mb-1 px-2.5 eyebrow">Collections</p>
+      <div className="grid gap-10 lg:grid-cols-[210px_1fr]">
+        <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 lg:mx-0 lg:block lg:space-y-px lg:overflow-visible lg:pb-0" aria-label="Collections">
+          <p className="mb-3 hidden px-3 eyebrow lg:block">Collections</p>
           <ColButton active={!collection} onClick={() => setCollection("")} label="All files" />
           {collections.data?.map((c) => (
             <ColButton key={c.id} active={collection === c.id} onClick={() => setCollection(c.id)} label={c.name} count={c.source_count} />
           ))}
           {canEdit && (
-            <button onClick={() => setNewCol(true)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-faint hover:bg-hover hover:text-ink">
+            <button onClick={() => setNewCol(true)} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[3px] px-3 py-2 text-[13.5px] text-faint transition-colors hover:bg-white/[0.04] hover:text-ink lg:mt-3 lg:w-full lg:border-t lg:border-line lg:pt-3">
               <Plus size={14} /> New collection
             </button>
           )}
@@ -99,9 +99,9 @@ export default function KnowledgePage() {
 
         <div className="min-w-0 space-y-6">
           {activeCol && (activeCol.published || mayPublish) && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3">
-              <Landmark size={15} className={activeCol.published ? "text-ink" : "text-faint"} />
-              <p className="min-w-0 flex-1 text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[3px] border border-line bg-white/[0.02] px-5 py-4">
+              <Landmark size={15} className={activeCol.published ? "text-accent" : "text-faint"} />
+              <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed">
                 {activeCol.published ? (
                   <>
                     <span className="font-medium">Published to the Knowledge Hub</span>
@@ -131,35 +131,38 @@ export default function KnowledgePage() {
             </div>
           )}
           <form onSubmit={search} className="relative">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
+            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Semantic search ${activeCol ? `in ${activeCol.name}` : "across all knowledge"}…`}
-              className="h-11 pl-10 text-[15px]"
+              className="h-12 pl-10 text-[15px]"
             />
-            {searching && <Spinner className="absolute right-3.5 top-3.5" />}
+            {searching && <Spinner className="absolute right-4 top-4" />}
           </form>
 
           {hits && (
             <section>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold">{hits.length} passages</h2>
-                <button className="text-xs text-muted hover:text-ink" onClick={() => setHits(null)}>Clear</button>
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="eyebrow">{hits.length} passage{hits.length === 1 ? "" : "s"}</h2>
+                <button className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink" onClick={() => setHits(null)}>Clear</button>
               </div>
-              {hits.length === 0 && <p className="text-sm text-faint">Nothing matched. Try different words.</p>}
+              {hits.length === 0 && <p className="border-t border-line py-6 text-sm text-faint">Nothing matched. Try different words.</p>}
               {hits.map((h) => (
                 <Link
                   key={`${h.source_id}-${h.n}`}
                   href={h.document_id ? `/documents/${h.document_id}` : `/knowledge/${h.source_id}`}
-                  className="group block border-b border-line/80 py-4 transition-colors first:border-t"
+                  className="group grid grid-cols-[2.25rem_1fr] border-b border-line py-4 pr-3 transition-colors first:border-t hover:bg-white/[0.03]"
                 >
-                  <p className="mb-1.5 flex items-center gap-2 text-xs text-faint">
-                    <span className="text-[13.5px] font-medium text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{h.title}</span>
-                    {h.heading && <span>· {h.heading}</span>}
-                    {h.page && <span>· page {h.page}</span>}
-                  </p>
-                  <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted">{h.content}</p>
+                  <span className="pl-1 pt-[3px] font-mono text-[11px] tabular-nums text-faint">{String(h.n).padStart(2, "0")}</span>
+                  <div className="min-w-0">
+                    <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-faint">
+                      <span className="text-[14px] font-medium text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{h.title}</span>
+                      {h.heading && <span className="truncate">· {h.heading}</span>}
+                      {h.page && <span>· page {h.page}</span>}
+                    </p>
+                    <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted">{h.content}</p>
+                  </div>
                 </Link>
               ))}
             </section>
@@ -176,55 +179,65 @@ export default function KnowledgePage() {
               }}
               onClick={() => fileRef.current?.click()}
               className={cx(
-                "flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-6 py-7 text-center transition",
-                drag ? "border-accent bg-accent-soft/50" : "border-line-strong hover:border-accent",
+                "group flex cursor-pointer flex-col items-center rounded-[3px] border border-dashed px-6 py-9 text-center transition-colors",
+                drag ? "border-accent bg-accent-soft/60" : "border-line-strong bg-white/[0.015] hover:border-white/30 hover:bg-white/[0.03]",
               )}
             >
-              <Upload size={18} className="mb-2 text-accent" />
-              <p className="text-sm font-medium">Drop files here or click to upload</p>
-              <p className="mt-0.5 text-xs text-faint">PDF, Word, Markdown, text, CSV, JSON or HTML · up to 50 MB each</p>
+              <span className={cx("mb-3 flex h-9 w-9 items-center justify-center rounded-[3px] ring-1 transition-colors", drag ? "text-accent ring-accent/50" : "text-muted ring-line-strong group-hover:text-ink")}>
+                <Upload size={16} />
+              </span>
+              <p className="text-[14px] font-medium">Drop files here or click to upload</p>
+              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">PDF, Word, Markdown, text, CSV, JSON or HTML · up to 50 MB each</p>
             </div>
           )}
           {canEdit && (
-            <label className="-mt-3 flex items-center gap-2 text-xs text-muted">
-              <input type="checkbox" checked={privateUpload} onChange={(e) => setPrivateUpload(e.target.checked)} className="accent-ink" />
+            <label className="-mt-3 flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted">
+              <input type="checkbox" checked={privateUpload} onChange={(e) => setPrivateUpload(e.target.checked)} className="mt-0.5 shrink-0 accent-ink" />
               Upload as private: only you can open, search or cite it (workspace admins included)
             </label>
           )}
           <ErrorNote>{error}</ErrorNote>
 
-          {sources.data?.length === 0 ? (
+          {!sources.data && !sources.error ? (
+            <div className="space-y-px overflow-hidden rounded-[3px] border border-line">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-none" />)}
+            </div>
+          ) : sources.data?.length === 0 ? (
             <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. modAI extracts and indexes them so you can search and ask questions with citations." />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-line bg-surface">
-              {pending && <p className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">Indexing files…</p>}
+            <div className="overflow-hidden rounded-[3px] border border-line bg-surface">
+              {pending && (
+                <p className="flex items-center gap-2.5 border-b border-line bg-warn-soft/40 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-warn">
+                  <Spinner className="h-3 w-3 border border-warn/30 border-t-warn" /> Indexing files…
+                </p>
+              )}
               <table className="w-full text-sm">
-                <thead className="border-b border-line text-left text-xs text-faint">
+                <thead className="border-b border-line text-left font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
                   <tr>
-                    <th className="px-4 py-2 font-medium">Name</th>
-                    <th className="hidden px-4 py-2 font-medium sm:table-cell">Size</th>
-                    <th className="px-4 py-2 font-medium">Status</th>
-                    <th className="hidden px-4 py-2 font-medium md:table-cell">Added</th>
-                    <th />
+                    <th className="px-4 py-3 font-normal">Name</th>
+                    <th className="hidden px-4 py-3 font-normal sm:table-cell">Size</th>
+                    <th className="px-4 py-3 font-normal">Status</th>
+                    <th className="hidden px-4 py-3 font-normal md:table-cell">Added</th>
+                    <th className="w-px" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {sources.data?.map((s) => (
-                    <tr key={s.id} className="hover:bg-subtle/60">
-                      <td className="max-w-0 px-4 py-2.5">
-                        <Link href={`/knowledge/${s.id}`} className="flex items-center gap-1.5 truncate font-medium hover:text-accent">
+                    <tr key={s.id} className="group transition-colors hover:bg-white/[0.03]">
+                      <td className="max-w-0 px-4 py-3">
+                        <Link href={`/knowledge/${s.id}`} className="flex items-center gap-1.5 truncate font-medium decoration-line-strong underline-offset-4 hover:underline">
                           {s.visibility === "private" && <Lock size={12} className="shrink-0 text-faint" aria-label="Private" />}
                           <span className="truncate">{s.title}</span>
                         </Link>
-                        <span className="block truncate text-xs text-faint">{s.filename}{s.page_count ? ` · ${s.page_count} pages` : ""}</span>
+                        <span className="mt-0.5 block truncate text-xs text-faint">{s.filename}{s.page_count ? ` · ${s.page_count} pages` : ""}</span>
                       </td>
-                      <td className="hidden px-4 py-2.5 text-muted sm:table-cell">{formatBytes(s.size_bytes)}</td>
-                      <td className="px-4 py-2.5"><StatusBadge s={s} /></td>
-                      <td className="hidden px-4 py-2.5 text-muted md:table-cell">{timeAgo(s.created_at)}</td>
+                      <td className="hidden whitespace-nowrap px-4 py-3 tabular-nums text-muted sm:table-cell">{formatBytes(s.size_bytes)}</td>
+                      <td className="px-4 py-3"><StatusBadge s={s} /></td>
+                      <td className="hidden whitespace-nowrap px-4 py-3 text-muted md:table-cell">{timeAgo(s.created_at)}</td>
                       <td className="whitespace-nowrap px-3 text-right">
                         {canEdit && (s.created_by === user.id || isAdmin) && (
                           <button
-                            className="rounded p-1 text-faint hover:text-ink"
+                            className="rounded-[3px] p-1.5 text-faint transition-colors hover:bg-hover hover:text-ink"
                             title={s.visibility === "private" ? "Private to you. Click to share with the workspace." : "Visible to the workspace. Click to make private."}
                             aria-label={s.visibility === "private" ? `Share ${s.title} with the workspace` : `Make ${s.title} private`}
                             onClick={async () => {
@@ -237,7 +250,7 @@ export default function KnowledgePage() {
                         )}
                         {canEdit && (
                           <button
-                            className="rounded p-1 text-faint hover:text-danger"
+                            className="rounded-[3px] p-1.5 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
                             aria-label={`Delete ${s.title}`}
                             onClick={async () => {
                               if (!confirm(`Delete ${s.filename}? It will no longer be searchable.`)) return;
@@ -298,10 +311,18 @@ export default function KnowledgePage() {
 
 function ColButton({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count?: number }) {
   return (
-    <button onClick={onClick} className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm", active ? "bg-hover font-medium" : "text-muted hover:bg-hover")}>
+    <button
+      onClick={onClick}
+      aria-current={active ? "true" : undefined}
+      className={cx(
+        "relative flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[3px] px-3 py-2 text-[13.5px] transition-colors lg:w-full",
+        active ? "bg-white/[0.06] text-ink ring-1 ring-white/10 lg:ring-0" : "text-muted hover:bg-white/[0.04] hover:text-ink",
+      )}
+    >
+      {active && <span className="absolute inset-y-1.5 left-0 hidden w-px bg-ink lg:block" />}
       <FolderOpen size={14} className={active ? "text-accent" : "text-faint"} />
       <span className="flex-1 truncate text-left">{label}</span>
-      {count !== undefined && <span className="text-xs text-faint">{count}</span>}
+      {count !== undefined && <span className="font-mono text-[11px] tabular-nums text-faint">{count}</span>}
     </button>
   );
 }
@@ -341,7 +362,7 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
           }
         }}
       >
-        <p className="text-sm text-muted">
+        <p className="text-sm leading-relaxed text-muted">
           People in the audience can read, download and ask the assistant about the files and documents in “{collection.name}” that are visible to this workspace.
           Private items are never published.
         </p>
@@ -353,7 +374,7 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
                 type="button"
                 key={r.key}
                 onClick={() => setRoles(toggle(roles, r.key))}
-                className={cx("rounded-full px-3 py-1 text-sm ring-1", roles.includes(r.key) ? "bg-ink text-on-ink ring-ink" : "ring-line-strong hover:bg-subtle")}
+                className={cx("h-8 rounded-[3px] px-3.5 text-[13px] ring-1 transition-colors", roles.includes(r.key) ? "bg-ink text-on-ink ring-ink" : "text-muted ring-line-strong hover:bg-white/[0.05] hover:text-ink")}
               >
                 {r.label}
               </button>
@@ -362,17 +383,17 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
         </div>
         <div>
           <Label hint="none selected: whole campus; a faculty includes its departments">Where</Label>
-          <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
-            {!units.data?.length && <p className="px-1 text-xs text-faint">No departments set up yet. Your IT team adds them in Administration.</p>}
+          <div className="max-h-48 space-y-px overflow-y-auto rounded-[3px] border border-line bg-white/[0.02] p-1.5">
+            {!units.data?.length && <p className="px-2 py-1.5 text-xs text-faint">No departments set up yet. Your IT team adds them in Administration.</p>}
             {units.data?.map((u) => (
-              <label key={u.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-subtle">
+              <label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-sm hover:bg-white/[0.04]">
                 <input type="checkbox" className="accent-ink" checked={orgs.includes(u.id)} onChange={() => setOrgs(toggle(orgs, u.id))} />
                 {u.name} {u.code && <span className="font-mono text-[11px] text-faint">{u.code}</span>}
               </label>
             ))}
           </div>
         </div>
-        <p className="font-mono text-[11.5px] text-faint">Audience: {audienceLabel({ roles, org_units: orgs })}</p>
+        <p className="border-t border-line pt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Audience: {audienceLabel({ roles, org_units: orgs })}</p>
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

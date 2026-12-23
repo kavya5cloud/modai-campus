@@ -82,7 +82,7 @@ export function Label({ children, hint }: { children: React.ReactNode; hint?: st
 }
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx("rounded-xl border border-line bg-surface", className)} {...props} />;
+  return <div className={cx("rounded-[3px] border border-line bg-surface", className)} {...props} />;
 }
 
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "accent" | "warn" | "danger"; children: React.ReactNode }) {
@@ -109,10 +109,10 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-10 border-b border-line pb-10">
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1 className="font-serif text-[3.4rem] leading-[1]">{title}</h1>
-        <div className="flex flex-col items-end gap-5">
+        <h1 className="font-serif text-[2.6rem] leading-[1] sm:text-[3.4rem]">{title}</h1>
+        <div className="flex w-full flex-col items-start gap-5 sm:w-auto sm:items-end">
           {actions && <div className="flex items-center gap-2">{actions}</div>}
-          {description && <p className="max-w-sm text-right font-mono text-[12px] leading-relaxed text-faint">{description}</p>}
+          {description && <p className="max-w-md font-mono text-[12px] leading-relaxed text-faint sm:text-right">{description}</p>}
         </div>
       </div>
     </div>
@@ -166,7 +166,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("w-full overflow-hidden rounded-xl bg-surface shadow-float ring-1 ring-line-strong", width)}
+        className={cx("w-full overflow-hidden rounded-[4px] bg-surface shadow-float ring-1 ring-line-strong", width)}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 pb-1 pt-5">
@@ -183,7 +183,7 @@ export function Modal({
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   if (!children) return null;
-  return <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{children}</p>;
+  return <p className="rounded-[3px] bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{children}</p>;
 }
 
 export function Skeleton({ className }: { className?: string }) {

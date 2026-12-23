@@ -22,36 +22,60 @@ export default function ProjectPage() {
   const [form, setForm] = useState({ name: "", description: "" });
   const p = project.data;
 
-  if (project.error) return <div className="p-10"><ErrorNote>{project.error}</ErrorNote></div>;
-  if (!p) return <div className="mx-auto max-w-5xl p-10"><Skeleton className="h-24" /></div>;
+  if (project.error) return <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10"><ErrorNote>{project.error}</ErrorNote></div>;
+  if (!p)
+    return (
+      <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+        <Skeleton className="mb-10 h-3 w-24" />
+        <Skeleton className="h-14 w-2/3" />
+        <Skeleton className="mt-4 h-4 w-1/2" />
+      </div>
+    );
 
   const askHref = `/assistant?q=${encodeURIComponent(`Give me a status overview of the ${p.name} project.`)}`;
+  const color = PROJECT_COLORS[p.color] ?? PROJECT_COLORS.slate;
+  const count = docs.data?.length;
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
-      <Link href="/projects" className="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft size={15} /> Projects
+      <Link href="/projects" className="mb-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink">
+        <ArrowLeft size={13} strokeWidth={1.6} /> Projects
       </Link>
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <span className="mb-3 block h-1.5 w-10 rounded-full" style={{ background: PROJECT_COLORS[p.color] ?? PROJECT_COLORS.slate }} />
-          <h1 className="font-serif text-[2.6rem] leading-[1.05]">{p.name}</h1>
-          {p.description && <p className="mt-1 max-w-2xl text-sm text-muted">{p.description}</p>}
+      <header className="mb-10 border-b border-line pb-10">
+        <p className="mb-5 flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+          <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color }} />
+          Project
+          {p.archived && <span className="text-warn">· Archived</span>}
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <div className="min-w-0 max-w-3xl">
+            <h1 className="font-serif text-[2.6rem] leading-[1.02] sm:text-[3.4rem]">{p.name}</h1>
+            {p.description && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">{p.description}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canEdit && (
+              <Button variant="ghost" onClick={() => (setForm({ name: p.name, description: p.description }), setEditing(true))}>
+                <Pencil size={14} strokeWidth={1.6} /> Edit
+              </Button>
+            )}
+            <Link
+              href={askHref}
+              className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"
+            >
+              <Sparkles size={14} strokeWidth={1.6} /> Ask about project
+            </Link>
+            <NewDocumentButton projectId={p.id} />
+          </div>
         </div>
-        <div className="flex gap-2">
-          {canEdit && (
-            <Button onClick={() => (setForm({ name: p.name, description: p.description }), setEditing(true))}>
-              <Pencil size={14} /> Edit
-            </Button>
-          )}
-          <Link href={askHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-subtle">
-            <Sparkles size={14} /> Ask about project
-          </Link>
-          <NewDocumentButton projectId={p.id} />
-        </div>
+      </header>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="meta text-muted">Documents</h2>
+        {count !== undefined && <span className="meta">{String(count).padStart(2, "0")}</span>}
       </div>
       {docs.data?.length === 0 ? (
-        <EmptyState icon={<FileText size={20} />} title="No documents in this project" description="Create one here, or move existing documents in from the editor's menu." action={<NewDocumentButton projectId={p.id} />} />
+        <div className="border-t border-line">
+          <EmptyState icon={<FileText size={20} strokeWidth={1.4} />} title="No documents in this project" description="Create one here, or move existing documents in from the editor's menu." action={<NewDocumentButton projectId={p.id} />} />
+        </div>
       ) : (
         <DocumentList docs={docs.data} loading={docs.loading} />
       )}
@@ -74,7 +98,7 @@ export default function ProjectPage() {
             <Label>Description</Label>
             <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </label>
-          <div className="flex justify-between">
+          <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">
             <div className="flex gap-2">
               <Button
                 type="button"

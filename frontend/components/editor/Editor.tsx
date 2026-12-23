@@ -70,7 +70,10 @@ function Btn({ on, active, label, children, disabled }: { on: () => void; active
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={cx("rounded-md p-1.5 text-faint transition hover:bg-hover hover:text-ink disabled:opacity-30", active && "bg-subtle text-ink")}
+      className={cx(
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-muted transition-colors hover:bg-white/[0.05] hover:text-ink disabled:pointer-events-none disabled:opacity-30",
+        active && "bg-white/[0.08] text-ink ring-1 ring-inset ring-white/10",
+      )}
     >
       {children}
     </button>
@@ -101,22 +104,23 @@ export function Toolbar({ editor }: { editor: TEditor }) {
     }),
   });
   const c = () => editor.chain().focus();
-  const sep = <span className="mx-1 h-4 w-px bg-line" />;
+  const sep = <span className="mx-1.5 h-4 w-px shrink-0 bg-line-strong/70" aria-hidden />;
   const size = 15;
+  const stroke = 1.7;
   return (
-    <div className="flex flex-wrap items-center gap-0.5" role="toolbar" aria-label="Formatting">
-      <Btn label="Undo" on={() => c().undo().run()} disabled={!s.canUndo}><Undo2 size={size} /></Btn>
-      <Btn label="Redo" on={() => c().redo().run()} disabled={!s.canRedo}><Redo2 size={size} /></Btn>
+    <div className="flex items-center gap-0.5 md:flex-wrap" role="toolbar" aria-label="Formatting">
+      <Btn label="Undo" on={() => c().undo().run()} disabled={!s.canUndo}><Undo2 size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Redo" on={() => c().redo().run()} disabled={!s.canRedo}><Redo2 size={size} strokeWidth={stroke} /></Btn>
       {sep}
-      <Btn label="Heading 1" active={s.h1} on={() => c().toggleHeading({ level: 1 }).run()}><Heading1 size={size} /></Btn>
-      <Btn label="Heading 2" active={s.h2} on={() => c().toggleHeading({ level: 2 }).run()}><Heading2 size={size} /></Btn>
-      <Btn label="Heading 3" active={s.h3} on={() => c().toggleHeading({ level: 3 }).run()}><Heading3 size={size} /></Btn>
+      <Btn label="Heading 1" active={s.h1} on={() => c().toggleHeading({ level: 1 }).run()}><Heading1 size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Heading 2" active={s.h2} on={() => c().toggleHeading({ level: 2 }).run()}><Heading2 size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Heading 3" active={s.h3} on={() => c().toggleHeading({ level: 3 }).run()}><Heading3 size={size} strokeWidth={stroke} /></Btn>
       {sep}
-      <Btn label="Bold" active={s.bold} on={() => c().toggleBold().run()}><Bold size={size} /></Btn>
-      <Btn label="Italic" active={s.italic} on={() => c().toggleItalic().run()}><Italic size={size} /></Btn>
-      <Btn label="Underline" active={s.underline} on={() => c().toggleUnderline().run()}><Underline size={size} /></Btn>
-      <Btn label="Strikethrough" active={s.strike} on={() => c().toggleStrike().run()}><Strikethrough size={size} /></Btn>
-      <Btn label="Inline code" active={s.code} on={() => c().toggleCode().run()}><Code size={size} /></Btn>
+      <Btn label="Bold" active={s.bold} on={() => c().toggleBold().run()}><Bold size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Italic" active={s.italic} on={() => c().toggleItalic().run()}><Italic size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Underline" active={s.underline} on={() => c().toggleUnderline().run()}><Underline size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Strikethrough" active={s.strike} on={() => c().toggleStrike().run()}><Strikethrough size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Inline code" active={s.code} on={() => c().toggleCode().run()}><Code size={size} strokeWidth={stroke} /></Btn>
       <Btn
         label="Link"
         active={s.link}
@@ -126,26 +130,27 @@ export function Toolbar({ editor }: { editor: TEditor }) {
           if (url && /^(https?:\/\/|mailto:|\/)/.test(url)) c().setLink({ href: url }).run();
         }}
       >
-        <Link2 size={size} />
+        <Link2 size={size} strokeWidth={stroke} />
       </Btn>
       {sep}
-      <Btn label="Bulleted list" active={s.bullet} on={() => c().toggleBulletList().run()}><List size={size} /></Btn>
-      <Btn label="Numbered list" active={s.ordered} on={() => c().toggleOrderedList().run()}><ListOrdered size={size} /></Btn>
-      <Btn label="Checklist" active={s.task} on={() => c().toggleTaskList().run()}><ListChecks size={size} /></Btn>
-      <Btn label="Quote" active={s.quote} on={() => c().toggleBlockquote().run()}><Quote size={size} /></Btn>
-      <Btn label="Code block" active={s.codeBlock} on={() => c().toggleCodeBlock().run()}><SquareCode size={size} /></Btn>
-      <Btn label="Divider" on={() => c().setHorizontalRule().run()}><Minus size={size} /></Btn>
+      <Btn label="Bulleted list" active={s.bullet} on={() => c().toggleBulletList().run()}><List size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Numbered list" active={s.ordered} on={() => c().toggleOrderedList().run()}><ListOrdered size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Checklist" active={s.task} on={() => c().toggleTaskList().run()}><ListChecks size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Quote" active={s.quote} on={() => c().toggleBlockquote().run()}><Quote size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Code block" active={s.codeBlock} on={() => c().toggleCodeBlock().run()}><SquareCode size={size} strokeWidth={stroke} /></Btn>
+      <Btn label="Divider" on={() => c().setHorizontalRule().run()}><Minus size={size} strokeWidth={stroke} /></Btn>
       <Btn
         label={s.table ? "Delete table" : "Insert table"}
         active={s.table}
         on={() => (s.table ? c().deleteTable().run() : c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
       >
-        <Table size={size} />
+        <Table size={size} strokeWidth={stroke} />
       </Btn>
       {s.table && (
         <>
-          <button className="rounded-md px-1.5 py-1 text-xs text-muted hover:bg-hover" onClick={() => c().addRowAfter().run()}>+ Row</button>
-          <button className="rounded-md px-1.5 py-1 text-xs text-muted hover:bg-hover" onClick={() => c().addColumnAfter().run()}>+ Col</button>
+          {sep}
+          <button className="h-7 shrink-0 rounded-[3px] px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addRowAfter().run()}>+ Row</button>
+          <button className="ml-1 h-7 shrink-0 rounded-[3px] px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addColumnAfter().run()}>+ Col</button>
         </>
       )}
     </div>
@@ -154,7 +159,7 @@ export function Toolbar({ editor }: { editor: TEditor }) {
 
 export function DocEditorContent({ editor }: { editor: TEditor | null }) {
   return (
-    <div className="modai-editor">
+    <div className="modai-editor [&_.ProseMirror>:first-child]:!mt-0">
       <EditorContent editor={editor} />
     </div>
   );
