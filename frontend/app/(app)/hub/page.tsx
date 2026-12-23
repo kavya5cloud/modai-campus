@@ -81,7 +81,7 @@ export default function HubPage() {
                 href={`/hub/${c.id}`}
                 className="group flex flex-col overflow-hidden rounded-[3px] border border-line bg-surface transition-colors hover:border-line-strong hover:bg-white/[0.02]"
               >
-                <Aurora seed={c.id} blur={28} intensity={1.2} animated={false} className="h-32 border-b border-line transition-opacity duration-300 group-hover:opacity-90">
+                <Aurora seed={c.id} animated={false} className="h-32 border-b border-line transition-opacity duration-300 group-hover:opacity-90">
                   <div className="flex h-full items-start justify-between p-4">
                     <span className="font-mono text-[11px] tabular-nums tracking-[0.14em] text-ink/80">{String(i + 1).padStart(2, "0")}</span>
                     <Landmark size={14} className="text-ink/60" />

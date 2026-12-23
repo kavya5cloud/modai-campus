@@ -179,7 +179,7 @@ function Assistant() {
             {messages.length === 0 ? (
               <div className="pt-[3vh]">
                 <div className="relative h-28 overflow-hidden rounded-[3px] bg-subtle sm:h-36">
-                  <Aurora seed={agent?.key ?? "assistant"} intensity={0.9} className="absolute inset-0 h-full w-full" />
+                  <Aurora seed={agent?.key ?? "assistant"} className="absolute inset-0 h-full w-full" />
                 </div>
                 <p className="mt-5 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
                   <span className="text-ink">AI Assistant</span>

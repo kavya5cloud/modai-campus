@@ -311,7 +311,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
       {panel && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-surface md:flex">
           <div className="relative overflow-hidden border-b border-line px-5 pb-4 pt-5">
-            {panel === "ai" && <Aurora seed="doc-assistant" palette={3} blur={36} intensity={0.9} className="!absolute inset-0 opacity-80" />}
+            {panel === "ai" && <Aurora seed="doc-assistant" palette={3} className="!absolute inset-0 opacity-80" />}
             <div className="relative flex items-start justify-between gap-3">
               <div>
                 <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">

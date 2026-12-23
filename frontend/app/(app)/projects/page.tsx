@@ -88,7 +88,7 @@ export default function ProjectsPage() {
                       </p>
                     </div>
                     <div className="relative hidden h-24 overflow-hidden rounded-[3px] bg-subtle sm:block">
-                      <Aurora seed={p.id} palette={AURORA_PALETTE[p.color] ?? 0} blur={24} intensity={0.85} animated={false} className="absolute inset-0 h-full w-full transition-opacity duration-300 group-hover:opacity-80" />
+                      <Aurora seed={p.id} palette={AURORA_PALETTE[p.color] ?? 0} animated={false} className="absolute inset-0 h-full w-full transition-opacity duration-300 group-hover:opacity-80" />
                     </div>
                     <ArrowUpRight size={16} strokeWidth={1.4} className="mt-3 hidden text-faint transition-colors group-hover:text-ink sm:block" />
                   </Link>

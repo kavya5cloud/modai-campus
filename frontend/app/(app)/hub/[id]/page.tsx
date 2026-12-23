@@ -25,7 +25,7 @@ export default function HubCollection({ params }: { params: Promise<{ id: string
         </div>
       ) : (
         <>
-          <Aurora seed={data.id} blur={40} animated={false} className="mb-10 h-28 rounded-[3px] ring-1 ring-line sm:h-36" />
+          <Aurora seed={data.id} animated={false} className="mb-10 h-28 rounded-[3px] ring-1 ring-line sm:h-36" />
           <PageHeader title={data.name} description={`${data.workspace?.name ?? ""}${data.description ? ` · ${data.description}` : ""}`} />
           {!data.sources.length ? (
             <EmptyState icon={<FileText size={20} />} title="Empty collection" description="Nothing in this collection has been shared yet." />

@@ -65,7 +65,7 @@ export default function WorkflowsPage() {
                 aria-label={`Run ${w.name}`}
                 tabIndex={-1}
               >
-                <Aurora seed={w.name} intensity={0.9} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
+                <Aurora seed={w.name} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
               </button>
               <div className="mt-4 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
                 <span>
