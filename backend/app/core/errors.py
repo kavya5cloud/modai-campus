@@ -2,6 +2,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, OperationalError
 
 log = logging.getLogger("modai")
 
@@ -47,9 +48,22 @@ def install_error_handlers(app: FastAPI) -> None:
             content={"error": {"code": exc.code, "message": exc.message}},
         )
 
+    @app.exception_handler(DBAPIError)
+    async def _database(request: Request, exc: DBAPIError):
+        """Name the two setup problems an operator can fix; anything else is an ordinary 500."""
+        state = getattr(exc.orig, "sqlstate", None)
+        if isinstance(exc, OperationalError) and state is None:  # never reached the server
+            code, message = "database_unavailable", "The database can't be reached. Ask your administrator to check it."
+        elif state == "42P01":  # undefined table
+            code, message = "database_not_ready", "The database has no modAI tables yet. Ask your administrator to run the migrations."
+        else:
+            return await _unhandled(request, exc)
+        log.error(code, exc_info=exc, extra={"path": request.url.path})
+        return JSONResponse(status_code=503, content={"error": {"code": code, "message": message}})
+
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
-        log.exception("unhandled error", extra={"path": request.url.path})
+        log.error("unhandled error", exc_info=exc, extra={"path": request.url.path})
         return JSONResponse(
             status_code=500,
             content={"error": {"code": "internal_error", "message": "Something went wrong."}},

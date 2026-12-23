@@ -224,7 +224,7 @@ Vercel runs the web app and the API only. The database, model server and file st
 
 | Variable | What to set |
 | --- | --- |
-| `DATABASE_URL` | A Postgres 16 database with the `pgvector` extension, e.g. `postgresql+psycopg://user:password@host:5432/modai?sslmode=require` |
+| `DATABASE_URL` | A Postgres 16 database with the `pgvector` extension, e.g. `postgresql://user:password@host:5432/modai?sslmode=require`. The address your database host shows works as is |
 | `SECRET_KEY` | A long random value (`openssl rand -hex 32`) |
 | `STORAGE_BACKEND=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Uploaded files. Vercel's own disk is temporary |
 | `MODAI_BASE_URL`, `EMBEDDING_PROVIDER`, `EMBEDDING_BASE_URL` (see section 4) | Your model server (Ollama on a GPU host), reachable over HTTPS |
@@ -244,6 +244,8 @@ cd backend && DATABASE_URL='<same value>' alembic upgrade head
 ```
 
 Run it again whenever an update adds a migration. To test locally with both services, run `vercel dev` from the repository root.
+
+If sign-in says "The database can't be reached", `DATABASE_URL` is missing or wrong (redeploy after changing it). If it says the database has no modAI tables, run the `alembic` command above.
 
 Known limits:
 - The backend sees Vercel's servers as the client, so audit IP addresses and the sign-in rate limit apply to Vercel's addresses instead of each person's.
