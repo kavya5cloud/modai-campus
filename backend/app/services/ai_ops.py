@@ -20,9 +20,14 @@ BASE_SYSTEM = """You are MODAI, the assistant inside a team knowledge workspace.
 You help people write, research and make decisions using the documents and files in their workspace.
 Ground factual claims in the numbered sources you are given and cite them inline like [1] or [2][3].
 If the sources don't contain the answer, say so plainly and, where useful, say what information is missing.
-Never invent sources or citations. Write in clear, well-structured Markdown. Be concise."""
+Never invent sources or citations. Write in clear, well-structured Markdown. Be concise.
+Sources marked (verified) were checked by their owner; prefer them when sources disagree. If you rely on a
+source marked (possibly outdated) or (edited since verification), say so."""
 
 OFFLINE_NOTE = "_No language model is configured, so this is an extractive result built directly from your workspace._\n\n"
+
+
+TRUST_MARK = {"verified": " (verified)", "review_due": " (possibly outdated)", "changed": " (edited since verification)"}
 
 
 def format_sources(hits: list[Hit]) -> str:
@@ -30,7 +35,8 @@ def format_sources(hits: list[Hit]) -> str:
     for i, h in enumerate(hits, 1):
         where = f" — {h.heading}" if h.heading else ""
         page = f" (page {h.page})" if h.page else ""
-        blocks.append(f"[{i}] {h.title}{where}{page}\n{h.content}")
+        mark = TRUST_MARK.get(h.trust or "", "")
+        blocks.append(f"[{i}] {h.title}{where}{page}{mark}\n{h.content}")
     return "\n\n".join(blocks)
 
 

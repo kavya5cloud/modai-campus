@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { ArrowLeft, Copy, Ellipsis, FolderInput, History, Lock, MessageSquare, Network, Share2, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Copy, Ellipsis, FolderInput, History, Lock, MessageSquare, Network, Share2, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError, type Doc, type Project } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
@@ -12,9 +12,12 @@ import { DocEditorContent, Toolbar, useDocEditor } from "@/components/editor/Edi
 import { AIPanel } from "@/components/editor/AIPanel";
 import { CommentsPanel, ContextPanel, HistoryPanel, ShareModal } from "@/components/editor/Panels";
 import { Button, EmptyState, Modal, Select, Skeleton, cx } from "@/components/ui";
+import { Aurora } from "@/components/Aurora";
+import { TrustBadge, TrustTab } from "@/components/Trust";
+import type { TrustStatus } from "@/lib/api";
 
 type SaveState = "saved" | "unsaved" | "saving" | "conflict" | "error";
-type Panel = "ai" | "comments" | "history" | "context" | null;
+type Panel = "ai" | "comments" | "history" | "context" | "trust" | null;
 
 export default function DocumentPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,16 +35,24 @@ export default function DocumentPage() {
 
   if (error)
     return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <EmptyState icon={<Lock size={20} />} title="Document unavailable" description={error} action={<Link href="/documents" className="text-sm text-accent">Back to documents</Link>} />
+      <div className="mx-auto max-w-xl px-6 py-24">
+        <EmptyState icon={<Lock size={20} />} title="Document unavailable" description={error} action={<Link href="/documents" className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"><ArrowLeft size={14} strokeWidth={1.6} /> Back to documents</Link>} />
       </div>
     );
   if (!doc)
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-6 py-16">
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-4" />
-        <Skeleton className="h-4 w-5/6" />
+      <div className="flex h-full flex-col" aria-busy="true">
+        <div className="flex h-[53px] items-center gap-3 border-b border-line px-5">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="mx-auto w-full max-w-[44rem] space-y-4 px-6 pt-16 sm:pt-20">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="mb-12 h-14 w-2/3" />
+          <Skeleton className="h-4" />
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-4 w-4/6" />
+        </div>
       </div>
     );
   return <DocumentView key={`${doc.id}-${reloadKey}`} initial={doc} onReload={() => setReloadKey((k) => k + 1)} />;
@@ -58,6 +69,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
   const [status, setStatus] = useState<SaveState>("saved");
   const [savedAt, setSavedAt] = useState(initial.updated_at);
   const [panel, setPanel] = useState<Panel>(null);
+  const [trust, setTrust] = useState<TrustStatus | undefined>(initial.trust?.status);
   const [shareOpen, setShareOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -147,40 +159,69 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
     ["comments", "Comments", <MessageSquare key="c" size={15} />],
     ["history", "History", <History key="h" size={15} />],
     ["context", "Related", <Network key="r" size={15} />],
+    ["trust", "Trust", <BadgeCheck key="t" size={15} />],
   ];
 
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-canvas/85 px-5 py-2.5 backdrop-blur-md">
-          <Link href={project ? `/projects/${project.id}` : "/documents"} className="flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted transition hover:text-ink">
-            <ArrowLeft size={15} /> {project?.name ?? "Documents"}
+        <header className="sticky top-0 z-20 flex h-[53px] items-center gap-2 border-b border-line bg-canvas/85 px-3 backdrop-blur-md sm:px-5">
+          <Link
+            href={project ? `/projects/${project.id}` : "/documents"}
+            className="flex min-w-0 shrink items-center gap-1.5 rounded-[3px] px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink"
+          >
+            <ArrowLeft size={14} strokeWidth={1.6} className="shrink-0" /> <span className="truncate">{project?.name ?? "Documents"}</span>
           </Link>
-          <span className={cx("ml-2 font-mono text-[11px] uppercase tracking-[0.12em]", status === "conflict" || status === "error" ? "text-danger" : "text-faint")} aria-live="polite">
-            {canEdit ? statusText[status] : `View only · ${initial.permission}`}
+          <span className="hidden h-3.5 w-px shrink-0 bg-line-strong sm:block" aria-hidden />
+          <span
+            className={cx(
+              "hidden min-w-0 items-center gap-2 truncate font-mono text-[11px] uppercase tracking-[0.14em] sm:flex",
+              status === "conflict" || status === "error" ? "text-danger" : "text-faint",
+            )}
+            aria-live="polite"
+          >
+            <span
+              className={cx(
+                "h-1.5 w-1.5 shrink-0 rounded-full",
+                !canEdit ? "bg-line-strong" : status === "saved" ? "bg-accent/70" : status === "conflict" || status === "error" ? "bg-danger" : "animate-pulse bg-warn",
+              )}
+              aria-hidden
+            />
+            <span className="truncate">{canEdit ? statusText[status] : `View only · ${initial.permission}`}</span>
           </span>
-          {initial.visibility === "private" && <Lock size={13} className="text-faint" aria-label="Private" />}
-          <div className="ml-auto flex items-center gap-1">
+          {initial.visibility === "private" && <Lock size={12} strokeWidth={1.6} className="hidden shrink-0 text-faint sm:block" aria-label="Private" />}
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             {tabs.map(([key, label, icon]) => (
               <button
                 key={key}
                 onClick={() => setPanel(panel === key ? null : key)}
-                className={cx("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition", panel === key ? "bg-ink text-on-ink" : "text-muted hover:bg-hover hover:text-ink")}
+                className={cx(
+                  "hidden h-8 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] transition-colors md:flex lg:px-3",
+                  panel === key ? "bg-white/[0.08] text-ink ring-1 ring-white/15" : "text-muted hover:bg-white/[0.04] hover:text-ink",
+                )}
                 aria-pressed={panel === key}
+                title={label}
               >
                 {icon}
-                <span className="hidden lg:inline">{label}</span>
+                <span className={cx("hidden", panel ? "2xl:inline" : "lg:inline")}>{label}</span>
               </button>
             ))}
-            <Button size="sm" className="ml-1" onClick={() => setShareOpen(true)}>
-              <Share2 size={13} /> Share
+            <span className="mx-1.5 hidden h-4 w-px bg-line md:block" aria-hidden />
+            <Button size="sm" variant="primary" onClick={() => setShareOpen(true)}>
+              <Share2 size={13} strokeWidth={1.8} /> Share
             </Button>
             <div className="relative">
-              <button onClick={() => setMenuOpen(!menuOpen)} className="rounded-md p-1.5 text-muted hover:bg-hover" aria-label="More actions">
+              <button
+                onClick={() => setMenuOpen(!menuOpen)}
+                className={cx("flex h-8 w-8 items-center justify-center rounded-[3px] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink", menuOpen && "bg-white/[0.06] text-ink")}
+                aria-label="More actions"
+                aria-expanded={menuOpen}
+              >
                 <Ellipsis size={16} />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl bg-surface p-1.5 shadow-float ring-1 ring-black/10" onMouseLeave={() => setMenuOpen(false)}>
+                <div className="absolute right-0 top-full z-30 mt-2 w-52 rounded-[3px] bg-surface p-1 shadow-float ring-1 ring-line-strong" onMouseLeave={() => setMenuOpen(false)}>
+                  <p className="px-3 pb-1.5 pt-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">Document</p>
                   {canEdit && (
                     <MenuItem icon={<FolderInput size={14} />} onClick={() => (setMenuOpen(false), setMoveOpen(true))}>
                       Move to project
@@ -216,21 +257,34 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
         </header>
 
         {status === "conflict" && (
-          <div className="flex items-center justify-between gap-3 border-b border-warn/30 bg-warn-soft px-6 py-2 text-sm text-warn">
-            Someone else changed this document. Your latest edits weren't saved.
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-warn/25 bg-warn-soft px-5 py-2.5 text-[13px] text-warn sm:px-6" role="alert">
+            <span className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" aria-hidden />
+              Someone else changed this document. Your latest edits weren&apos;t saved.
+            </span>
             <Button size="sm" onClick={onReload}>Load latest version</Button>
           </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {canEdit && editor && (
-            <div className="sticky top-0 z-10 border-b border-line bg-canvas/85 px-6 py-1.5 backdrop-blur-md">
-              <div className="mx-auto max-w-3xl">
+            <div className="sticky top-0 z-10 border-b border-line bg-canvas/85 px-3 py-1.5 backdrop-blur-md sm:px-6">
+              <div className="mx-auto max-w-[44rem] overflow-x-auto [scrollbar-width:none]">
                 <Toolbar editor={editor} />
               </div>
             </div>
           )}
-          <article className="mx-auto max-w-[44rem] px-6 pb-40 pt-16">
+          <article className="mx-auto max-w-[44rem] px-5 pb-40 pt-12 sm:px-6 sm:pt-20">
+            <div className="mb-5 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+              <span className="truncate">{project?.name ?? "Document"}</span>
+              <button onClick={() => setPanel("trust")} className="shrink-0 normal-case tracking-normal" aria-label="Trust and review">
+                <TrustBadge status={trust} quiet />
+              </button>
+              <span className="h-px flex-1 bg-line" aria-hidden />
+              <span className={cx("shrink-0 sm:hidden", (status === "conflict" || status === "error") && "text-danger")} aria-live="polite">
+                {canEdit ? statusText[status] : "View only"}
+              </span>
+            </div>
             <textarea
               value={title}
               readOnly={!canEdit}
@@ -247,7 +301,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               rows={1}
               placeholder="Untitled"
               aria-label="Title"
-              className="mb-10 w-full resize-none overflow-hidden bg-transparent font-serif text-[3.4rem] leading-[1.12] pb-1 outline-none placeholder:text-line-strong [field-sizing:content]"
+              className="mb-8 w-full resize-none overflow-hidden bg-transparent pb-1 font-serif text-[2.4rem] leading-[1.08] text-ink outline-none placeholder:text-faint/50 [field-sizing:content] sm:mb-10 sm:text-[3.4rem]"
             />
             <DocEditorContent editor={editor} />
           </article>
@@ -256,15 +310,29 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
 
       {panel && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-surface md:flex">
-          <div className="flex items-center justify-between px-5 pb-2 pt-4">
-            <h2 className="font-serif text-[1.55rem] leading-none">{tabs.find((t) => t[0] === panel)?.[1]}</h2>
-            <button onClick={() => setPanel(null)} className="text-xs text-faint hover:text-ink">Close</button>
+          <div className="relative overflow-hidden border-b border-line px-5 pb-4 pt-5">
+            {panel === "ai" && <Aurora seed="doc-assistant" palette={3} blur={36} intensity={0.9} className="!absolute inset-0 opacity-80" />}
+            <div className="relative flex items-start justify-between gap-3">
+              <div>
+                <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
+                  {String(tabs.findIndex((t) => t[0] === panel) + 1).padStart(2, "0")}
+                </p>
+                <h2 className="font-serif text-[1.65rem] leading-none">{tabs.find((t) => t[0] === panel)?.[1]}</h2>
+              </div>
+              <button
+                onClick={() => setPanel(null)}
+                className="rounded-[3px] px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint transition-colors hover:bg-white/[0.06] hover:text-ink"
+              >
+                Close
+              </button>
+            </div>
           </div>
           <div className="min-h-0 flex-1">
             {panel === "ai" && <AIPanel editor={editor} docId={initial.id} canEdit={canEdit} />}
             {panel === "comments" && <CommentsPanel docId={initial.id} canComment={canComment} selectedText={selectedText} />}
             {panel === "history" && <HistoryPanel docId={initial.id} canEdit={canEdit} currentVersion={version.current} onRestored={onReload} />}
             {panel === "context" && <ContextPanel docId={initial.id} />}
+            {panel === "trust" && <TrustTab docId={initial.id} canEdit={canEdit} onStatus={setTrust} />}
           </div>
         </aside>
       )}
@@ -295,7 +363,13 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
 
 function MenuItem({ children, icon, onClick, danger }: { children: React.ReactNode; icon: React.ReactNode; onClick: () => void; danger?: boolean }) {
   return (
-    <button onClick={onClick} className={cx("flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] hover:bg-subtle", danger ? "text-danger" : "text-ink")}>
+    <button
+      onClick={onClick}
+      className={cx(
+        "flex w-full items-center gap-2.5 rounded-[2px] px-3 py-2 text-[13px] transition-colors",
+        danger ? "text-danger hover:bg-danger-soft" : "text-ink hover:bg-hover",
+      )}
+    >
       {icon}
       {children}
     </button>

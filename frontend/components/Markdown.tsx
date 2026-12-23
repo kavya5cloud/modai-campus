@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { BookOpen, FileText } from "lucide-react";
+import { BadgeCheck, BookOpen, FileText } from "lucide-react";
 import type { Citation } from "@/lib/api";
 import { cx } from "./ui";
 
@@ -13,7 +13,18 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
   // Turn [1] / [2][3] into markdown links with a cite: scheme we render as chips.
   const linked = text.replace(/\[(\d{1,2})\](?!\()/g, (m, n) => (byN.has(Number(n)) ? `[${n}](cite:${n})` : m));
   return (
-    <div className={cx("prose prose-sm prose-invert max-w-none prose-headings:font-semibold prose-a:text-accent prose-pre:bg-subtle prose-table:text-sm", streaming && "ai-caret")}>
+    <div className={cx([
+        "prose prose-sm prose-invert max-w-none",
+        // Quiet grey body, light ink headings in the display face.
+        "prose-p:text-ink/85 prose-li:text-ink/85 prose-strong:text-ink prose-headings:font-serif prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-ink",
+        "prose-a:text-accent prose-a:underline-offset-2 prose-hr:border-line prose-blockquote:border-l-line-strong prose-blockquote:font-normal prose-blockquote:text-muted",
+        // Code: hairline-framed blocks, subtle inline chips, no typographic backticks.
+        "prose-pre:rounded-[3px] prose-pre:border prose-pre:border-line prose-pre:bg-[#0e0e0e] prose-pre:text-[12.5px]",
+        "prose-code:font-normal prose-code:before:content-none prose-code:after:content-none",
+        "[&_:not(pre)>code]:rounded-[3px] [&_:not(pre)>code]:bg-white/[0.07] [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-[0.88em]",
+        // Tables: hairline rules, tracked uppercase headers.
+        "prose-table:text-sm prose-thead:border-line-strong prose-tr:border-line prose-th:font-mono prose-th:text-[11px] prose-th:font-normal prose-th:uppercase prose-th:tracking-[0.12em] prose-th:text-muted",
+      ], streaming && "ai-caret")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={(url) => (url.startsWith("cite:") ? url : /^(https?:|mailto:|\/)/.test(url) ? url : "")}
@@ -26,7 +37,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
                 <Link
                   href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
                   title={`${c.title}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
-                  className="mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded bg-accent-soft px-1 align-[1px] text-[10.5px] font-semibold text-accent no-underline hover:bg-accent hover:text-on-ink"
+                  className="mx-0.5 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-[3px] bg-accent-soft px-1 align-[1px] font-mono text-[10px] font-medium tabular-nums text-accent no-underline ring-1 ring-accent/20 transition-colors hover:bg-accent hover:text-on-ink"
                 >
                   {c.n}
                 </Link>
@@ -55,13 +66,15 @@ export function SourceList({ citations }: { citations: Citation[] }) {
           key={c.n}
           href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
           title={c.snippet}
-          className="flex max-w-[260px] items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted hover:border-line-strong hover:text-ink"
+          className="flex max-w-[260px] items-center gap-1.5 rounded-[3px] border border-line bg-white/[0.02] px-2 py-1 text-xs text-muted transition-colors hover:border-line-strong hover:bg-white/[0.05] hover:text-ink"
         >
-          <span className="font-semibold text-accent">{c.n}</span>
+          <span className="font-mono text-[10.5px] font-medium tabular-nums text-accent">{c.n}</span>
           {c.kind === "file" ? <BookOpen size={12} /> : <FileText size={12} />}
           <span className="truncate">{c.title}</span>
-          {c.page && <span className="text-faint">p.{c.page}</span>}
-          {c.hub && <span className="font-mono text-[9.5px] uppercase tracking-wider text-faint">hub</span>}
+          {c.page && <span className="shrink-0 text-faint">p.{c.page}</span>}
+          {c.hub && <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.14em] text-faint">hub</span>}
+          {c.trust === "verified" && <BadgeCheck size={12} className="shrink-0 text-accent" aria-label="Verified" />}
+          {c.trust === "review_due" && <span className="shrink-0 text-[10.5px] text-danger">review due</span>}
         </Link>
       ))}
     </div>

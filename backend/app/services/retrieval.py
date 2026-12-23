@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.models import Chunk, Document, Source
 from app.services.embeddings import get_embedder
 from app.services.permissions import published_source_clause, readable_source_clause
+from app.services import trust
 from app.services.text import plain_excerpt
 
 RRF_K = 60
@@ -35,6 +36,7 @@ class Hit:
     score: float
     hub: bool = False
     collection_id: str | None = None
+    trust: str | None = None  # documents only: verified, changed, review_due or unverified
 
     def citation(self, n: int) -> dict:
         d = asdict(self)
@@ -114,6 +116,13 @@ def search(
         entry = fused.setdefault(chunk.id, {"chunk": chunk, "source": source, "sim": None, "score": 0.0})
         entry["score"] += 1 / (RRF_K + i + 1)
 
+    # Trusted knowledge: verified pages rank slightly higher, pages overdue for review slightly lower.
+    doc_ids = {e["source"].document_id for e in fused.values() if e["source"].document_id}
+    trust_of = {d.id: trust.status(d) for d in db.scalars(select(Document).where(Document.id.in_(doc_ids))).all()} if doc_ids else {}
+    for e in fused.values():
+        e["trust"] = trust_of.get(e["source"].document_id)
+        e["score"] *= trust.RANK_WEIGHT.get(e["trust"], 1.0)
+
     ranked = sorted(fused.values(), key=lambda e: e["score"], reverse=True)
     hits: list[Hit] = []
     per_source: dict[uuid.UUID, int] = {}
@@ -139,6 +148,7 @@ def search(
                 score=round(e["score"], 5),
                 hub=source.workspace_id != workspace_id,
                 collection_id=str(source.collection_id) if source.collection_id else None,
+                trust=e["trust"],
             )
         )
         if len(hits) >= k:

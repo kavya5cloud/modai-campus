@@ -14,6 +14,7 @@ from app.models import (
     WorkflowRun,
     Workspace,
 )
+from app.services import trust
 
 
 def _iso(dt):
@@ -59,6 +60,7 @@ def document_summary(d: Document, permission: str | None = None) -> dict:
         "folder_id": str(d.folder_id) if d.folder_id else None, "visibility": d.visibility, "is_template": d.is_template,
         "excerpt": d.content_text[:180], "version": d.version, "created_by": str(d.created_by) if d.created_by else None,
         "created_at": _iso(d.created_at), "updated_at": _iso(d.updated_at), "permission": permission,
+        "trust": trust.summary(d),
     }
 
 

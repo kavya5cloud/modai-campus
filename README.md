@@ -14,10 +14,12 @@ MODAI is an AI-native workspace for writing documents, collecting knowledge, and
 | Campus | Course, department, research and team workspaces; student, faculty, researcher and staff roles; departments; campus single sign-on (OpenID Connect); private files |
 | Knowledge Hub | Faculty and staff publish collections to roles and departments. Everyone in the audience can browse, search, download and ask about them, and private items never leak |
 | Agents | Workspace assistant, campus guide, course tutor, research assistant and an operations assistant for IT. What each one can read is enforced by retrieval |
+| Agent access (MCP) | Claude Code, Codex, IDE assistants and your own scripts connect over the Model Context Protocol to search, ask, read and write, on your own server. Expiring personal tokens, read or write scope, optional single workspace, the owner's permissions and never more, every call audited |
+| Trusted knowledge | Page owners, verification tied to the exact version, review periods, a review queue and a knowledge-health score. Verified pages rank higher, and the assistant and agents are told which sources are verified, edited since or overdue |
 | Administration | People, departments, local AI models (download, switch), an append-only audit log with CSV export, retention policies, and Prometheus/Grafana monitoring |
 | Intelligence | Related knowledge, document gaps, recurring themes, stale or unfiled content, questions the workspace couldn't answer, and forecasts that appear only once there is enough history |
 
-Stack: Next.js 16, React 19, TypeScript, Tailwind 4 and TipTap on the frontend. FastAPI, SQLAlchemy 2, Alembic, PostgreSQL with pgvector, PyMuPDF, python-docx and Redis/RQ on the backend. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/AUDIT.md](docs/AUDIT.md) for the audit notes and known limitations.
+Stack: Next.js 16, React 19, TypeScript, Tailwind 4 and TipTap on the frontend. FastAPI, SQLAlchemy 2, Alembic, PostgreSQL with pgvector, PyMuPDF, python-docx and Redis/RQ on the backend. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design [docs/AUDIT.md](docs/AUDIT.md) for the audit notes and known limitations, and [docs/COMPARISON.md](docs/COMPARISON.md) for how modAI compares with cloud knowledge tools.
 
 ## Install on a campus server (or a laptop)
 

@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
-from app.routers import admin, assistant, auth, documents, hub, knowledge, projects, workflows, workspaces
+from app.routers import admin, assistant, auth, documents, hub, knowledge, mcp, projects, tokens, trust, workflows, workspaces
 from app.services.llm import get_llm
 
 settings = get_settings()
@@ -41,7 +41,8 @@ async def csrf_guard(request: Request, call_next):
     Browsers won't send custom headers cross-site without a CORS preflight, which our CORS policy
     only allows for configured origins. Combined with SameSite=Lax cookies this blocks CSRF.
     """
-    if request.method not in SAFE_METHODS and request.url.path.startswith("/api/"):
+    # /api/mcp authenticates only with a bearer token (never cookies), so CSRF can't apply there.
+    if request.method not in SAFE_METHODS and request.url.path.startswith("/api/") and request.url.path != "/api/mcp":
         if request.headers.get(settings.csrf_header) is None:
             return JSONResponse(status_code=403, content={"error": {"code": "csrf", "message": "Missing CSRF header."}})
     return await call_next(request)
@@ -71,7 +72,7 @@ app.add_middleware(
 )
 install_error_handlers(app)
 
-for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin):
+for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin, tokens, trust, mcp):
     app.include_router(r.router)
 
 

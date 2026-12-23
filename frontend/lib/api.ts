@@ -102,6 +102,17 @@ export type DocSummary = {
   created_at: string;
   updated_at: string;
   permission?: string | null;
+  trust?: Trust;
+};
+export type TrustStatus = "verified" | "changed" | "review_due" | "unverified";
+export type Trust = {
+  status: TrustStatus;
+  owner_id: string | null;
+  verified_at: string | null;
+  verified_by: string | null;
+  verified_version: number | null;
+  review_interval_days: number | null;
+  review_due_at: string | null;
 };
 export type Doc = DocSummary & { content_json: any; content_md: string; permission: "view" | "comment" | "edit" | "manage" };
 export type Project = { id: string; name: string; description: string; color: string; archived: boolean; document_count: number | null; updated_at: string };
@@ -117,6 +128,7 @@ export type Citation = {
   similarity: number;
   hub?: boolean;
   collection_id?: string | null;
+  trust?: TrustStatus | null;
 };
 export type Source = {
   id: string;

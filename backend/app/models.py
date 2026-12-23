@@ -96,6 +96,28 @@ class AuthSession(Base):
     user: Mapped[User] = relationship()
 
 
+class ApiToken(Base):
+    """A personal access token for AI agents and scripts (MCP). Acts as its owner, within its scope.
+
+    Only a SHA-256 hash is stored; the token is shown once when created. Every token expires.
+    """
+
+    __tablename__ = "api_tokens"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = fk("users.id")
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    prefix: Mapped[str] = mapped_column(String(16), nullable=False)  # shown in lists, e.g. "modai_Ab12"
+    scope: Mapped[str] = mapped_column(String(10), nullable=False, default="read")  # read | write
+    # Limit the token to one workspace; null means every workspace its owner belongs to.
+    workspace_id: Mapped[uuid.UUID | None] = fk("workspaces.id", nullable=True)
+    created_at: Mapped[datetime] = ts()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user: Mapped[User] = relationship()
+
+
 # ---------------------------------------------------------------- workspaces
 
 ROLES = ("viewer", "editor", "admin", "owner")
@@ -173,6 +195,13 @@ class Document(Base):
     updated_at: Mapped[datetime] = ts()
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     indexed_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Trusted knowledge: who answers for this page, who last checked it was right, and how often it
+    # needs checking again. Status (verified, changed, review due) is derived in services/trust.py.
+    owner_id: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verified_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL", index=False)
+    verified_version: Mapped[int | None] = mapped_column(Integer)
+    review_interval_days: Mapped[int | None] = mapped_column(Integer)
 
 
 class DocumentVersion(Base):

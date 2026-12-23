@@ -252,3 +252,26 @@ Known limits:
 - The hourly retention job (the `scheduler` service) doesn't run on Vercel.
 
 Large files, long AI answers and fully on-campus data work best with the on-premise install (section 2).
+
+## 13. Connect AI agents (MCP)
+
+modAI includes a Model Context Protocol server at `/api/mcp` on the same address as the web app (streamable HTTP, JSON responses). Agents use it to search, ask, read and write your knowledge without anything leaving your network.
+
+1. In modAI, open **Settings → Agents & API** and create a token. Pick **Read only** or **Read and write**, all your workspaces or a single one, and an expiry (30 days to 1 year). The token is shown once.
+2. Connect your agent. For Claude Code:
+
+   ```bash
+   claude mcp add --transport http modai https://modai.example.edu/api/mcp --header "Authorization: Bearer modai_..."
+   ```
+
+   Other MCP clients take the same URL and header; the settings page shows a ready-to-paste JSON block.
+
+Tools: `list_workspaces`, `search_knowledge`, `ask`, `list_documents`, `read_document`, plus `create_document` and `update_document` for write tokens. `update_document` takes the `base_version` the agent read, so it never overwrites someone's newer edit, and every save stays in the page's history.
+
+What IT should know:
+
+- A token acts as the person who made it and never more. It gets the same workspace membership, private-page, sharing and Knowledge Hub audience checks as the web app, narrowed further by its scope and workspace. Disabling a person's account stops their tokens at once.
+- Tokens are stored only as hashes, expire after at most a year, can be revoked by their owner, and are limited to 25 active tokens per person.
+- Every tool call is in the audit log as `mcp.<tool>`, with ids and result counts but never queries or content. A failed call is recorded with outcome `failure`.
+- The endpoint accepts only bearer tokens, never browser cookies. It refuses browser requests from origins other than `CORS_ORIGINS` and `PUBLIC_URL`.
+- To keep agents off entirely, block `/api/mcp` at your reverse proxy.

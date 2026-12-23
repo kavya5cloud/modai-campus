@@ -83,7 +83,7 @@ def create_document(
     doc = Document(
         workspace_id=member.workspace_id, title=title or "Untitled", content_md=content_md, content_json=content_json,
         project_id=project_id, folder_id=folder_id, visibility=visibility, is_template=is_template, icon=icon,
-        created_by=member.user_id, updated_by=member.user_id,
+        created_by=member.user_id, updated_by=member.user_id, owner_id=member.user_id,
     )
     _derive(doc)
     db.add(doc)
