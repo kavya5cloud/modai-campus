@@ -1,0 +1,75 @@
+# Builds the Windows and macOS apps on GitHub's own Windows and Mac machines, and puts the installers in a
+# draft release. Nothing is public until someone with access opens the draft and presses "Publish release".
+name: Desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, file: modAI-Setup-Windows.exe }
+          - { os: macos-latest, file: modAI-Mac.dmg }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Check the Mac app's signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose dist/mac-universal/modAI.app
+      - name: Start the packaged app
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then app="dist/win-unpacked/modAI.exe"; else app="dist/mac-universal/modAI.app/Contents/MacOS/modAI"; fi
+          "$app" & pid=$!
+          sleep 12
+          kill -0 $pid
+          kill $pid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: desktop/dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: |
+          tag="desktop-v$(node -p "require('./desktop/package.json').version")"
+          state=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$state" = false ]; then
+            echo "$tag is already published. Raise the version in desktop/package.json to make a new one."
+          elif [ "$state" = true ]; then
+            gh release upload "$tag" files/* --clobber
+          else
+            gh release create "$tag" files/* --draft --target "$GITHUB_SHA" --title "modAI for Windows and Mac ${tag#desktop-v}" --notes "Windows: modAI-Setup-Windows.exe. Mac (Apple silicon and Intel): modAI-Mac.dmg."
+          fi

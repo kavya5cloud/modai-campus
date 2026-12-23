@@ -296,3 +296,17 @@ What IT should know:
 - Every tool call is in the audit log as `mcp.<tool>`, with ids and result counts but never queries or content. A failed call is recorded with outcome `failure`.
 - The endpoint accepts only bearer tokens, never browser cookies. It refuses browser requests from origins other than `CORS_ORIGINS` and `PUBLIC_URL`.
 - To keep agents off entirely, block `/api/mcp` at your reverse proxy.
+
+## 15. Windows and Mac apps
+
+`desktop/` holds a small app that opens your modAI server in its own window. It stores only the server's address, the window position and the sign-in session. Your data stays on the server.
+
+**Get the installers.** GitHub builds them on Windows and Mac machines whenever `desktop/` changes (the *Desktop app* workflow). They land in a **draft release** on the repository's Releases page, which only people with write access can see. Open the draft and press **Publish release** to let everyone download it. Raise `version` in `desktop/package.json` for each new release.
+
+**First start.** The app asks for the address people use in the browser, such as `modai.example.com`. It accepts `https` addresses, and `http` only for this computer or a private network. **File → Change server** switches later.
+
+**The installers aren't signed yet.** Windows shows "Windows protected your PC" (choose *More info → Run anyway*), and macOS blocks the first start (allow it under *System Settings → Privacy & Security → Open Anyway*). To remove these warnings you need an Apple Developer ID and a Windows code-signing certificate, added to the workflow as secrets.
+
+Updates to modAI itself appear in the app straight away, because it shows the live server. The app doesn't update its own shell; install a newer version over the old one.
+
+**Without an installer:** in Chrome or Edge, open modAI and choose *Install* in the address bar. In Safari on a Mac, choose *File → Add to Dock*.

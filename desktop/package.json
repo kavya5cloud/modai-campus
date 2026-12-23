@@ -1,0 +1,33 @@
+{
+  "name": "modai-desktop",
+  "productName": "modAI",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The modAI workspace as a desktop app for Windows and macOS",
+  "author": "modAI",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ai.modai.desktop",
+    "productName": "modAI",
+    "files": ["src/**", "package.json"],
+    "artifactName": "modAI-${os}-${arch}.${ext}",
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "modAI-Setup-Windows.${ext}" },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "modAI-Mac.${ext}"
+    }
+  }
+}

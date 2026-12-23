@@ -70,6 +70,10 @@ cd backend && pytest
 cd frontend && npm run typecheck && npm run build
 ```
 
+## Windows and Mac apps
+
+Installers are built from `desktop/` by GitHub Actions. See [docs/DEPLOY.md](docs/DEPLOY.md), section 15. To run it from source: `cd desktop && npm install && npm start`.
+
 ## Configuration
 
 All backend settings are environment variables. See `backend/.env.example`.
