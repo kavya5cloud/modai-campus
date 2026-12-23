@@ -22,7 +22,7 @@ export default function DocumentsPage() {
   const docs = useApi<DocSummary[]>(ws(`/documents?${params}`));
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-6 lg:px-10 lg:py-14">
+    <div className="site-wrap py-10">
       <PageHeader title="Documents" description="Everything written in this workspace." actions={<NewDocumentButton />} />
       <div className="mb-8 flex flex-wrap items-center gap-2">
         <div className="relative basis-full sm:min-w-[220px] sm:flex-1 sm:basis-auto">

@@ -3,7 +3,7 @@ import { Network, Cpu, Server } from "lucide-react";
 import { BrandLogo } from "@/components/Logo";
 import { Hero } from "@/components/site/Hero";
 import { Panels } from "@/components/site/Panels";
-import "../site.css";
+import "@/components/site/site.css";
 
 export const metadata = {
   title: "modAI · AI-native infrastructure for your internal team",

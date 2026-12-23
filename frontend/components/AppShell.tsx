@@ -26,8 +26,10 @@ import { api, type DocSummary } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { BrandLogo, WorkspaceMark } from "./Logo";
+import { Aurora } from "./Aurora";
 import { CommandPalette } from "./CommandPalette";
 import { cx } from "./ui";
+import "./site/site.css";
 
 const NAV = [
   { href: "/", label: "Home", icon: Home },
@@ -38,10 +40,14 @@ const NAV = [
   { href: "/assistant", label: "AI Assistant", icon: Sparkles },
   { href: "/workflows", label: "Workflows", icon: Workflow },
   { href: "/review", label: "Review", icon: BadgeCheck },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-function WorkspaceSwitcher() {
+/** Short names for the top bar. */
+const SHORT: Record<string, string> = { "/hub": "Hub", "/assistant": "Assistant" };
+
+const ACCOUNT = [{ href: "/settings", label: "Settings", icon: Settings }];
+
+function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top bar. */ bar?: boolean; links?: typeof NAV }) {
   const { workspace, workspaces, switchWorkspace, user } = useWorkspace();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -59,26 +65,38 @@ function WorkspaceSwitcher() {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen(!open)}
-        className={cx(
-          "flex w-full items-center gap-3 rounded-[3px] px-2 py-2 text-left ring-1 transition-colors hover:bg-white/[0.04]",
-          open ? "bg-white/[0.04] ring-line-strong" : "ring-transparent",
-        )}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <WorkspaceMark name={workspace.name} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-medium tracking-[-0.01em] text-ink">{workspace.name}</span>
-          <span className="meta mt-0.5 block truncate text-[10px] tracking-[0.12em]">
-            {workspace.kind} · {workspace.role}
+      {bar ? (
+        <button
+          onClick={() => setOpen(!open)}
+          className="flex h-11 items-center gap-2.5 border border-white/25 bg-white/[0.06] px-[18px] text-[14px] font-medium hover:bg-white/[0.13]"
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <span className="max-w-[150px] truncate">{workspace.name}</span>
+          <ChevronsUpDown size={13} className="shrink-0 text-white/60" />
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(!open)}
+          className={cx(
+            "flex w-full items-center gap-3 px-2 py-2 text-left ring-1 transition-colors hover:bg-white/[0.04]",
+            open ? "bg-white/[0.04] ring-line-strong" : "ring-transparent",
+          )}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <WorkspaceMark name={workspace.name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-medium tracking-[-0.01em] text-ink">{workspace.name}</span>
+            <span className="meta mt-0.5 block truncate text-[10px] tracking-[0.12em]">
+              {workspace.kind} · {workspace.role}
+            </span>
           </span>
-        </span>
-        <ChevronsUpDown size={14} className="text-faint" />
-      </button>
+          <ChevronsUpDown size={14} className="text-faint" />
+        </button>
+      )}
       {open && (
-        <div role="menu" className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-[3px] bg-surface p-1 shadow-float ring-1 ring-line-strong">
+        <div role="menu" className={cx("absolute right-0 top-full z-40 mt-1.5 bg-surface p-1 shadow-float ring-1 ring-line-strong", bar ? "w-64" : "left-0")}>
           <p className="meta truncate px-2.5 pb-2 pt-2 text-[10px] tracking-[0.12em]">{user.email}</p>
           {workspaces.map((w) => (
             <button
@@ -89,7 +107,7 @@ function WorkspaceSwitcher() {
                 switchWorkspace(w.id);
               }}
               className={cx(
-                "flex w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-[13px] transition-colors hover:bg-hover",
+                "flex w-full items-center gap-2 px-2.5 py-1.5 text-[13px] transition-colors hover:bg-hover",
                 w.id === workspace.id ? "text-ink" : "text-muted hover:text-ink",
               )}
             >
@@ -98,10 +116,15 @@ function WorkspaceSwitcher() {
             </button>
           ))}
           <div className="mx-1 my-1 border-t border-line" />
-          <Link href="/settings?tab=workspaces" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
+          <Link href="/settings?tab=workspaces" onClick={() => setOpen(false)} className="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
             <Plus size={13} strokeWidth={1.6} /> New workspace
           </Link>
-          <button onClick={logout} className="flex w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
+          {links.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} onClick={() => setOpen(false)} className="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
+              <Icon size={13} strokeWidth={1.6} /> {label}
+            </Link>
+          ))}
+          <button onClick={logout} className="flex w-full items-center gap-2 px-2.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-ink">
             <LogOut size={13} strokeWidth={1.6} /> Sign out
           </button>
         </div>
@@ -126,7 +149,7 @@ function RecentDocs() {
           key={d.id}
           href={`/documents/${d.id}`}
           className={cx(
-            "flex items-center gap-2.5 truncate rounded-[3px] px-3 py-[5px] text-[13px] text-muted transition-colors hover:text-ink",
+            "flex items-center gap-2.5 truncate px-3 py-[5px] text-[13px] text-muted transition-colors hover:text-ink",
             pathname === `/documents/${d.id}` && "text-ink",
           )}
         >
@@ -141,7 +164,7 @@ function RecentDocs() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useWorkspace();
-  const nav = user.admin_role && user.admin_role !== "none" ? [...NAV, { href: "/admin", label: "Administration", icon: ShieldCheck }] : NAV;
+  const account = user.admin_role && user.admin_role !== "none" ? [...ACCOUNT, { href: "/admin", label: "Administration", icon: ShieldCheck }] : ACCOUNT;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -166,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <BrandLogo height={22} />
         </Link>
         {mobileOpen && (
-          <button onClick={() => setMobileOpen(false)} className="rounded-[3px] p-1.5 text-muted hover:bg-hover hover:text-ink md:hidden" aria-label="Close navigation">
+          <button onClick={() => setMobileOpen(false)} className="p-1.5 text-muted hover:bg-hover hover:text-ink" aria-label="Close navigation">
             <X size={16} />
           </button>
         )}
@@ -175,21 +198,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <WorkspaceSwitcher />
         <button
           onClick={() => setPaletteOpen(true)}
-          className="mt-3 flex w-full items-center gap-2.5 rounded-[3px] bg-white/[0.03] px-3 py-2 text-[13px] text-faint ring-1 ring-line transition hover:text-muted hover:ring-line-strong"
+          className="mt-3 flex w-full items-center gap-2.5 bg-white/[0.03] px-3 py-2 text-[13px] text-faint ring-1 ring-line transition hover:text-muted hover:ring-line-strong"
         >
           <Search size={14} strokeWidth={1.6} />
           <span className="flex-1 text-left">Search or ask…</span>
-          <kbd className="rounded-[2px] px-1 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">⌘K</kbd>
+          <kbd className="px-1 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">⌘K</kbd>
         </button>
       </div>
       <div className="mt-6 space-y-px px-3">
-        {nav.map(({ href, label, icon: Icon }) => (
+        {[...NAV, ...account].map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={active(href) ? "page" : undefined}
             className={cx(
-              "relative flex items-center gap-3 rounded-[3px] px-3 py-[7px] text-[13.5px] tracking-[-0.005em] transition-colors",
+              "relative flex items-center gap-3 px-3 py-[7px] text-[13.5px] tracking-[-0.005em] transition-colors",
               active(href) ? "bg-white/[0.04] text-ink" : "text-muted hover:bg-white/[0.03] hover:text-ink",
             )}
           >
@@ -218,31 +241,71 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </nav>
   );
 
+  // The light behind the page: full height on the home screen, a band at the top elsewhere, and off while writing.
+  const home = pathname === "/";
+  const writing = /^\/documents\/./.test(pathname);
+  const light = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
+  function dim() {
+    if (!light.current || !main.current) return;
+    const left = Math.max(0, 1 - main.current.scrollTop / (light.current.clientHeight * 0.8));
+    light.current.style.opacity = String(left);
+    light.current.style.visibility = left ? "" : "hidden";
+  }
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+    dim();
+  }, [pathname]);
+
   return (
-    <div className="flex h-screen overflow-hidden">
-      <aside className="hidden w-[248px] shrink-0 border-r border-line bg-canvas md:block">{sidebar}</aside>
+    <div className="relative isolate flex h-screen flex-col overflow-hidden bg-[radial-gradient(ellipse_at_50%_0,#1e1e1e,#161616_60%)] [--bar:76px]">
+      <div aria-hidden className="site-air !absolute" />
+      {!writing && (
+        <div ref={light} aria-hidden className="app-light -z-10" data-full={home}>
+          <Aurora seed="dusk2" palette={0} freq={2.1} direct className="absolute inset-0" />
+        </div>
+      )}
+
+      <header className={cx("relative z-30 shrink-0", writing && "border-b border-line")}>
+        <div className="mx-auto flex h-[var(--bar)] w-[calc(100%-var(--gutter)*2)] items-center justify-between gap-6 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" aria-label="modAI home" className="justify-self-start">
+            <BrandLogo height={24} />
+          </Link>
+          <nav aria-label="Main" className="hidden items-center gap-7 xl:flex">
+            {NAV.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active(href) ? "page" : undefined}
+                className={cx(
+                  "relative inline-flex min-h-11 items-center text-[14px] transition-colors after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left after:bg-white after:transition-transform after:duration-500",
+                  active(href) ? "text-white after:scale-x-100" : "text-[#d9d8d4] after:scale-x-0 hover:text-white hover:after:scale-x-100",
+                )}
+              >
+                {SHORT[href] ?? label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2 justify-self-end">
+            <button onClick={() => setPaletteOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white" aria-label="Search or ask" title="Search or ask (Ctrl or ⌘ K)">
+              <Search size={18} strokeWidth={1.6} />
+            </button>
+            <div className="hidden xl:block"><WorkspaceSwitcher bar links={account} /></div>
+            <button onClick={() => setMobileOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white xl:hidden" aria-label="Open navigation">
+              <Menu size={20} strokeWidth={1.6} />
+            </button>
+          </div>
+        </div>
+      </header>
+
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[3px] md:hidden" onClick={() => setMobileOpen(false)}>
-          <aside className="h-full w-[280px] max-w-[85vw] border-r border-line bg-canvas shadow-float" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-[3px] xl:hidden" onClick={() => setMobileOpen(false)}>
+          <aside className="h-full w-[300px] max-w-[85vw] border-l border-line bg-canvas shadow-float" onClick={(e) => e.stopPropagation()}>
             {sidebar}
           </aside>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur md:hidden">
-          <button onClick={() => setMobileOpen(true)} className="-ml-1 rounded-[3px] p-1.5 text-muted hover:bg-hover hover:text-ink" aria-label="Open navigation">
-            <Menu size={18} strokeWidth={1.6} />
-          </button>
-          <span className="flex items-center">
-            <BrandLogo height={18} />
-          </span>
-          <span className="flex-1" />
-          <button onClick={() => setPaletteOpen(true)} className="rounded-[3px] p-1.5 text-muted hover:bg-hover hover:text-ink" aria-label="Search">
-            <Search size={17} strokeWidth={1.6} />
-          </button>
-        </div>
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
-      </div>
+      <main ref={main} onScroll={dim} className="min-h-0 flex-1 overflow-y-auto overflow-x-clip">{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

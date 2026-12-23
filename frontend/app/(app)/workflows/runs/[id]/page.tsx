@@ -61,14 +61,14 @@ export default function RunPage() {
           <RunStatus status={run.status} />
           <span className="text-faint">Started {timeAgo(run.created_at)}</span>
         </p>
-        <h1 className="font-serif text-[2.6rem] leading-[1.02] sm:text-[3.4rem]">{run.workflow_name}</h1>
+        <h1 className="font-serif text-[clamp(38px,5vw,72px)] leading-[1] !tracking-[-0.055em]">{run.workflow_name}</h1>
       </header>
 
       {run.error && <div className="mb-8"><ErrorNote>{run.error}</ErrorNote></div>}
       {run.output_document_id && (
         <Link
           href={`/documents/${run.output_document_id}`}
-          className="group mb-10 flex items-center gap-3 rounded-[3px] bg-accent-soft px-4 py-3.5 text-sm text-ink ring-1 ring-accent/20 transition-colors hover:ring-accent/40"
+          className="group mb-10 flex items-center gap-3 bg-accent-soft px-4 py-3.5 text-sm text-ink ring-1 ring-accent/20 transition-colors hover:ring-accent/40"
         >
           <FileText size={16} strokeWidth={1.5} className="text-accent" />
           <span className="flex-1">Open the document this run created</span>
@@ -97,9 +97,9 @@ export default function RunPage() {
                   <span>{(s.duration_ms / 1000).toFixed(1)}s</span>
                 </span>
               </div>
-              {s.note && <p className="mb-3 rounded-[3px] bg-warn-soft px-3.5 py-2.5 text-sm text-warn">{s.note}</p>}
+              {s.note && <p className="mb-3 bg-warn-soft px-3.5 py-2.5 text-sm text-warn">{s.note}</p>}
               {s.output && (
-                <div className="max-h-[480px] overflow-y-auto rounded-[3px] border border-line bg-surface px-4 py-4 sm:px-5">
+                <div className="max-h-[480px] overflow-y-auto border border-line bg-surface px-4 py-4 sm:px-5">
                   <Markdown text={s.output} citations={s.citations ?? []} />
                 </div>
               )}

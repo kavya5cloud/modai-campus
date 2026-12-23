@@ -45,7 +45,7 @@ export function CommentsPanel({ docId, canComment, selectedText }: { docId: stri
           </div>
         )}
         {roots.map((c) => (
-          <div key={c.id} className={cx("rounded-[3px] border border-line bg-canvas/60 p-4", c.resolved && "opacity-55")}>
+          <div key={c.id} className={cx("border border-line bg-canvas/60 p-4", c.resolved && "opacity-55")}>
             {c.anchor_text && <p className="mb-3 border-l border-accent/70 pl-2.5 text-xs leading-relaxed text-muted line-clamp-2">{c.anchor_text}</p>}
             {[c, ...replies(c.id)].map((m, i) => (
               <div key={m.id} className={cx("group/c", i > 0 ? "mt-3 border-t border-line pt-3" : "mb-1")}>
@@ -161,7 +161,7 @@ export function HistoryPanel({ docId, canEdit, currentVersion, onRestored }: { d
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview ? preview.label || `Version ${preview.version}` : ""} width="max-w-3xl">
         {preview && (
           <>
-            <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-[3px] border border-line bg-canvas p-5 font-sans text-sm leading-relaxed text-ink/90">{preview.content_md || "(empty)"}</pre>
+            <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap border border-line bg-canvas p-5 font-sans text-sm leading-relaxed text-ink/90">{preview.content_md || "(empty)"}</pre>
             {canEdit && preview.version !== currentVersion && (
               <div className="mt-4 flex justify-end">
                 <Button
@@ -296,7 +296,7 @@ export function ShareModal({ open, onClose, docId, canManage }: { open: boolean;
                 <Badge>{s.permission}</Badge>
                 {canManage && (
                   <button
-                    className="rounded-[3px] p-1 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
+                    className="p-1 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
                     aria-label={`Remove ${s.user.name}`}
                     onClick={async () => {
                       await api(ws(`/documents/${docId}/shares/${s.id}`), { method: "DELETE" });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Aurora } from "@/components/Aurora";
 
 /** Four tall panels; the one under the pointer (or focused, or tapped) opens and reads itself out. */
-export function Panels({ items }: { items: { title: string; body: string; palette: number }[] }) {
+export function Panels({ items }: { items: { title: string; body: string; palette: number; action?: React.ReactNode }[] }) {
   const [active, setActive] = useState(0);
   return (
     <div className="site-panels">
@@ -24,6 +24,7 @@ export function Panels({ items }: { items: { title: string; body: string; palett
                 ))}
               </p>
             </div>
+            {item.action && <div className="site-panel-action" hidden={active !== i}>{item.action}</div>}
           </div>
           <button
             type="button"

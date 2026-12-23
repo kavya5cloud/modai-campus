@@ -83,7 +83,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </div>
           {ssoHref && (
             <>
-              <a href={ssoHref} className="flex h-11 w-full items-center justify-center rounded-[3px] bg-ink text-[14px] font-medium text-on-ink transition-colors hover:bg-ink/85">
+              <a href={ssoHref} className="flex h-11 w-full items-center justify-center bg-ink text-[14px] font-medium text-on-ink transition-colors hover:bg-ink/85">
                 Continue with {providers!.sso!.name}
               </a>
               {!localHidden && (

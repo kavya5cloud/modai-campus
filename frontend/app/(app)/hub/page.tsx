@@ -29,7 +29,7 @@ export default function HubPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader title="Knowledge Hub" description="Handbooks, syllabi, policies and guides published by faculty and staff, shared with you by role and department." />
       <form onSubmit={search} className="relative mb-12">
         <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
@@ -61,7 +61,7 @@ export default function HubPage() {
       )}
 
       {cols.loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-[3px]" />)}</div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 " />)}</div>
       ) : !cols.data?.length ? (
         <EmptyState
           icon={<Landmark size={20} />}
@@ -79,7 +79,7 @@ export default function HubPage() {
               <Link
                 key={c.id}
                 href={`/hub/${c.id}`}
-                className="group flex flex-col overflow-hidden rounded-[3px] border border-line bg-surface transition-colors hover:border-line-strong hover:bg-white/[0.02]"
+                className="group flex flex-col overflow-hidden border border-line bg-surface transition-colors hover:border-line-strong hover:bg-white/[0.02]"
               >
                 <Aurora seed={c.id} animated={false} className="h-32 border-b border-line transition-opacity duration-300 group-hover:opacity-90">
                   <div className="flex h-full items-start justify-between p-4">

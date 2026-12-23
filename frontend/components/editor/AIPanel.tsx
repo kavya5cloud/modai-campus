@@ -131,7 +131,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
         <ErrorNote>{error}</ErrorNote>
 
         {result && (
-          <section className="rounded-[3px] border border-line bg-canvas">
+          <section className="border border-line bg-canvas">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
               <p className="flex min-w-0 items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">
                 <Sparkles size={12} strokeWidth={1.6} className="shrink-0 text-accent" />
@@ -163,7 +163,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
       </div>
 
       <form onSubmit={ask} className="border-t border-line p-4">
-        <div className="flex items-end gap-2 rounded-[3px] border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink">
+        <div className="flex items-end gap-2 border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink">
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -178,7 +178,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
             className="max-h-32 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed outline-none placeholder:text-faint"
             aria-label="Ask about this document"
           />
-          <button className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:opacity-30" disabled={!question.trim() || busy} aria-label="Send">
+          <button className="flex h-7 w-7 shrink-0 items-center justify-center bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:opacity-30" disabled={!question.trim() || busy} aria-label="Send">
             <ArrowUp size={14} strokeWidth={1.8} />
           </button>
         </div>
@@ -192,7 +192,7 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
     <button
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="inline-flex h-7 items-center gap-1.5 rounded-[3px] bg-white/[0.03] px-2.5 text-xs text-muted ring-1 ring-inset ring-line-strong/80 transition-colors hover:bg-white/[0.07] hover:text-ink hover:ring-white/20"
+      className="inline-flex h-7 items-center gap-1.5 bg-white/[0.03] px-2.5 text-xs text-muted ring-1 ring-inset ring-line-strong/80 transition-colors hover:bg-white/[0.07] hover:text-ink hover:ring-white/20"
     >
       {children}
     </button>

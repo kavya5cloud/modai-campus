@@ -1,9 +1,10 @@
-/* The public home page: a pinned opening scene, then sections that rise out of the dark. */
+/* The look shared by the public home page and the app: a lit opening, then sections that rise out of the dark. */
+
+:root { --gutter: clamp(16px, 3.84vw, 64px); }
 
 html:has(.site) { scroll-behavior: smooth; }
 
 .site {
-  --gutter: clamp(16px, 3.84vw, 64px);
   --unit: min(100vw / 1440, 100svh / 900);
   position: relative;
   isolation: isolate;
@@ -66,7 +67,7 @@ html:has(.site) { scroll-behavior: smooth; }
 }
 
 .site-panels { display: flex; gap: 12px; container-type: inline-size; }
-.site-panel { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-width: 0; height: 560px; border: 1px solid #ffffff12; transition: flex-grow 0.6s var(--ease-glide); }
+.site-panel { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-width: 0; height: var(--panel-height, 560px); border: 1px solid #ffffff12; transition: flex-grow 0.6s var(--ease-glide); }
 .site-panel[data-active="true"] { flex-grow: 3.3; }
 .site-panel::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#11131808, #11131880 38%, #1113189c 67%, #11131817); }
 .site-panel-light { position: absolute !important; z-index: -2; top: 0; left: 50%; width: 53cqw; height: 100%; translate: -50% 0; scale: 1.06; opacity: 0.8; transition: scale 0.85s var(--ease-glide), opacity 0.55s ease; }
@@ -78,6 +79,19 @@ html:has(.site) { scroll-behavior: smooth; }
 .site-panel-body[hidden] { display: none; }
 .site-panel-body p { flex: none; width: min(360px, 44cqw); margin-top: 22px; font-size: 16px; line-height: 1.6; color: #d9d8d4; }
 .site-word { display: inline-block; }
+.site-panel-action { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 26px; text-shadow: none; }
+.site-panel-action[hidden] { display: none; }
+.site-cta {
+  display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding-inline: 24px; background: #fff; color: #121212;
+  font-family: var(--font-serif); font-size: 15px; font-weight: 500;
+}
+.site-cta:hover { background: #d9d8d4; }
+
+/* ---- Inside the app */
+.app-stage { position: relative; display: flex; min-height: calc(100svh - var(--bar)); flex-direction: column; align-items: center; justify-content: center; padding: 24px var(--gutter) 150px; text-align: center; }
+.app-light { position: absolute; inset: 0 0 auto; height: 480px; pointer-events: none; mask-image: linear-gradient(#000 20%, transparent); }
+.app-light::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#12121280, #12121226 45%, #161616b3); }
+.app-light[data-full="true"] { height: 100%; mask-image: linear-gradient(#000 60%, transparent); }
 
 @keyframes site-word { from { opacity: 0; transform: translateY(5px); } }
 @keyframes site-rise { from { translate: 0 140px; filter: brightness(0.35); } }
@@ -88,7 +102,7 @@ html:has(.site) { scroll-behavior: smooth; }
   .site-word { animation: site-word 0.3s ease-out backwards; }
   /* Scroll-linked motion runs off the main thread where the browser supports it, and is skipped elsewhere. */
   @supports (animation-timeline: view()) {
-    .site-rise { animation: site-rise linear both; animation-timeline: view(); animation-range: entry; }
+    .site-rise { animation: site-rise linear both; animation-timeline: view(); animation-range: entry 0% entry var(--rise-end, 100%); }
     .site-glow, .site-drift { animation: site-drift linear both; animation-timeline: view(); animation-range: cover; }
     .site-glow { --depth: -260px; }
     .site-stage { animation: site-recede linear both; animation-timeline: --scene; animation-range: exit; }
@@ -109,7 +123,8 @@ html:has(.site) { scroll-behavior: smooth; }
   .site-panel-copy { inset: 22px 24px auto; text-align: left; transition: top 0.5s var(--ease-glide); }
   .site-panel[data-active="true"] .site-panel-copy { top: 32%; }
   .site-panel-number { min-width: 33px; height: 22px; margin-bottom: 10px; font-size: 11px; }
-  .site-panel-body { justify-content: flex-start; }
+  .site-panel-body, .site-panel-action { justify-content: flex-start; }
+  .app-stage { padding-bottom: 130px; }
   .site-panel-body p { width: 100%; max-width: 30em; font-size: 15px; margin-top: 16px; }
 }
 

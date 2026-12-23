@@ -10,7 +10,6 @@ import { Markdown, SourceList } from "@/components/Markdown";
 import { CopyButton } from "@/components/editor/AIPanel";
 import { DocPicker } from "@/components/DocPicker";
 import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Skeleton, Spinner, Textarea, cx } from "@/components/ui";
-import { Aurora } from "@/components/Aurora";
 
 type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; provider?: string | null };
 type Conv = { id: string; title: string; updated_at: string };
@@ -125,7 +124,7 @@ function Assistant() {
 
   return (
     <div className="flex h-full">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-line lg:flex">
+      <aside className="bg-canvas/45 hidden w-64 shrink-0 flex-col border-r border-line lg:flex">
         <div className="border-b border-line p-4">
           <Button className="w-full" onClick={newChat}>
             <MessageSquarePlus size={15} strokeWidth={1.6} /> New conversation
@@ -149,7 +148,7 @@ function Assistant() {
                   router.replace(`/assistant?c=${c.id}`);
                 }}
                 className={cx(
-                  "relative w-full rounded-[3px] px-3 py-2.5 text-left transition-colors",
+                  "relative w-full px-3 py-2.5 text-left transition-colors",
                   convId === c.id ? "bg-white/[0.05] text-ink" : "text-muted hover:bg-white/[0.03] hover:text-ink",
                 )}
               >
@@ -178,19 +177,12 @@ function Assistant() {
           <div className="mx-auto max-w-3xl px-6 py-10">
             {messages.length === 0 ? (
               <div className="pt-[3vh]">
-                <div className="relative h-28 overflow-hidden rounded-[3px] bg-subtle sm:h-36">
-                  <Aurora seed={agent?.key ?? "assistant"} className="absolute inset-0 h-full w-full" />
-                </div>
-                <p className="mt-5 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
-                  <span className="text-ink">AI Assistant</span>
-                  <span className="text-faint">Cites sources</span>
-                </p>
-                <h1 className="mt-4 font-serif text-[2.4rem] leading-[1.02] sm:text-[3.2rem]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
-                <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
+                <h1 className="site-enter text-balance text-center font-serif text-[clamp(38px,5vw,72px)] leading-[0.98] !tracking-[-0.055em]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
+                <p className="site-lede text-center">
                   {agent?.description ?? "I answer from your workspace's documents and files, and cite where each answer comes from."}
                 </p>
                 {!!agents.data && agents.data.length > 1 && (
-                  <div className="mt-8 flex flex-wrap gap-1.5" role="group" aria-label="Choose an assistant">
+                  <div className="mt-9 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Choose an assistant">
                     {agents.data.map((a) => (
                       <button
                         key={a.key}
@@ -198,7 +190,7 @@ function Assistant() {
                         title={a.description}
                         aria-pressed={agent?.key === a.key}
                         className={cx(
-                          "h-8 rounded-[3px] px-3 text-[12.5px] transition-colors",
+                          "h-8 px-3 text-[12.5px] transition-colors",
                           agent?.key === a.key ? "bg-ink text-on-ink" : "bg-white/[0.03] text-muted ring-1 ring-line-strong hover:bg-white/[0.06] hover:text-ink",
                         )}
                       >
@@ -229,16 +221,16 @@ function Assistant() {
                   <div key={m.id ?? i}>
                     {m.role === "user" ? (
                       <div className="flex flex-col items-end">
-                        <span className="meta mb-2">You</span>
-                        <p className="max-w-[85%] whitespace-pre-wrap rounded-[3px] bg-white/[0.05] px-4 py-3 text-[15px] leading-relaxed ring-1 ring-line">{m.content}</p>
+                        <span className="meta !text-white/75 mb-2">You</span>
+                        <p className="max-w-[85%] whitespace-pre-wrap bg-white/[0.05] px-4 py-3 text-[15px] leading-relaxed ring-1 ring-line">{m.content}</p>
                       </div>
                     ) : (
                       <div className="flex gap-4">
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-accent-soft text-accent ring-1 ring-accent/20">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center bg-accent-soft text-accent ring-1 ring-accent/20">
                           <Sparkles size={13} strokeWidth={1.6} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <span className="meta mb-2 block">modAI</span>
+                          <span className="meta !text-white/75 mb-2 block">modAI</span>
                           {m.content ? (
                             <Markdown text={m.content} citations={m.citations} streaming={m.streaming} />
                           ) : (
@@ -298,7 +290,7 @@ function Assistant() {
                 e.preventDefault();
                 send(input);
               }}
-              className="flex items-end gap-2 rounded-[3px] border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink/70"
+              className="flex items-end gap-2 border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink/70"
             >
               <textarea
                 value={input}
@@ -315,7 +307,7 @@ function Assistant() {
                 aria-label="Message"
               />
               <button
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:bg-white/[0.08] disabled:text-faint"
+                className="flex h-9 w-9 shrink-0 items-center justify-center bg-ink text-on-ink transition-colors hover:bg-ink/85 disabled:bg-white/[0.08] disabled:text-faint"
                 disabled={!input.trim() || busy}
                 aria-label="Send"
               >
@@ -369,7 +361,7 @@ function ToolChip({ children, icon, onClick, active }: { children: React.ReactNo
       type="button"
       onClick={onClick}
       className={cx(
-        "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[3px] px-2.5 text-[12px] transition-colors [&_svg]:opacity-80",
+        "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[12px] transition-colors [&_svg]:opacity-80",
         active ? "bg-accent-soft text-accent ring-1 ring-accent/30" : "bg-white/[0.03] text-muted ring-1 ring-line hover:bg-white/[0.06] hover:text-ink hover:ring-line-strong",
       )}
     >
@@ -474,13 +466,13 @@ function ToolModal({ tool, onClose }: { tool: keyof typeof TOOL_META; onClose: (
       </form>
       <ErrorNote>{error}</ErrorNote>
       {(out || busy) && (
-        <div className="mt-5 max-h-[45vh] overflow-y-auto rounded-[3px] border border-line bg-canvas px-5 py-4">
+        <div className="mt-5 max-h-[45vh] overflow-y-auto border border-line bg-canvas px-5 py-4">
           <Markdown text={out} citations={cites} streaming={busy} />
           <SourceList citations={cites} />
         </div>
       )}
       {created && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-[3px] bg-accent-soft px-4 py-2.5 text-sm text-accent ring-1 ring-accent/20">
+        <div className="mt-3 flex items-center justify-between gap-3 bg-accent-soft px-4 py-2.5 text-sm text-accent ring-1 ring-accent/20">
           Saved as “{created.title}”
           <Button size="sm" onClick={() => router.push(`/documents/${created.id}`)}>Open</Button>
         </div>

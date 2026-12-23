@@ -174,7 +174,7 @@ function WorkspaceSettings() {
             </Button>
           </form>
         )}
-        {workspace.kind === "personal" && <p className="mb-5 rounded-[3px] border border-line bg-white/[0.02] px-3.5 py-2.5 text-[13px] text-muted">To collaborate, create a team workspace under “Workspaces”.</p>}
+        {workspace.kind === "personal" && <p className="mb-5 border border-line bg-white/[0.02] px-3.5 py-2.5 text-[13px] text-muted">To collaborate, create a team workspace under “Workspaces”.</p>}
         <ErrorNote>{error}</ErrorNote>
         <ul className="divide-y divide-line border-t border-line">
           {!members.data &&
@@ -215,7 +215,7 @@ function WorkspaceSettings() {
               )}
               {isAdmin && m.user.id !== user.id && (
                 <button
-                  className="rounded-[3px] p-1.5 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
+                  className="p-1.5 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
                   aria-label={`Remove ${m.user.name}`}
                   onClick={async () => {
                     if (!confirm(`Remove ${m.user.name} from the workspace?`)) return;
@@ -286,7 +286,7 @@ function CreateWorkspace() {
           }
         }}
       >
-        <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2">
+        <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2">
           {allowed.map((k) => (
             <button
               type="button"
@@ -329,7 +329,7 @@ function BulkAdd({ onDone }: { onDone: () => void }) {
       </button>
     );
   return (
-    <div className="mb-5 space-y-3 rounded-[3px] border border-line bg-white/[0.02] p-4">
+    <div className="mb-5 space-y-3 border border-line bg-white/[0.02] p-4">
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -386,7 +386,7 @@ function AISettings() {
         {provider === "local" && (
           <p className="mt-3 text-sm text-muted">
             No model is configured on the server, so the assistant returns cited passages instead of written answers, and writing tools are unavailable. Set
-            <code className="mx-1 rounded-[2px] bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">ANTHROPIC_API_KEY</code> or point <code className="mx-1 rounded-[2px] bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">MODAI_BASE_URL</code> at your modAI runtime.
+            <code className="mx-1 bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">ANTHROPIC_API_KEY</code> or point <code className="mx-1 bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">MODAI_BASE_URL</code> at your modAI runtime.
           </p>
         )}
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -437,12 +437,12 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[12px] text-muted hover:bg-hover hover:text-ink"
+          className="inline-flex items-center gap-1.5 px-2 py-1 text-[12px] text-muted hover:bg-hover hover:text-ink"
         >
           {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto rounded-[3px] border border-line bg-[#0e0e0e] px-4 py-3 text-[12.5px] leading-relaxed text-ink/90 [font-family:var(--font-code)]">{text}</pre>
+      <pre className="overflow-x-auto border border-line bg-[#0e0e0e] px-4 py-3 text-[12.5px] leading-relaxed text-ink/90 [font-family:var(--font-code)]">{text}</pre>
     </div>
   );
 }

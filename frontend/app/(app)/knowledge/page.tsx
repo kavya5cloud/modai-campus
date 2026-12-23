@@ -69,7 +69,7 @@ export default function KnowledgePage() {
   const activeCol = collections.data?.find((c) => c.id === collection);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader
         title="Knowledge"
         description="Files and documents modAI can search, cite and reason over."
@@ -91,7 +91,7 @@ export default function KnowledgePage() {
             <ColButton key={c.id} active={collection === c.id} onClick={() => setCollection(c.id)} label={c.name} count={c.source_count} />
           ))}
           {canEdit && (
-            <button onClick={() => setNewCol(true)} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[3px] px-3 py-2 text-[13.5px] text-faint transition-colors hover:bg-white/[0.04] hover:text-ink lg:mt-3 lg:w-full lg:border-t lg:border-line lg:pt-3">
+            <button onClick={() => setNewCol(true)} className="flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2 text-[13.5px] text-faint transition-colors hover:bg-white/[0.04] hover:text-ink lg:mt-3 lg:w-full lg:border-t lg:border-line lg:pt-3">
               <Plus size={14} /> New collection
             </button>
           )}
@@ -99,7 +99,7 @@ export default function KnowledgePage() {
 
         <div className="min-w-0 space-y-6">
           {activeCol && (activeCol.published || mayPublish) && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[3px] border border-line bg-white/[0.02] px-5 py-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border border-line bg-white/[0.02] px-5 py-4">
               <Landmark size={15} className={activeCol.published ? "text-accent" : "text-faint"} />
               <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed">
                 {activeCol.published ? (
@@ -179,11 +179,11 @@ export default function KnowledgePage() {
               }}
               onClick={() => fileRef.current?.click()}
               className={cx(
-                "group flex cursor-pointer flex-col items-center rounded-[3px] border border-dashed px-6 py-9 text-center transition-colors",
+                "group flex cursor-pointer flex-col items-center border border-dashed px-6 py-9 text-center transition-colors",
                 drag ? "border-accent bg-accent-soft/60" : "border-line-strong bg-white/[0.015] hover:border-white/30 hover:bg-white/[0.03]",
               )}
             >
-              <span className={cx("mb-3 flex h-9 w-9 items-center justify-center rounded-[3px] ring-1 transition-colors", drag ? "text-accent ring-accent/50" : "text-muted ring-line-strong group-hover:text-ink")}>
+              <span className={cx("mb-3 flex h-9 w-9 items-center justify-center ring-1 transition-colors", drag ? "text-accent ring-accent/50" : "text-muted ring-line-strong group-hover:text-ink")}>
                 <Upload size={16} />
               </span>
               <p className="text-[14px] font-medium">Drop files here or click to upload</p>
@@ -199,13 +199,13 @@ export default function KnowledgePage() {
           <ErrorNote>{error}</ErrorNote>
 
           {!sources.data && !sources.error ? (
-            <div className="space-y-px overflow-hidden rounded-[3px] border border-line">
+            <div className="space-y-px overflow-hidden border border-line">
               {[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-none" />)}
             </div>
           ) : sources.data?.length === 0 ? (
             <EmptyState icon={<BookOpen size={20} />} title="No files yet" description="Upload reports, contracts, research or notes. modAI extracts and indexes them so you can search and ask questions with citations." />
           ) : (
-            <div className="overflow-hidden rounded-[3px] border border-line bg-surface">
+            <div className="overflow-hidden border border-line bg-surface">
               {pending && (
                 <p className="flex items-center gap-2.5 border-b border-line bg-warn-soft/40 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-warn">
                   <Spinner className="h-3 w-3 border border-warn/30 border-t-warn" /> Indexing files…
@@ -237,7 +237,7 @@ export default function KnowledgePage() {
                       <td className="whitespace-nowrap px-3 text-right">
                         {canEdit && (s.created_by === user.id || isAdmin) && (
                           <button
-                            className="rounded-[3px] p-1.5 text-faint transition-colors hover:bg-hover hover:text-ink"
+                            className="p-1.5 text-faint transition-colors hover:bg-hover hover:text-ink"
                             title={s.visibility === "private" ? "Private to you. Click to share with the workspace." : "Visible to the workspace. Click to make private."}
                             aria-label={s.visibility === "private" ? `Share ${s.title} with the workspace` : `Make ${s.title} private`}
                             onClick={async () => {
@@ -250,7 +250,7 @@ export default function KnowledgePage() {
                         )}
                         {canEdit && (
                           <button
-                            className="rounded-[3px] p-1.5 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
+                            className="p-1.5 text-faint transition-colors hover:bg-danger-soft hover:text-danger"
                             aria-label={`Delete ${s.title}`}
                             onClick={async () => {
                               if (!confirm(`Delete ${s.filename}? It will no longer be searchable.`)) return;
@@ -315,7 +315,7 @@ function ColButton({ active, onClick, label, count }: { active: boolean; onClick
       onClick={onClick}
       aria-current={active ? "true" : undefined}
       className={cx(
-        "relative flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[3px] px-3 py-2 text-[13.5px] transition-colors lg:w-full",
+        "relative flex shrink-0 items-center gap-2.5 whitespace-nowrap px-3 py-2 text-[13.5px] transition-colors lg:w-full",
         active ? "bg-white/[0.06] text-ink ring-1 ring-white/10 lg:ring-0" : "text-muted hover:bg-white/[0.04] hover:text-ink",
       )}
     >
@@ -374,7 +374,7 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
                 type="button"
                 key={r.key}
                 onClick={() => setRoles(toggle(roles, r.key))}
-                className={cx("h-8 rounded-[3px] px-3.5 text-[13px] ring-1 transition-colors", roles.includes(r.key) ? "bg-ink text-on-ink ring-ink" : "text-muted ring-line-strong hover:bg-white/[0.05] hover:text-ink")}
+                className={cx("h-8 px-3.5 text-[13px] ring-1 transition-colors", roles.includes(r.key) ? "bg-ink text-on-ink ring-ink" : "text-muted ring-line-strong hover:bg-white/[0.05] hover:text-ink")}
               >
                 {r.label}
               </button>
@@ -383,10 +383,10 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
         </div>
         <div>
           <Label hint="none selected: whole campus; a faculty includes its departments">Where</Label>
-          <div className="max-h-48 space-y-px overflow-y-auto rounded-[3px] border border-line bg-white/[0.02] p-1.5">
+          <div className="max-h-48 space-y-px overflow-y-auto border border-line bg-white/[0.02] p-1.5">
             {!units.data?.length && <p className="px-2 py-1.5 text-xs text-faint">No departments set up yet. Your IT team adds them in Administration.</p>}
             {units.data?.map((u) => (
-              <label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-sm hover:bg-white/[0.04]">
+              <label key={u.id} className="flex cursor-pointer items-center gap-2.5 px-2 py-1.5 text-sm hover:bg-white/[0.04]">
                 <input type="checkbox" className="accent-ink" checked={orgs.includes(u.id)} onChange={() => setOrgs(toggle(orgs, u.id))} />
                 {u.name} {u.code && <span className="font-mono text-[11px] text-faint">{u.code}</span>}
               </label>

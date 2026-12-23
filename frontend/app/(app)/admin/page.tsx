@@ -27,7 +27,7 @@ export default function AdminPage() {
     return <div className="p-10"><ErrorNote>This area is for IT administrators and auditors.</ErrorNote></div>;
   }
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader title="Administration" description="Accounts, departments, models and policies. Nothing here opens anyone's documents or conversations." />
       <div className="-mx-6 mb-10 overflow-x-auto px-6 lg:mx-0 lg:px-0" role="tablist">
         <div className="flex min-w-max gap-6 border-b border-line">
@@ -80,7 +80,7 @@ function LoadingRows({ cols }: { cols: number }) {
       {[0, 1, 2, 3].map((i) => (
         <tr key={i}>
           <td colSpan={cols} className="px-4 py-3.5">
-            <Skeleton className="h-3.5 rounded-[2px]" />
+            <Skeleton className="h-3.5 " />
           </td>
         </tr>
       ))}
@@ -122,8 +122,8 @@ function Overview() {
   if (!o.data)
     return (
       <div className="space-y-10">
-        <Skeleton className="h-[296px] rounded-[3px]" />
-        <Skeleton className="h-52 rounded-[3px]" />
+        <Skeleton className="h-[296px] " />
+        <Skeleton className="h-52 " />
       </div>
     );
   const d = o.data;
@@ -138,7 +138,7 @@ function Overview() {
   const max = Math.max(1, ...slots.map((p) => p.answers));
   return (
     <div className="space-y-12">
-      <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="People" value={d.users.total} sub={`${d.users.active_7d} active this week · ${d.users.disabled} disabled`} />
         <Stat label="Workspaces" value={d.workspaces.total} sub={Object.entries(d.workspaces.by_kind).map(([k, v]) => `${v} ${k}`).join(" · ")} />
         <Stat label="Files indexed" value={d.knowledge.files} sub={`${formatBytes(d.knowledge.storage_bytes)} · ${d.knowledge.pending} pending · ${d.knowledge.failed} failed`} />
@@ -150,7 +150,7 @@ function Overview() {
       </div>
       <section>
         <SectionHead n="01" title="Answers per hour" aside={<span className="meta text-[10px]">Last 24 h{series.data?.length ? ` · peak ${max}` : ""}</span>} />
-        <Card className="rounded-[3px] px-5 pb-4 pt-6 sm:px-6">
+        <Card className="px-5 pb-4 pt-6 sm:px-6">
           {!series.data?.length ? (
             <div className="flex h-36 flex-col items-center justify-center gap-2 text-center">
               <p className="text-sm text-muted">No answers yet.</p>
@@ -169,7 +169,7 @@ function Overview() {
                         className={cx("w-full rounded-t-[1px] transition-colors", p.answers ? "bg-ink/65 group-hover:bg-ink" : "bg-white/[0.12] group-hover:bg-white/25")}
                         style={{ height: p.answers ? `${Math.max(4, (p.answers / max) * 100)}%` : "2px" }}
                       />
-                      <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-[2px] bg-ink px-1.5 py-0.5 font-mono text-[10px] text-on-ink group-hover:block">
+                      <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap bg-ink px-1.5 py-0.5 font-mono text-[10px] text-on-ink group-hover:block">
                         {new Date(p.hour).getHours()}:00 · {p.answers} · {ms(p.p50_ms)}
                       </span>
                     </div>
@@ -215,7 +215,7 @@ function People() {
         <span className="flex-1" />
         <Button variant="primary" onClick={() => setCreating(true)}>Add person</Button>
       </div>
-      <div className="overflow-x-auto rounded-[3px] border border-line">
+      <div className="overflow-x-auto border border-line">
         <table className="w-full min-w-[720px] text-sm">
           <thead className={THEAD}>
             <tr><th className={TH}>Person</th><th className={TH}>Role</th><th className={TH}>Department</th><th className={TH}>Sign-in</th><th className={TH}>Last seen</th><th /></tr>
@@ -340,7 +340,7 @@ function Departments() {
   const name = Object.fromEntries((units.data ?? []).map((u) => [u.id, u.name]));
   return (
     <div className="space-y-6">
-      <Card className="rounded-[3px] p-6">
+      <Card className="p-6">
         <SectionHead n="01" title="Add a department" className="mb-5" />
         <form
           className="grid gap-3 sm:grid-cols-[1fr_140px_1fr_auto] sm:items-end"
@@ -364,7 +364,7 @@ function Departments() {
         {error && <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>}
       </Card>
       {!units.data ? (
-        <Skeleton className="h-40 rounded-[3px]" />
+        <Skeleton className="h-40 " />
       ) : !units.data.length ? (
         <EmptyState icon={<span className="font-serif">D</span>} title="No departments yet" description="Departments let faculty publish to a department, and let campus sign-in place people automatically." />
       ) : (
@@ -373,7 +373,7 @@ function Departments() {
         <ul className="divide-y divide-line border-y border-line">
           {units.data.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 py-3.5 text-sm transition-colors hover:bg-white/[0.02]">
-              <span className="min-w-0 flex-1">{u.name} {u.code && <span className="ml-1.5 rounded-[2px] px-1 py-px font-mono text-[10px] tracking-[0.1em] text-muted ring-1 ring-line">{u.code}</span>}</span>
+              <span className="min-w-0 flex-1">{u.name} {u.code && <span className="ml-1.5 px-1 py-px font-mono text-[10px] tracking-[0.1em] text-muted ring-1 ring-line">{u.code}</span>}</span>
               <span className="text-[13px] text-faint">{u.parent_id ? `in ${name[u.parent_id] ?? "?"}` : "top level"}</span>
               <span className="text-right text-[12px] text-faint sm:w-40">{u.members} people · {u.workspaces} spaces</span>
               <Button size="sm" variant="ghost" onClick={async () => {
@@ -410,8 +410,8 @@ function Models() {
   if (!m.data)
     return (
       <div className="space-y-10">
-        <Skeleton className="h-36 rounded-[3px]" />
-        <Skeleton className="h-48 rounded-[3px]" />
+        <Skeleton className="h-36 " />
+        <Skeleton className="h-48 " />
       </div>
     );
   const d = m.data;
@@ -430,7 +430,7 @@ function Models() {
     <div className="space-y-12">
       {!d.reachable && <ErrorNote>The model server isn't answering. Check it with: docker compose ps ollama</ErrorNote>}
       <ErrorNote>{error}</ErrorNote>
-      <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2">
+      <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2">
         <Stat label="Answering with" value={<span className="text-[1.6rem]">{d.chat_model}</span>} sub={d.loaded.includes(d.chat_model) ? "loaded in memory" : "loads on first question"} />
         <Stat label="Search embeddings" value={<span className="text-[1.6rem]">{d.embedding.model || d.embedding.provider}</span>} sub={`${d.embedding.dim} dimensions · set in .env (EMBEDDING_MODEL)`} />
       </div>
@@ -467,9 +467,9 @@ function Models() {
         <section className="space-y-2">
           <SectionHead title="Downloads" />
           {d.pulls.filter((p) => !p.done || p.failed).map((p) => (
-            <div key={p.name} className="rounded-[3px] border border-line p-4 text-sm">
+            <div key={p.name} className="border border-line p-4 text-sm">
               <div className="flex flex-wrap justify-between gap-2"><span className="text-[13px] [font-family:var(--font-code)]">{p.name}</span><span className={cx("text-[12px]", p.failed ? "text-danger" : "text-muted")}>{p.failed ? p.error : p.status}</span></div>
-              {!p.failed && p.total > 0 && <div className="mt-3 h-[3px] overflow-hidden rounded-[1px] bg-white/[0.08]"><div className="h-full bg-ink transition-[width]" style={{ width: `${(100 * p.completed) / p.total}%` }} /></div>}
+              {!p.failed && p.total > 0 && <div className="mt-3 h-[3px] overflow-hidden bg-white/[0.08]"><div className="h-full bg-ink transition-[width]" style={{ width: `${(100 * p.completed) / p.total}%` }} /></div>}
             </div>
           ))}
         </section>
@@ -477,7 +477,7 @@ function Models() {
 
       <section>
         <SectionHead n="02" title="Suggested models" aside={<span className="meta text-[10px]">All run locally, nothing leaves campus</span>} />
-        <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+        <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
           {d.catalogue.map((c) => (
             <div key={c.name} className="flex flex-col bg-canvas p-5 transition-colors hover:bg-surface">
               <div className="flex items-start justify-between gap-2">
@@ -517,9 +517,9 @@ function Audit() {
         </Select>
         <Button variant="ghost" onClick={() => ev.reload()} aria-label="Refresh"><RefreshCw size={13} /></Button>
         <span className="flex-1" />
-        <a href={`/api/admin/audit/export?${qs}`} className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"><Download size={14} /> Export CSV</a>
+        <a href={`/api/admin/audit/export?${qs}`} className="inline-flex h-10 items-center gap-1.5 bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"><Download size={14} /> Export CSV</a>
       </div>
-      <div className="overflow-x-auto rounded-[3px] border border-line">
+      <div className="overflow-x-auto border border-line">
         <table className="w-full min-w-[760px] text-[13px]">
           <thead className={THEAD}>
             <tr><th className={TH}>When</th><th className={TH}>Who</th><th className={TH}>What</th><th className={TH}>Details</th><th className={TH}>From</th></tr>
@@ -559,8 +559,8 @@ function Policies() {
   if (!s.data)
     return (
       <div className="space-y-6">
-        <Skeleton className="h-72 rounded-[3px]" />
-        <Skeleton className="h-48 rounded-[3px]" />
+        <Skeleton className="h-72 " />
+        <Skeleton className="h-48 " />
       </div>
     );
   const v = { ...s.data.settings, ...draft };
@@ -571,7 +571,7 @@ function Policies() {
   const env = s.data.environment;
   return (
     <div className="space-y-6">
-      <Card className="space-y-5 rounded-[3px] p-6 sm:p-8">
+      <Card className="space-y-5 p-6 sm:p-8">
         <SectionHead n="01" title="Institution and sign-in" className="!mb-7" />
         <label className="block"><Label>Institution name</Label><Input value={v.institution_name} onChange={(e) => set("institution_name", e.target.value)} /></label>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -600,7 +600,7 @@ function Policies() {
           Audit assistant use (records that a question was asked and which sources it used, never the question or answer)
         </label>
       </Card>
-      <Card className="space-y-5 rounded-[3px] p-6 sm:p-8">
+      <Card className="space-y-5 p-6 sm:p-8">
         <SectionHead n="02" title="Retention" description="Applied hourly. 0 keeps forever." className="!mb-7" />
         <div className="grid gap-4 sm:grid-cols-2">
           {days("retention_conversations_days", "Assistant conversations", "days since last message")}
@@ -632,7 +632,7 @@ function Policies() {
         {msg && <span className="flex items-center gap-2 text-[13px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{msg}</span>}
       </div>
       <ErrorNote>{error}</ErrorNote>
-      <Card className="rounded-[3px] p-6 sm:p-8">
+      <Card className="p-6 sm:p-8">
         <SectionHead n="03" title="Installation" aside={<span className="meta text-[10px]">Read-only · set in .env</span>} />
         <dl className="grid border-t border-line text-[12px] [font-family:var(--font-code)] sm:grid-cols-[220px_1fr]">
           {Object.entries(env).map(([k, val]) => (

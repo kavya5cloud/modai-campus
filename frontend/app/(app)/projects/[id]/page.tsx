@@ -22,10 +22,10 @@ export default function ProjectPage() {
   const [form, setForm] = useState({ name: "", description: "" });
   const p = project.data;
 
-  if (project.error) return <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10"><ErrorNote>{project.error}</ErrorNote></div>;
+  if (project.error) return <div className="site-wrap py-10"><ErrorNote>{project.error}</ErrorNote></div>;
   if (!p)
     return (
-      <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+      <div className="site-wrap py-10">
         <Skeleton className="mb-10 h-3 w-24" />
         <Skeleton className="h-14 w-2/3" />
         <Skeleton className="mt-4 h-4 w-1/2" />
@@ -37,7 +37,7 @@ export default function ProjectPage() {
   const count = docs.data?.length;
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <Link href="/projects" className="mb-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} strokeWidth={1.6} /> Projects
       </Link>
@@ -49,7 +49,7 @@ export default function ProjectPage() {
         </p>
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <div className="min-w-0 max-w-3xl">
-            <h1 className="font-serif text-[2.6rem] leading-[1.02] sm:text-[3.4rem]">{p.name}</h1>
+            <h1 className="font-serif text-[clamp(38px,5vw,72px)] leading-[1] !tracking-[-0.055em]">{p.name}</h1>
             {p.description && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">{p.description}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -60,7 +60,7 @@ export default function ProjectPage() {
             )}
             <Link
               href={askHref}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"
+              className="inline-flex h-10 items-center gap-1.5 bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"
             >
               <Sparkles size={14} strokeWidth={1.6} /> Ask about project
             </Link>

@@ -12,7 +12,7 @@ export default function HubCollection({ params }: { params: Promise<{ id: string
   const { id } = use(params);
   const { data, error } = useApi<Collection & { sources: Source[] }>(`/hub/collections/${id}`);
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <Link href="/hub" className="mb-8 inline-flex items-center gap-1.5 font-mono text-[12px] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} /> Knowledge Hub
       </Link>
@@ -25,7 +25,7 @@ export default function HubCollection({ params }: { params: Promise<{ id: string
         </div>
       ) : (
         <>
-          <Aurora seed={data.id} animated={false} className="mb-10 h-28 rounded-[3px] ring-1 ring-line sm:h-36" />
+          <Aurora seed={data.id} animated={false} className="mb-10 h-28 ring-1 ring-line sm:h-36" />
           <PageHeader title={data.name} description={`${data.workspace?.name ?? ""}${data.description ? ` · ${data.description}` : ""}`} />
           {!data.sources.length ? (
             <EmptyState icon={<FileText size={20} />} title="Empty collection" description="Nothing in this collection has been shared yet." />
@@ -47,7 +47,7 @@ export default function HubCollection({ params }: { params: Promise<{ id: string
                     </span>
                   </Link>
                   {s.filename && (
-                    <a href={`/api/hub/sources/${s.id}/download`} className="rounded-[3px] p-2 text-faint ring-1 ring-transparent transition-colors hover:bg-hover hover:text-ink hover:ring-line-strong" aria-label={`Download ${s.title}`}>
+                    <a href={`/api/hub/sources/${s.id}/download`} className="p-2 text-faint ring-1 ring-transparent transition-colors hover:bg-hover hover:text-ink hover:ring-line-strong" aria-label={`Download ${s.title}`}>
                       <Download size={15} />
                     </a>
                   )}

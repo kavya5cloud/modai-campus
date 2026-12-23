@@ -34,7 +34,7 @@ export default function WorkflowsPage() {
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader
         title="Workflows"
         description="Reusable, multi-step AI routines that run over your workspace."
@@ -61,7 +61,7 @@ export default function WorkflowsPage() {
             <article key={w.id} className="group flex flex-col">
               <button
                 onClick={() => canEdit && setRunning(w)}
-                className="relative block h-40 overflow-hidden rounded-[3px] bg-subtle"
+                className="relative block h-40 overflow-hidden bg-subtle"
                 aria-label={`Run ${w.name}`}
                 tabIndex={-1}
               >
@@ -252,7 +252,7 @@ function CreateModal({ stepTypes, onClose, onCreated }: { stepTypes: string[]; o
         <label className="block">
           <Label hint={`step types: ${stepTypes.join(", ")}`}>Definition</Label>
           <Textarea rows={14} className="text-xs leading-relaxed [font-family:var(--font-code)]" value={spec} onChange={(e) => setSpec(e.target.value)} spellCheck={false} />
-          <p className="mt-2 text-xs leading-relaxed text-faint [&_code]:rounded-[2px] [&_code]:bg-subtle [&_code]:px-1 [&_code]:py-px [&_code]:text-muted [&_code]:[font-family:var(--font-code)]">
+          <p className="mt-2 text-xs leading-relaxed text-faint [&_code]:[&_code]:bg-subtle [&_code]:px-1 [&_code]:py-px [&_code]:text-muted [&_code]:[font-family:var(--font-code)]">
             Reference inputs with <code>{"{{inputs.name}}"}</code> and earlier results with <code>{"{{steps.id.output}}"}</code>.
           </p>
         </label>

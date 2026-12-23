@@ -39,7 +39,7 @@ export function NewDocumentButton({ projectId, label = "New document", trigger }
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="New document" width="max-w-2xl">
         <p className="mb-3 eyebrow">Start from</p>
-        <div className="grid gap-px overflow-hidden rounded-[3px] border border-line bg-line sm:grid-cols-2">
+        <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2">
           <Tile index={1} icon={<FilePlus2 size={17} strokeWidth={1.5} />} title="Blank document" description="Start from an empty page." onClick={() => create()} />
           {data?.builtin.map((t, i) => (
             <Tile key={t.key} index={i + 2} icon={<span className="text-base grayscale-[0.35]">{t.icon}</span>} title={t.title} description={t.description} onClick={() => create(t.key)} />
@@ -70,7 +70,7 @@ export function NewDocumentButton({ projectId, label = "New document", trigger }
 function Tile({ icon, title, description, onClick, index }: { icon: React.ReactNode; title: string; description: string; onClick: () => void; index: number }) {
   return (
     <button onClick={onClick} className={cx("group flex items-start gap-3.5 bg-surface p-4 text-left transition-colors hover:bg-hover sm:p-5")}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-muted ring-1 ring-line-strong/80 transition-colors group-hover:text-ink group-hover:ring-white/20">{icon}</span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted ring-1 ring-line-strong/80 transition-colors group-hover:text-ink group-hover:ring-white/20">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="block text-[13.5px] font-medium text-ink">{title}</span>

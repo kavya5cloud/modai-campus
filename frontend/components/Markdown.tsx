@@ -19,9 +19,9 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
         "prose-p:text-ink/85 prose-li:text-ink/85 prose-strong:text-ink prose-headings:font-serif prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-ink",
         "prose-a:text-accent prose-a:underline-offset-2 prose-hr:border-line prose-blockquote:border-l-line-strong prose-blockquote:font-normal prose-blockquote:text-muted",
         // Code: hairline-framed blocks, subtle inline chips, no typographic backticks.
-        "prose-pre:rounded-[3px] prose-pre:border prose-pre:border-line prose-pre:bg-[#0e0e0e] prose-pre:text-[12.5px]",
+        "prose-pre:prose-pre:border prose-pre:border-line prose-pre:bg-[#0e0e0e] prose-pre:text-[12.5px]",
         "prose-code:font-normal prose-code:before:content-none prose-code:after:content-none",
-        "[&_:not(pre)>code]:rounded-[3px] [&_:not(pre)>code]:bg-white/[0.07] [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-[0.88em]",
+        "[&_:not(pre)>code]:[&_:not(pre)>code]:bg-white/[0.07] [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-[0.88em]",
         // Tables: hairline rules, tracked uppercase headers.
         "prose-table:text-sm prose-thead:border-line-strong prose-tr:border-line prose-th:font-mono prose-th:text-[11px] prose-th:font-normal prose-th:uppercase prose-th:tracking-[0.12em] prose-th:text-muted",
       ], streaming && "ai-caret")}>
@@ -37,7 +37,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
                 <Link
                   href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
                   title={`${c.title}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
-                  className="mx-0.5 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-[3px] bg-accent-soft px-1 align-[1px] font-mono text-[10px] font-medium tabular-nums text-accent no-underline ring-1 ring-accent/20 transition-colors hover:bg-accent hover:text-on-ink"
+                  className="mx-0.5 inline-flex h-[17px] min-w-[17px] items-center justify-center bg-accent-soft px-1 align-[1px] font-mono text-[10px] font-medium tabular-nums text-accent no-underline ring-1 ring-accent/20 transition-colors hover:bg-accent hover:text-on-ink"
                 >
                   {c.n}
                 </Link>
@@ -66,7 +66,7 @@ export function SourceList({ citations }: { citations: Citation[] }) {
           key={c.n}
           href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
           title={c.snippet}
-          className="flex max-w-[260px] items-center gap-1.5 rounded-[3px] border border-line bg-white/[0.02] px-2 py-1 text-xs text-muted transition-colors hover:border-line-strong hover:bg-white/[0.05] hover:text-ink"
+          className="flex max-w-[260px] items-center gap-1.5 border border-line bg-white/[0.02] px-2 py-1 text-xs text-muted transition-colors hover:border-line-strong hover:bg-white/[0.05] hover:text-ink"
         >
           <span className="font-mono text-[10.5px] font-medium tabular-nums text-accent">{c.n}</span>
           {c.kind === "file" ? <BookOpen size={12} /> : <FileText size={12} />}

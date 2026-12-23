@@ -36,7 +36,7 @@ export default function DocumentPage() {
   if (error)
     return (
       <div className="mx-auto max-w-xl px-6 py-24">
-        <EmptyState icon={<Lock size={20} />} title="Document unavailable" description={error} action={<Link href="/documents" className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"><ArrowLeft size={14} strokeWidth={1.6} /> Back to documents</Link>} />
+        <EmptyState icon={<Lock size={20} />} title="Document unavailable" description={error} action={<Link href="/documents" className="inline-flex h-10 items-center gap-1.5 bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"><ArrowLeft size={14} strokeWidth={1.6} /> Back to documents</Link>} />
       </div>
     );
   if (!doc)
@@ -168,7 +168,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
         <header className="sticky top-0 z-20 flex h-[53px] items-center gap-2 border-b border-line bg-canvas/85 px-3 backdrop-blur-md sm:px-5">
           <Link
             href={project ? `/projects/${project.id}` : "/documents"}
-            className="flex min-w-0 shrink items-center gap-1.5 rounded-[3px] px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink"
+            className="flex min-w-0 shrink items-center gap-1.5 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink"
           >
             <ArrowLeft size={14} strokeWidth={1.6} className="shrink-0" /> <span className="truncate">{project?.name ?? "Documents"}</span>
           </Link>
@@ -196,7 +196,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
                 key={key}
                 onClick={() => setPanel(panel === key ? null : key)}
                 className={cx(
-                  "hidden h-8 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] transition-colors md:flex lg:px-3",
+                  "hidden h-8 items-center gap-1.5 px-2.5 text-[13px] transition-colors md:flex lg:px-3",
                   panel === key ? "bg-white/[0.08] text-ink ring-1 ring-white/15" : "text-muted hover:bg-white/[0.04] hover:text-ink",
                 )}
                 aria-pressed={panel === key}
@@ -213,14 +213,14 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
             <div className="relative">
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className={cx("flex h-8 w-8 items-center justify-center rounded-[3px] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink", menuOpen && "bg-white/[0.06] text-ink")}
+                className={cx("flex h-8 w-8 items-center justify-center text-muted transition-colors hover:bg-white/[0.04] hover:text-ink", menuOpen && "bg-white/[0.06] text-ink")}
                 aria-label="More actions"
                 aria-expanded={menuOpen}
               >
                 <Ellipsis size={16} />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-full z-30 mt-2 w-52 rounded-[3px] bg-surface p-1 shadow-float ring-1 ring-line-strong" onMouseLeave={() => setMenuOpen(false)}>
+                <div className="absolute right-0 top-full z-30 mt-2 w-52 bg-surface p-1 shadow-float ring-1 ring-line-strong" onMouseLeave={() => setMenuOpen(false)}>
                   <p className="px-3 pb-1.5 pt-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">Document</p>
                   {canEdit && (
                     <MenuItem icon={<FolderInput size={14} />} onClick={() => (setMenuOpen(false), setMoveOpen(true))}>
@@ -321,7 +321,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               </div>
               <button
                 onClick={() => setPanel(null)}
-                className="rounded-[3px] px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint transition-colors hover:bg-white/[0.06] hover:text-ink"
+                className="px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint transition-colors hover:bg-white/[0.06] hover:text-ink"
               >
                 Close
               </button>
@@ -366,7 +366,7 @@ function MenuItem({ children, icon, onClick, danger }: { children: React.ReactNo
     <button
       onClick={onClick}
       className={cx(
-        "flex w-full items-center gap-2.5 rounded-[2px] px-3 py-2 text-[13px] transition-colors",
+        "flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors",
         danger ? "text-danger hover:bg-danger-soft" : "text-ink hover:bg-hover",
       )}
     >

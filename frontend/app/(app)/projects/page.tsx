@@ -39,7 +39,7 @@ export default function ProjectsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader title="Projects" description="Group documents around goals, teams or initiatives." actions={newBtn} />
       {projects.loading && !projects.data && (
         <div className="border-t border-line">
@@ -87,7 +87,7 @@ export default function ProjectsPage() {
                         <span>Updated {timeAgo(p.updated_at)}</span>
                       </p>
                     </div>
-                    <div className="relative hidden h-24 overflow-hidden rounded-[3px] bg-subtle sm:block">
+                    <div className="relative hidden h-24 overflow-hidden bg-subtle sm:block">
                       <Aurora seed={p.id} palette={AURORA_PALETTE[p.color] ?? 0} animated={false} className="absolute inset-0 h-full w-full transition-opacity duration-300 group-hover:opacity-80" />
                     </div>
                     <ArrowUpRight size={16} strokeWidth={1.4} className="mt-3 hidden text-faint transition-colors group-hover:text-ink sm:block" />

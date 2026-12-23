@@ -40,7 +40,7 @@ export default function ReviewPage() {
 
   const data = q.data;
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <PageHeader
         title="Review"
         description={`Pages in ${workspace.name} that may no longer be right. Verified pages rank higher in search, and the assistant and connected agents are told which sources are verified or overdue.`}
@@ -57,7 +57,7 @@ export default function ReviewPage() {
           <Skeleton className="h-24" />
         ) : (
           <>
-            <div className="flex h-2 overflow-hidden rounded-[2px] bg-subtle">
+            <div className="flex h-2 overflow-hidden bg-subtle">
               {ORDER.map((s) => (data.total ? <div key={s} className={BAR[s]} style={{ width: `${(data.counts[s] / data.total) * 100}%` }} /> : null))}
             </div>
             <div className="mt-5 grid grid-cols-2 divide-line border-y border-line sm:grid-cols-4 sm:divide-x">
@@ -78,7 +78,7 @@ export default function ReviewPage() {
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-[1.35rem] tracking-[-0.03em]">Needs attention</h2>
-          <div className="flex rounded-[3px] border border-line p-0.5 text-[12.5px]">
+          <div className="flex border border-line p-0.5 text-[12.5px]">
             {[
               [false, "Everyone's"],
               [true, "Pages I own"],
@@ -86,7 +86,7 @@ export default function ReviewPage() {
               <button
                 key={String(v)}
                 onClick={() => setMine(v as boolean)}
-                className={cx("rounded-[2px] px-3 py-1.5", mine === v ? "bg-hover text-ink" : "text-muted hover:text-ink")}
+                className={cx("px-3 py-1.5", mine === v ? "bg-hover text-ink" : "text-muted hover:text-ink")}
               >
                 {l as string}
               </button>

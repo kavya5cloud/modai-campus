@@ -23,10 +23,10 @@ export default function SourcePage() {
   const [summary, setSummary] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (error) return <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10"><ErrorNote>{error}</ErrorNote></div>;
+  if (error) return <div className="site-wrap py-10"><ErrorNote>{error}</ErrorNote></div>;
   if (!s)
     return (
-      <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+      <div className="site-wrap py-10">
         <Skeleton className="mb-8 h-4 w-24" />
         <Skeleton className="mb-3 h-12 w-2/3" />
         <Skeleton className="mb-12 h-4 w-1/2" />
@@ -54,7 +54,7 @@ export default function SourcePage() {
   ].filter(Boolean) as string[];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10 lg:px-10">
+    <div className="site-wrap py-10">
       <Link href="/knowledge" className="mb-8 inline-flex items-center gap-1.5 font-mono text-[12px] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} /> Knowledge
       </Link>
@@ -62,7 +62,7 @@ export default function SourcePage() {
         <p className="eyebrow mb-4 flex items-center gap-2">
           <BookOpen size={12} className="text-faint" /> File
         </p>
-        <h1 className="break-words font-serif text-[2.4rem] leading-[1.02] sm:text-[3.2rem]">{s.title}</h1>
+        <h1 className="break-words font-serif text-[clamp(38px,5vw,72px)] leading-[1] !tracking-[-0.055em]">{s.title}</h1>
         <p className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-[13px] text-muted">
           {meta.map((m, i) => (
             <span key={i} className={i === 0 ? "break-all text-ink/80" : undefined}>
@@ -71,14 +71,14 @@ export default function SourcePage() {
             </span>
           ))}
         </p>
-        {s.error && <p className="mt-4 rounded-[3px] bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{s.error}</p>}
+        {s.error && <p className="mt-4 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{s.error}</p>}
         <div className="mt-8 flex flex-wrap items-center gap-2">
-          <Link href={`/assistant?source=${s.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-ink px-5 text-[14px] font-medium text-on-ink transition-colors hover:bg-ink/85">
+          <Link href={`/assistant?source=${s.id}`} className="inline-flex h-10 items-center gap-1.5 bg-ink px-5 text-[14px] font-medium text-on-ink transition-colors hover:bg-ink/85">
             <Sparkles size={15} /> Ask about this file
           </Link>
           <a
             href={`/api${ws(`/knowledge/sources/${s.id}/download`)}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-[3px] bg-white/[0.06] px-5 text-[14px] font-medium ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"
+            className="inline-flex h-10 items-center gap-1.5 bg-white/[0.06] px-5 text-[14px] font-medium ring-1 ring-white/15 transition-colors hover:bg-white/[0.11]"
           >
             <Download size={15} /> Download
           </a>
@@ -151,7 +151,7 @@ export default function SourcePage() {
           <ul>
             {s.related.map((r) => (
               <li key={r.source_id} className="border-b border-line">
-                <Link href={r.document_id ? `/documents/${r.document_id}` : `/knowledge/${r.source_id}`} className="-mx-2 flex items-center gap-2.5 rounded-[3px] px-2 py-2.5 text-[13.5px] transition-colors hover:bg-white/[0.04]">
+                <Link href={r.document_id ? `/documents/${r.document_id}` : `/knowledge/${r.source_id}`} className="-mx-2 flex items-center gap-2.5 px-2 py-2.5 text-[13.5px] transition-colors hover:bg-white/[0.04]">
                   {r.kind === "file" ? <BookOpen size={14} className="shrink-0 text-faint" /> : <FileText size={14} className="shrink-0 text-faint" />}
                   <span className="flex-1 truncate">{r.title}</span>
                   <span className="font-mono text-[11px] tabular-nums text-faint">{Math.round(r.similarity * 100)}%</span>

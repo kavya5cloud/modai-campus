@@ -73,7 +73,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Search"
-        className="w-full max-w-xl overflow-hidden rounded-[4px] bg-surface shadow-float ring-1 ring-line-strong"
+        className="w-full max-w-xl overflow-hidden bg-surface shadow-float ring-1 ring-line-strong"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
@@ -92,7 +92,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             className="h-14 flex-1 bg-transparent text-[15px] tracking-[-0.005em] outline-none placeholder:text-faint"
             aria-label="Search"
           />
-          {loading ? <Spinner /> : <kbd className="rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">ESC</kbd>}
+          {loading ? <Spinner /> : <kbd className="px-1.5 py-0.5 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">ESC</kbd>}
         </div>
         <div className="max-h-[50vh] overflow-y-auto p-1.5">
           {!q.trim() && (
@@ -107,7 +107,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               onMouseEnter={() => setSel(i)}
               onClick={() => go(it.href)}
               className={cx(
-                "relative flex w-full items-start gap-3 rounded-[3px] px-3 py-2.5 text-left transition-colors",
+                "relative flex w-full items-start gap-3 px-3 py-2.5 text-left transition-colors",
                 i === sel ? "bg-white/[0.06] text-ink" : "text-muted",
               )}
             >

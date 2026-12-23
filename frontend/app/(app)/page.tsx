@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, FileText, Sparkles } from "lucide-react";
+import { ArrowUpRight, FileText } from "lucide-react";
 import type { Activity, DocSummary } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { DocumentList } from "@/components/DocumentList";
 import { NewDocumentButton } from "@/components/NewDocument";
-import { EmptyState, Skeleton, cx } from "@/components/ui";
-import { Aurora } from "@/components/Aurora";
+import { EmptyState, Skeleton } from "@/components/ui";
+import { Panels } from "@/components/site/Panels";
 
 type Insights = {
   stats: { documents: number; projects: number; files_ready: number; files_processing: number; files_failed: number };
@@ -26,191 +26,160 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-function longDate(d = new Date()) {
-  const day = d.getDate();
-  const suffix = day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th";
-  return `${d.toLocaleDateString("en-US", { month: "long" })} ${day}${suffix}, ${d.getFullYear()}`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Section heading with a rule, as on the public home page. */
+function Rule({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-end justify-between gap-6 border-b border-white/15 pb-6">
+      <h2 className="font-serif text-[clamp(22px,2.2vw,30px)] !font-medium leading-[1.2] !tracking-[-0.025em]">{title}</h2>
+      <span className="text-[13px] text-muted">{children}</span>
+    </div>
+  );
+}
+
+function Column({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="min-w-0 border-t border-white/20 pt-5">
+      <span className="block text-[13px] tabular-nums text-faint">{String(n).padStart(2, "0")}</span>
+      <h3 className="mb-4 mt-6 font-serif text-lg !font-medium !tracking-[-0.025em]">{title}</h3>
+      {children}
+    </section>
+  );
 }
 
 export default function HomePage() {
-  const { user, ws, workspace } = useWorkspace();
+  const { user, ws, workspace, canEdit } = useWorkspace();
   const router = useRouter();
   const [ask, setAsk] = useState("");
   const docs = useApi<DocSummary[]>(ws("/documents?limit=6"));
   const activity = useApi<Activity[]>(ws("/activity?limit=8"));
   const insights = useApi<Insights>(ws("/insights"));
   const i = insights.data;
-  const weekday = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const link = (href: string, label: string) => <Link href={href} className="site-cta">{label}</Link>;
+
+  const actions = [
+    ...(canEdit
+      ? [{ palette: 0, title: "Write", body: "Start a spec, take meeting notes or use a template. What you write becomes searchable knowledge.", action: <NewDocumentButton trigger={(open) => <button onClick={open} className="site-cta">New document</button>} /> }]
+      : []),
+    { palette: 4, title: "Add knowledge", body: "Upload files, and modAI reads and indexes them so answers can cite the exact passage.", action: link("/knowledge", "Upload files") },
+    { palette: 1, title: "Ask", body: "Put a question to everything you are allowed to read, and check the sources behind each answer.", action: link("/assistant", "Open the assistant") },
+    { palette: 2, title: "Automate", body: "Run a workflow to summarize, compare or research across your documents, step by step.", action: link("/workflows", "See workflows") },
+  ];
 
   return (
-    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-16 lg:px-14">
-      <header className="flex flex-wrap items-end justify-between gap-8 border-b border-line pb-14">
-        <h1 className="font-serif text-[3.2rem] leading-[1] sm:text-[4.2rem]">
-          {greeting()},
-          <br />
-          {user.name.split(" ")[0]}
-        </h1>
-        <p className="font-mono text-[12px] leading-[1.9] text-faint sm:text-right">
-          {weekday}.
-          <br />
-          {i ? `${i.stats.documents} ${i.stats.documents === 1 ? "document" : "documents"}, ${i.stats.files_ready} ${i.stats.files_ready === 1 ? "file" : "files"}, ${i.stats.projects} ${i.stats.projects === 1 ? "project" : "projects"} in ${workspace.name}.` : "\u00a0"}
-        </p>
-      </header>
+    <div className="overflow-clip pb-24 text-white [--rise-end:360px]">
+      <section className="app-stage">
+        <div className="site-enter w-full">
+          <h1 className="site-h1"><span>{greeting()},</span> <span>{user.name.split(" ")[0]}.</span></h1>
+          <p className="site-lede">What does your workspace know?</p>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ask.trim()) router.push(`/assistant?q=${encodeURIComponent(ask)}`);
+          }}
+          className="site-enter mt-8 flex w-full max-w-[620px] border border-white/25 bg-[#121212]/55 backdrop-blur-md transition-colors [animation-delay:120ms] focus-within:border-white/70"
+        >
+          <input
+            value={ask}
+            onChange={(e) => setAsk(e.target.value)}
+            placeholder="Ask anything about your workspace…"
+            className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-white/65"
+            aria-label="Ask modAI"
+          />
+          <button className="site-cta m-1.5">Ask</button>
+        </form>
+        <div className="site-under site-enter [animation-delay:240ms]">
+          <p className="text-[13px] text-white/75">{today}, in {workspace.name}</p>
+          <ul className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 px-6 font-serif text-[clamp(14px,1.35vw,19px)] !font-medium !tracking-[-0.03em] text-white/90">
+            <li><Link href="/documents" className="hover:text-white">{i ? plural(i.stats.documents, "document") : "Documents"}</Link></li>
+            <li><Link href="/knowledge" className="hover:text-white">{i ? plural(i.stats.files_ready, "file") : "Files"}</Link></li>
+            <li><Link href="/projects" className="hover:text-white">{i ? plural(i.stats.projects, "project") : "Projects"}</Link></li>
+          </ul>
+        </div>
+      </section>
 
-      <div className="grid gap-12 pt-12 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
-        <aside className="order-2 space-y-12 lg:sticky lg:top-12 lg:order-1 lg:self-start">
-          <nav aria-label="Start">
-            <p className="meta mb-4">Start</p>
-            <ul className="space-y-3 font-mono text-[13px] uppercase tracking-[0.1em]">
-              <li>
-                <NewDocumentButton
-                  trigger={(open) => (
-                    <button onClick={open} className="group flex items-center gap-3 uppercase tracking-[0.1em] text-ink">
-                      <span className="h-4 w-[2px] bg-ink" /> New document
-                    </button>
-                  )}
-                />
-              </li>
-              {[
-                ["/knowledge", "Upload files"],
-                ["/assistant", "Ask the assistant"],
-                ["/workflows", "Run a workflow"],
-              ].map(([href, label]) => (
-                <li key={href}>
-                  <Link href={href} className="flex items-center gap-3 text-muted transition-colors hover:text-ink">
-                    <span className="h-4 w-[2px]" /> {label}
+      <section className="site-rise site-wrap relative pt-10">
+        <div aria-hidden className="site-glow [--ga:0.12] [--gx:70%] [--gy:40%]" />
+        <Rule title="Recent documents"><Link href="/documents" className="hover:text-white">View all</Link></Rule>
+        <div className="[&>div]:border-t-0">
+          {docs.data && docs.data.length === 0 ? (
+            <EmptyState
+              icon={<FileText size={20} strokeWidth={1.4} />}
+              title="No documents yet"
+              description="Write a spec, take meeting notes, or start from a template. Everything you write becomes searchable knowledge."
+              action={<NewDocumentButton label="Create a document" />}
+            />
+          ) : (
+            <DocumentList docs={docs.data} loading={docs.loading} numbered />
+          )}
+        </div>
+      </section>
+
+      <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
+        <div aria-hidden className="site-glow [--gx:28%] [--gy:30%]" />
+        <div className="mb-10 text-center">
+          <h2 className="text-balance font-serif text-[clamp(27px,3.1vw,42px)] !font-medium leading-[1.2] !tracking-[-0.035em]">What do you want to do?</h2>
+        </div>
+        <div className="[--panel-height:460px]"><Panels items={actions} /></div>
+      </section>
+
+      <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
+        <Rule title="Your workspace" />
+        <div className="mt-12 grid gap-x-[4%] gap-y-12 lg:grid-cols-3">
+          <Column n={1} title="Documents per week">
+            {i ? <WeeklyBars series={i.activity_series} forecast={i.forecast} /> : <Skeleton className="h-12" />}
+          </Column>
+          <Column n={2} title="Latest activity">
+            {activity.loading && !activity.data && <Skeleton className="h-12" />}
+            {activity.data?.length === 0 && <p className="text-[15px] leading-[1.6] text-muted">Activity from you and your team will appear here.</p>}
+            <ul className="space-y-3.5">
+              {activity.data?.slice(0, 6).map((a) => (
+                <li key={a.id} className="text-[15px] leading-[1.5]">
+                  {a.actor?.name ?? "Someone"} <span className="text-muted">{a.summary}</span>
+                  <span className="block text-[12.5px] text-faint">{timeAgo(a.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          </Column>
+          <Column n={3} title={i?.recommendations.length ? "Suggestions" : "Themes"}>
+            <ul className="space-y-3 text-[15px] leading-[1.5]">
+              {i?.recommendations.map((r, idx) => (
+                <li key={idx}>
+                  <Link href={r.action} className="group flex items-start justify-between gap-4 text-muted hover:text-white">
+                    {r.text} <ArrowUpRight size={16} strokeWidth={1.4} className="mt-1 shrink-0" />
                   </Link>
                 </li>
               ))}
             </ul>
-          </nav>
-
-          {i && (
-            <section>
-              <p className="meta mb-4">Activity</p>
-              <WeeklyBars series={i.activity_series} forecast={i.forecast} />
-            </section>
-          )}
-
-          {!!i?.themes.length && (
-            <section>
-              <p className="meta mb-4">Themes</p>
-              <ul className="space-y-2 text-[14px]">
+            {!!i?.themes.length && (
+              <ul className="mt-6 flex flex-wrap gap-2 first:mt-0">
                 {i.themes.slice(0, 8).map((t) => (
                   <li key={t.term}>
-                    <Link
-                      href={`/assistant?q=${encodeURIComponent(`What do our documents say about ${t.term}?`)}`}
-                      className="flex items-baseline justify-between text-muted hover:text-ink"
-                    >
-                      <span>{t.term}</span>
-                      <span className="font-mono text-[11px] text-faint">{String(t.documents).padStart(2, "0")}</span>
+                    <Link href={`/assistant?q=${encodeURIComponent(`What do our documents say about ${t.term}?`)}`} className="inline-flex border border-white/20 px-3 py-1.5 text-[13px] text-muted hover:border-white/50 hover:text-white">
+                      {t.term}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-        </aside>
-
-        <div className="order-1 min-w-0 lg:order-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (ask.trim()) router.push(`/assistant?q=${encodeURIComponent(ask)}`);
-            }}
-            className="relative h-[300px] overflow-hidden rounded-[3px] bg-subtle sm:h-[340px]"
-          >
-            <Aurora seed={workspace.id} className="absolute inset-0 h-full w-full" />
-            <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-[3px] bg-canvas/85 py-2 pl-4 pr-2 ring-1 ring-white/10 backdrop-blur transition-shadow focus-within:ring-white/25 sm:inset-x-8 sm:bottom-8">
-              <Sparkles size={16} strokeWidth={1.5} className="shrink-0 text-accent" />
-              <input
-                value={ask}
-                onChange={(e) => setAsk(e.target.value)}
-                placeholder="Ask anything about your workspace…"
-                className="min-w-0 flex-1 bg-transparent py-1.5 text-[15px] outline-none placeholder:text-faint"
-                aria-label="Ask modAI"
-              />
-              <button aria-label="Ask" className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] transition-colors", ask.trim() ? "bg-ink text-on-ink hover:bg-ink/85" : "text-faint hover:text-muted")}>
-                <ArrowUpRight size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-          </form>
-          <div className="mt-4 flex items-baseline justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.14em]">
-            <span className="whitespace-nowrap text-ink">
-              Assistant <span className="ml-4 text-muted">{longDate()}</span>
-            </span>
-            <span className="hidden whitespace-nowrap text-faint sm:inline">Cites sources</span>
-          </div>
-          <p className="mt-3 font-serif text-[1.8rem] leading-[1.1] sm:text-[2.1rem]">What does your workspace know?</p>
-
-          <section className="mt-20">
-            <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="meta text-muted">Recent documents</h2>
-              <Link href="/documents" className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-faint hover:text-ink">View all</Link>
-            </div>
-            {docs.data && docs.data.length === 0 ? (
-              <EmptyState
-                icon={<FileText size={20} strokeWidth={1.4} />}
-                title="No documents yet"
-                description="Write a spec, take meeting notes, or start from a template. Everything you write becomes searchable knowledge."
-                action={<NewDocumentButton label="Create a document" />}
-              />
-            ) : (
-              <DocumentList docs={docs.data} loading={docs.loading} />
             )}
-          </section>
-
-          {!!i?.recommendations.length && (
-            <section className="mt-16">
-              <h2 className="meta mb-2 text-muted">Suggestions</h2>
-              <ul className="border-t border-line">
-                {i.recommendations.map((r, idx) => (
-                  <li key={idx} className="border-b border-line">
-                    <Link href={r.action} className="group flex items-center justify-between gap-6 py-4 text-[15px] text-muted transition-colors hover:text-ink">
-                      <span>{r.text}</span>
-                      <ArrowUpRight size={16} strokeWidth={1.4} className="shrink-0 text-faint transition group-hover:text-ink" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className="mt-16">
-            <h2 className="meta mb-2 text-muted">Activity</h2>
-            {activity.loading && !activity.data && (
-              <div className="space-y-px">
-                {[0, 1, 2].map((k) => (
-                  <Skeleton key={k} className="my-3 h-4" />
-                ))}
-              </div>
-            )}
-            {activity.data?.length === 0 && <p className="py-6 text-sm text-faint">Activity from you and your team will appear here.</p>}
-            <ul className="border-t border-line">
-              {activity.data?.map((a) => (
-                <li key={a.id} className="flex items-baseline gap-4 border-b border-line py-3.5 sm:gap-6">
-                  <span className="w-16 shrink-0 sm:w-24 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">{timeAgo(a.created_at)}</span>
-                  <p className="min-w-0 flex-1 truncate text-[14px]">
-                    <span>{a.actor?.name ?? "Someone"}</span> <span className="text-muted">{a.summary}</span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {!!i?.knowledge_gaps.length && (
-            <section className="mt-16">
-              <h2 className="meta mb-1 text-muted">Knowledge gaps</h2>
-              <p className="mb-4 text-[13px] text-faint">Questions the workspace couldn't answer well.</p>
-              <ul className="space-y-2 font-serif text-[1.4rem] leading-snug text-muted">
-                {i.knowledge_gaps.map((g) => (
-                  <li key={g} className="truncate">“{g}”</li>
-                ))}
-              </ul>
-            </section>
-          )}
+            {i && !i.recommendations.length && !i.themes.length && <p className="text-[15px] leading-[1.6] text-muted">Themes appear once a few documents share them.</p>}
+          </Column>
         </div>
-      </div>
+      </section>
+
+      {!!i?.knowledge_gaps.length && (
+        <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
+          <Rule title="Knowledge gaps"><span className="max-sm:hidden">Questions the workspace couldn&apos;t answer well</span></Rule>
+          <ul className="mt-10 space-y-3 font-serif text-[clamp(22px,2.6vw,36px)] !font-medium leading-[1.2] !tracking-[-0.035em]">
+            {i.knowledge_gaps.map((g) => (
+              <li key={g} className="truncate">{g}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

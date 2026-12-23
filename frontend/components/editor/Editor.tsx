@@ -71,7 +71,7 @@ function Btn({ on, active, label, children, disabled }: { on: () => void; active
       aria-label={label}
       aria-pressed={active}
       className={cx(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-muted transition-colors hover:bg-white/[0.05] hover:text-ink disabled:pointer-events-none disabled:opacity-30",
+        "flex h-8 w-8 shrink-0 items-center justify-center text-muted transition-colors hover:bg-white/[0.05] hover:text-ink disabled:pointer-events-none disabled:opacity-30",
         active && "bg-white/[0.08] text-ink ring-1 ring-inset ring-white/10",
       )}
     >
@@ -149,8 +149,8 @@ export function Toolbar({ editor }: { editor: TEditor }) {
       {s.table && (
         <>
           {sep}
-          <button className="h-7 shrink-0 rounded-[3px] px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addRowAfter().run()}>+ Row</button>
-          <button className="ml-1 h-7 shrink-0 rounded-[3px] px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addColumnAfter().run()}>+ Col</button>
+          <button className="h-7 shrink-0 px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addRowAfter().run()}>+ Row</button>
+          <button className="ml-1 h-7 shrink-0 px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addColumnAfter().run()}>+ Col</button>
         </>
       )}
     </div>
