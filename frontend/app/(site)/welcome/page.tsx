@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Network, Cpu, Server } from "lucide-react";
 import { BrandLogo } from "@/components/Logo";
+import { TalkToEngineer } from "@/components/TalkToEngineer";
 import { Hero } from "@/components/site/Hero";
 import { Panels } from "@/components/site/Panels";
 import "@/components/site/site.css";
@@ -43,9 +44,12 @@ export default function WelcomePage() {
             <a href="#why" className={navLink}>Why modAI</a>
             <a href="#platform" className={navLink + " max-sm:hidden"}>Platform</a>
           </nav>
-          <Link href="/login" className="inline-flex min-h-11 items-center justify-self-end border border-white/25 bg-white/[0.06] px-[18px] text-[14px] font-medium hover:bg-white/[0.13]">
+          <div className="flex items-center gap-2.5 justify-self-end">
+          <TalkToEngineer className="hidden min-h-11 items-center gap-2 px-3 text-[14px] text-[#d9d8d4] hover:text-white lg:inline-flex" />
+          <Link href="/login" className="inline-flex min-h-11 items-center border border-white/25 bg-white/[0.06] px-[18px] text-[14px] font-medium hover:bg-white/[0.13]">
             Sign in
           </Link>
+          </div>
         </div>
       </header>
 
@@ -64,9 +68,12 @@ export default function WelcomePage() {
             </>
           }
           action={
-            <Link href="/signup" className="site-enter inline-flex min-h-13 items-center bg-white px-7 font-serif text-[16px] !font-medium !tracking-normal text-[#121212] [animation-delay:120ms] hover:bg-[#d9d8d4]">
+            <div className="site-enter flex flex-wrap items-center justify-center gap-3 [animation-delay:120ms]">
+            <Link href="/signup" className="inline-flex min-h-13 items-center bg-white px-7 font-serif text-[16px] !font-medium !tracking-normal text-[#121212] hover:bg-[#d9d8d4]">
               Get started
             </Link>
+            <TalkToEngineer className="inline-flex min-h-13 items-center gap-2.5 border border-white/30 bg-white/[0.06] px-6 font-serif text-[16px] !font-medium !tracking-normal hover:bg-white/[0.13]" />
+            </div>
           }
           footer={
             <div className="site-enter text-center [animation-delay:240ms]">
@@ -120,6 +127,7 @@ export default function WelcomePage() {
         <span className="text-[11px] uppercase text-[#d9d8d4]">© {new Date().getFullYear()} modAI · On your premises</span>
         <nav className="flex gap-7 text-[13px] text-[#d9d8d4]">
           <Link href="/signup" className="py-1.5 hover:text-white">Get started</Link>
+          <TalkToEngineer icon={false} className="py-1.5 hover:text-white" />
           <a href="#why" className="py-1.5 hover:text-white">Why modAI</a>
           <a href="#platform" className="py-1.5 hover:text-white">Platform</a>
         </nav>

@@ -29,6 +29,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { BrandLogo, WorkspaceMark } from "./Logo";
 import { Aurora } from "./Aurora";
 import { CommandPalette } from "./CommandPalette";
+import { TalkToEngineer } from "./TalkToEngineer";
 import { cx } from "./ui";
 import "./site/site.css";
 
@@ -224,6 +225,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
       </div>
+      <div className="mt-4 px-3">
+        <TalkToEngineer className="flex h-10 w-full items-center justify-center gap-2 text-[13.5px] ring-1 ring-line-strong hover:bg-white/[0.06]" />
+      </div>
       <div className="mt-6 min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         <RecentDocs />
       </div>
@@ -269,11 +273,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <header className={cx("relative z-30 shrink-0", writing && "border-b border-line")}>
-        <div className="mx-auto flex h-[var(--bar)] w-[calc(100%-var(--gutter)*2)] items-center justify-between gap-6 xl:grid xl:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto flex h-[var(--bar)] w-[calc(100%-var(--gutter)*2)] items-center justify-between gap-6 ">
           <Link href="/" aria-label="modAI home" className="justify-self-start">
             <BrandLogo height={24} />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-7 xl:flex">
+          <nav aria-label="Main" className="hidden items-center gap-5 xl:flex min-[1500px]:gap-7">
             {NAV.map(({ href, label }) => (
               <Link
                 key={href}
@@ -292,6 +296,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => setPaletteOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white" aria-label="Search or ask" title="Search or ask (Ctrl or ⌘ K)">
               <Search size={18} strokeWidth={1.6} />
             </button>
+            <TalkToEngineer compact className="hidden h-11 items-center gap-2 border border-white/25 px-3 text-[14px] font-medium hover:bg-white/[0.13] sm:inline-flex min-[1400px]:px-4" />
             <div className="hidden xl:block"><WorkspaceSwitcher bar links={account} /></div>
             <button onClick={() => setMobileOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white xl:hidden" aria-label="Open navigation">
               <Menu size={20} strokeWidth={1.6} />

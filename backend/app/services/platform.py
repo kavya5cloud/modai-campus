@@ -4,6 +4,7 @@ Environment variables set the infrastructure (addresses, secrets, which model se
 are the institution's policies, changed at runtime without a redeploy.
 """
 
+import re
 import time
 from typing import Any
 
@@ -16,6 +17,7 @@ from app.models import CAMPUS_ROLES, PlatformSetting
 # key: (default, validator description). 0 days means "keep forever".
 DEFAULTS: dict[str, Any] = {
     "institution_name": "modAI",
+    "engineer_contact": "",                 # "Talk to an engineer": an email, phone number or https link; public
     "registration_mode": "open",            # open | domains | closed (SSO or admin-created accounts only)
     "allowed_email_domains": [],            # for registration_mode = domains, e.g. ["campus.edu"]
     "default_campus_role": "student",       # role given to self-registered accounts
@@ -27,6 +29,8 @@ DEFAULTS: dict[str, Any] = {
     "retention_audit_days": 0,
     "retention_inference_logs_days": 90,
 }
+
+_CONTACT = re.compile(r"https://[^\s/@]+\.[^\s<>\"']{2,180}|[^\s@<>\"'?&:/]+@[^\s@<>\"'?&:/]+\.[a-zA-Z]{2,}|\+\d[\d ()-]{6,20}")
 
 _cache: tuple[float, dict[str, Any]] | None = None
 _TTL = 5.0
@@ -51,7 +55,10 @@ def _validate(key: str, value: Any) -> Any:
     if isinstance(default, str) and not isinstance(value, str):
         raise ValueError(f"{key} must be text")
     if isinstance(value, str):
-        value = value.strip()[:200]
+        value = value.strip()
+        if key == "engineer_contact" and value and not _CONTACT.fullmatch(value):
+            raise ValueError("Use an email address, a phone number with country code, or a link that starts with https://")
+        value = value[:200]
     return value
 
 

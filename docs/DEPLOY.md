@@ -167,6 +167,8 @@ Each sign-in refreshes the person's name, role and department from the identity 
 
 **Audit log.** Sign-ins, failures and denials, admin actions, sharing and visibility changes, publishing, Hub downloads, deletions and (by default) assistant use are recorded, the last as "who asked, which agent, which sources" without the question or answer. The database refuses to change or delete entries; only the retention job may remove entries older than the operator's limit. *Administration → Audit log* filters and exports CSV.
 
+**Talk to an engineer.** This button is on the home page and in the workspace's top bar. The first time an IT administrator presses it, it asks where it should lead: an email address, a phone number with country code, or an `https://` link such as a booking page. The contact is public. Change it later under *Administration → Policies*.
+
 ## 9. Monitoring and antivirus
 
 ```bash

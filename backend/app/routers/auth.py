@@ -76,6 +76,7 @@ def providers(db: Session = Depends(get_db)):
         "institution": st["institution_name"],
         "local": st["local_login_enabled"],
         "registration": st["registration_mode"],
+        "engineer_contact": st["engineer_contact"],
         "sso": {"name": get_settings().oidc_display_name, "url": "/api/auth/oidc/start"} if oidc.enabled() else None,
     }
 

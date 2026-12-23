@@ -358,3 +358,15 @@ def test_sso_rejects_tampering_and_unverified_email(idp):
     r = sso_login(make_client(), idp, {"sub": "u-3", "email": "y@campus.edu", "email_verified": False})
     assert r.headers["location"] == "/login?error=sso_failed"
     assert make_client().get("/api/auth/me").status_code == 401
+
+
+def test_engineer_contact_is_public_and_checked():
+    admin, _ = signup()
+    assert make_client().get("/api/auth/providers").json()["engineer_contact"] == ""
+    for bad in ("javascript:alert(1)", "http://example.com", "not an address", "a@b.com?bcc=x@y.com", "https://user@evil.example"):
+        assert admin.patch("/api/admin/settings", json={"changes": {"engineer_contact": bad}}).status_code == 400, bad
+    for good in ("help@example.com", "+91 98765 43210", "https://wa.me/919876543210", "https://cal.example.com/team/intro?x=1"):
+        assert admin.patch("/api/admin/settings", json={"changes": {"engineer_contact": f" {good} "}}).status_code == 200, good
+        assert make_client().get("/api/auth/providers").json()["engineer_contact"] == good
+    member, _ = signup("Mia Member")
+    assert member.patch("/api/admin/settings", json={"changes": {"engineer_contact": "x@example.com"}}).status_code == 403

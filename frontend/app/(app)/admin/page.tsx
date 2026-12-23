@@ -574,6 +574,7 @@ function Policies() {
       <Card className="space-y-5 p-6 sm:p-8">
         <SectionHead n="01" title="Institution and sign-in" className="!mb-7" />
         <label className="block"><Label>Institution name</Label><Input value={v.institution_name} onChange={(e) => set("institution_name", e.target.value)} /></label>
+        <label className="block"><Label hint="email, +phone or https link; anyone can see it">Talk to an engineer</Label><Input value={v.engineer_contact ?? ""} onChange={(e) => set("engineer_contact", e.target.value)} placeholder="help@example.com" /></label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label><Label>Self sign-up</Label>
             <Select className="w-full" value={v.registration_mode} onChange={(e) => set("registration_mode", e.target.value)}>
