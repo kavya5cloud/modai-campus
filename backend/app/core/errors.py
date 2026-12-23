@@ -55,7 +55,7 @@ def install_error_handlers(app: FastAPI) -> None:
         if isinstance(exc, OperationalError) and state is None:  # never reached the server
             code, message = "database_unavailable", "The database can't be reached. Ask your administrator to check it."
         elif state == "42P01":  # undefined table
-            code, message = "database_not_ready", "The database has no modAI tables yet. Ask your administrator to run the migrations."
+            code, message = "database_not_ready", "The database is missing tables this version of modAI needs. Ask your administrator to run the migrations."
         else:
             return await _unhandled(request, exc)
         log.error(code, exc_info=exc, extra={"path": request.url.path})

@@ -91,6 +91,14 @@ LLM providers:
   comparisons, extraction and reports use deterministic heuristics. Free-form rewriting returns
   a clear "configure a model" error.
 
+### Invoices and PDFs
+
+`services/makers.py` spots requests to make something and hands over to `invoice_reader.py`, which reads
+the wording (rules first, then the model if there is one). Every number a model returns must appear in the
+request, the retrieved passages or the current draft, or it is dropped. `invoices.py` does the arithmetic,
+numbering and layout. `pdf.py` renders Markdown or invoice HTML with PyMuPDF behind a lock, because
+PyMuPDF isn't thread-safe.
+
 ### Workflow engine
 
 A workflow is a set of inputs plus an ordered list of steps

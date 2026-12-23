@@ -13,6 +13,7 @@ Security model:
 - Requests from a browser Origin other than the configured ones are refused (DNS-rebinding defence).
 """
 
+import base64
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -26,8 +27,8 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.errors import AppError
 from app.core.security import hash_token
-from app.models import ApiToken, Document, Membership, User, Workspace
-from app.services import ai_ops, audit, retrieval, trust
+from app.models import ApiToken, Document, Invoice, Membership, User, Workspace
+from app.services import ai_ops, audit, invoices, pdf, retrieval, trust
 from app.services.documents import create_document, update_document
 from app.services.llm import get_llm
 from app.services.permissions import document_permission, hub_collection_ids, require_document, require_role, visible_documents_clause
@@ -39,7 +40,8 @@ PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_INSTRUCTIONS = (
     "modAI is your organisation's self-hosted knowledge workspace. Use search_knowledge to find passages "
     "(each result has a source id, a title to cite and a trust status; prefer verified pages), ask for a cited answer, list_documents and read_document "
-    "to read pages, and create_document / update_document to write (needs a write token). Everything you see "
+    "to read pages, and create_document / update_document to write, create_invoice to draft an invoice (both need a write token), and "
+    "export_pdf to get either as a PDF. Everything you see "
     "is limited to what the token's owner may read."
 )
 MAX_DOC_CHARS = 200_000
@@ -278,6 +280,67 @@ def tool_update_document(ctx: Ctx, args: dict) -> dict:
             "audit": {"workspace_id": doc.workspace_id, "target": doc.id}}
 
 
+INVOICE_FIELDS = ("customer", "items", "currency", "issue_date", "due_date", "discount_percent", "discount_amount", "tax_label", "tax_rate", "notes")
+
+
+def tool_create_invoice(ctx: Ctx, args: dict) -> dict:
+    ctx.require_write()
+    member = ctx.member(args.get("workspace_id"))
+    try:
+        require_role(member, "editor")
+        found = {k: args[k] for k in INVOICE_FIELDS if args.get(k) is not None}
+        if isinstance(found.get("customer"), str):
+            found["customer"] = {"name": found["customer"]}
+        for key in ("issue_date", "due_date"):
+            if key in found:
+                found[key] = datetime.strptime(str(found[key]), "%Y-%m-%d").date()
+        data = invoices.build(member, invoices.get_profile(ctx.db, member.workspace_id), {"customer": {}, "items": [], **found})
+        inv = invoices.create(ctx.db, member, data)
+    except AppError as exc:
+        raise ToolError(exc.message) from exc
+    except ValueError as exc:
+        raise ToolError("Dates must look like 2027-01-31.") from exc
+    out = invoices.out(inv)
+    return {"text": f"Created draft invoice {inv.number} for {inv.customer_name}: total {out['total_text']}, due {out['due_date']}. Id: {inv.id}. A person should review it before it is sent.",
+            "structured": {k: out[k] for k in ("id", "number", "status", "customer_name", "currency", "total", "due_date", "totals")},
+            "audit": {"workspace_id": inv.workspace_id, "details": {"invoice": str(inv.id)}}}
+
+
+def tool_list_invoices(ctx: Ctx, args: dict) -> dict:
+    member = ctx.member(args.get("workspace_id"))
+    rows = ctx.db.scalars(select(Invoice).where(Invoice.workspace_id == member.workspace_id)
+                          .order_by(Invoice.created_at.desc()).limit(_limit(args, 25, 100))).all()
+    items = [invoices.out(i, full=False) for i in rows]
+    text = "\n".join(f"- {i['number']} {i['customer_name']}: {i['total_text']}, {'overdue' if i['overdue'] else i['status']}, due {i['due_date']}: {i['id']}" for i in items)
+    return {"text": text or "No invoices.", "structured": {"workspace_id": str(member.workspace_id), "invoices": items}, "audit": {"workspace_id": member.workspace_id}}
+
+
+def tool_export_pdf(ctx: Ctx, args: dict) -> dict:
+    did, iid = _str(args, "document_id", required=False, max_len=64), _str(args, "invoice_id", required=False, max_len=64)
+    if bool(did) == bool(iid):
+        raise ToolError("Give either document_id or invoice_id.")
+    try:
+        if did:
+            doc, _ = ctx.document(did)
+            title, workspace_id, target = doc.title, doc.workspace_id, doc.id
+            data = pdf.from_markdown(doc.title or "Untitled", doc.content_md or "")
+        else:
+            try:
+                inv = ctx.db.get(Invoice, uuid.UUID(iid))
+            except ValueError as exc:
+                raise ToolError("invoice_id is not a valid id.") from exc
+            if not inv or inv.workspace_id not in {m.workspace_id for m in ctx.memberships()}:
+                raise ToolError("Invoice not found.")
+            title, workspace_id, target = inv.number, inv.workspace_id, None
+            data = invoices.to_pdf(inv)
+    except pdf.PDFError as exc:
+        raise ToolError(str(exc)) from exc
+    name = pdf.filename(title)
+    return {"text": f"{name} ({len(data)} bytes) is attached.",
+            "content": [{"type": "resource", "resource": {"uri": f"modai://pdf/{did or iid}/{name}", "mimeType": "application/pdf", "blob": base64.b64encode(data).decode()}}],
+            "audit": {"workspace_id": workspace_id, "target": target, "details": {"invoice": iid} if iid else {}}}
+
+
 _WS = {"type": "string", "description": "Workspace id from list_workspaces. Optional: defaults to the token's workspace or your personal one."}
 
 TOOLS: dict[str, dict[str, Any]] = {
@@ -333,6 +396,31 @@ TOOLS: dict[str, dict[str, Any]] = {
             "base_version": {"type": "integer"},
         }},
     },
+    "create_invoice": {
+        "fn": tool_create_invoice, "write": True,
+        "description": "Create a draft invoice. Totals, tax and the invoice number are worked out by modAI; the seller's details and default terms come from the workspace. Only use prices the person gave you. Needs a write token and the editor role.",
+        "schema": {"type": "object", "required": ["customer", "items"], "properties": {
+            "customer": {"type": "object", "required": ["name"], "properties": {
+                "name": {"type": "string"}, "address": {"type": "string"}, "email": {"type": "string"}, "tax_id": {"type": "string"}}},
+            "items": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["description", "unit_price"], "properties": {
+                "description": {"type": "string"}, "quantity": {"type": "number"}, "unit": {"type": "string", "description": "e.g. hours"},
+                "unit_price": {"type": "number", "description": "Price of one unit, before tax."}}}},
+            "currency": {"type": "string", "description": "Three-letter code, e.g. INR."},
+            "issue_date": {"type": "string", "description": "YYYY-MM-DD. Default today."}, "due_date": {"type": "string", "description": "YYYY-MM-DD."},
+            "tax_label": {"type": "string", "description": "e.g. GST"}, "tax_rate": {"type": "number", "description": "Percent."},
+            "discount_percent": {"type": "number"}, "discount_amount": {"type": "number"}, "notes": {"type": "string"}, "workspace_id": _WS,
+        }},
+    },
+    "list_invoices": {
+        "fn": tool_list_invoices, "write": False,
+        "description": "List a workspace's invoices, newest first, with status, total and due date.",
+        "schema": {"type": "object", "properties": {"workspace_id": _WS, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}},
+    },
+    "export_pdf": {
+        "fn": tool_export_pdf, "write": False,
+        "description": "Get a document or an invoice as a PDF file.",
+        "schema": {"type": "object", "properties": {"document_id": {"type": "string"}, "invoice_id": {"type": "string"}}},
+    },
 }
 
 
@@ -373,7 +461,7 @@ def _call_tool(ctx: Ctx, params: dict) -> dict:
                  target_id=a.get("target") or ctx.token.id, workspace_id=a.get("workspace_id"), request=ctx.request,
                  details={"tool": name, "token_id": str(ctx.token.id), **a.get("details", {})})
     ctx.db.commit()
-    result: dict[str, Any] = {"content": [{"type": "text", "text": out["text"]}]}
+    result: dict[str, Any] = {"content": [{"type": "text", "text": out["text"]}, *out.get("content", [])]}
     if "structured" in out:
         result["structuredContent"] = out["structured"]
     return result

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { ArrowLeft, BadgeCheck, Copy, Ellipsis, FolderInput, History, Lock, MessageSquare, Network, Share2, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Copy, Download, Ellipsis, FolderInput, History, Lock, MessageSquare, Network, Share2, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError, type Doc, type Project } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
@@ -235,6 +235,15 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
                     }}
                   >
                     Duplicate
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Download size={14} />}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      window.location.href = `/api${ws(`/documents/${initial.id}/pdf`)}`;
+                    }}
+                  >
+                    Download as PDF
                   </MenuItem>
                   {canManage && (
                     <MenuItem

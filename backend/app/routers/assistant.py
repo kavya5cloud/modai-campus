@@ -10,15 +10,17 @@ Event stream (one JSON object per `data:` line):
 
 import json
 import logging
+import re
 import uuid
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal, get_db
@@ -26,7 +28,7 @@ from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
 from app.models import Conversation, Membership, Message
 from app.services import agents as agent_registry
-from app.services import ai_ops, audit, platform, retrieval
+from app.services import ai_ops, audit, makers, pdf, platform, retrieval
 from app.services.documents import create_document
 from app.services.insights import document_gaps
 from app.services.llm import LLMError, get_llm
@@ -139,10 +141,11 @@ def send_message(
         raise NotFound("That assistant isn't available to you.")
     for did in body.scope.document_ids:
         require_document(db, did, member)
-    history = [
-        {"role": m.role, "content": m.content}
-        for m in db.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.created_at)).all()
-    ]
+    past = list(db.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.created_at)).all())
+    history = [{"role": m.role, "content": m.content} for m in past]
+    last = past[-1] if past and past[-1].role == "assistant" else None
+    # Platform health questions never turn into files.
+    making = makers.intent(body.content, last) if agent.scope != "none" else None
     # Retrieval query uses the recent user turns so follow-ups ("what about X?") keep context.
     recent_user = [h["content"] for h in history if h["role"] == "user"][-2:]
     query = " ".join([*recent_user, body.content])[-2000:]
@@ -166,29 +169,95 @@ def send_message(
         conv.title = body.content.strip().splitlines()[0][:80]
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
-    conv_id, ws_name, agent_key = conv.id, member.workspace.name, agent.key
+    conv_id, conv_title, ws_id, ws_name, agent_key = conv.id, conv.title, member.workspace_id, member.workspace.name, agent.key
     citations = [h.citation(i) for i, h in enumerate(hits, 1)]
     best = max((h.similarity for h in hits), default=None)
     llm = get_llm()
+    member_id, reply_id = member.id, uuid.uuid4()
+
+    def finish(content: str, cites: list[dict], provider: str) -> str:
+        with SessionLocal() as s:
+            s.add(Message(id=reply_id, conversation_id=conv_id, role="assistant", content=content, citations=cites, retrieval_score=best,
+                          provider=provider, agent=agent_key))
+            s.commit()
+        return _sse({"type": "done", "message_id": str(reply_id)})
+
+    def make() -> tuple[str, str, list[retrieval.Hit]] | None:
+        """Make the invoice or find the file asked for. None: answer normally (or write something new)."""
+        with SessionLocal() as s:
+            m = s.get(Membership, member_id)
+            try:
+                if making == "invoice":
+                    text, mark, used, inv = makers.make_invoice(s, m, llm, body.content, past, hits)
+                    if inv:
+                        audit.record(s, "invoice.created", actor=m.user, target_type="invoice", target_id=inv.id, workspace_id=m.workspace_id, details={"by": "assistant"})
+                    s.commit()
+                    return text, mark, used
+                if making == "invoice_change":
+                    if changed := makers.change_invoice(s, m, llm, body.content, last):
+                        audit.record(s, "invoice.updated", actor=m.user, target_type="invoice", target_id=changed[2].id, workspace_id=m.workspace_id,
+                                     details={"by": "assistant", "status": changed[2].status})
+                        s.commit()
+                        return changed[0], changed[1], []
+                    return None
+                if last and makers.refers_back(body.content):
+                    if inv := makers.last_invoice(s, m, last):
+                        return f"Here it is.\n\n[{inv.number}.pdf](/api/workspaces/{m.workspace_id}/invoices/{inv.id}/pdf)", makers.MADE, []
+                    return f"Here is my last answer as a PDF.\n\n{makers.message_pdf_link(m.workspace_id, last.id, conv_title)}", "pdf", []
+                if doc := makers.named_document(s, m, body.content):
+                    # "Export X as a PDF" wants the document; "a PDF summary of X" wants something new.
+                    if not re.search(r"\b(?:summar\w*|report|compar\w*|about|letter|proposal|review|analy\w*)\b", body.content.lower().replace(doc.title.lower(), "")):
+                        return (f"Here is **{doc.title}** as a PDF.\n\n[{pdf.filename(doc.title)}](/api/workspaces/{m.workspace_id}/documents/{doc.id}/pdf)", "pdf", [])
+            except AppError as exc:
+                s.rollback()
+                return exc.message, makers.MADE if making == "invoice_change" else llm.name, []
+            except DBAPIError as exc:
+                s.rollback()
+                if getattr(exc.orig, "sqlstate", None) != "42P01":  # undefined table
+                    raise
+                log.error("invoice tables are missing: run the migrations")
+                return "Invoices need a database update that hasn't been run yet. Ask your administrator to run the latest migration.", llm.name, []
+        return None
 
     def gen() -> Iterator[str]:
+        made = None
+        if making:
+            yield _sse({"type": "sources", "citations": [], "provider": llm.name, "agent": agent_key})
+            try:
+                made = make()
+            except Exception:  # noqa: BLE001 - the stream has started, so say so instead of breaking it
+                log.exception("could not make %s", making)
+                made = ("Something went wrong while making that, and nothing was saved. Please try again.", llm.name, [])
+        if made:
+            text, mark, used = made
+            cites = [h.citation(i) for i, h in enumerate(used, 1)]
+            if cites:
+                yield _sse({"type": "sources", "citations": cites, "provider": llm.name, "agent": agent_key})
+            yield _sse({"type": "delta", "text": text})
+            yield finish(text, cites, mark)
+            return
         yield _sse({"type": "sources", "citations": citations, "provider": llm.name, "agent": agent_key})
         parts: list[str] = []
+        if making == "pdf":
+            request_text = makers.topic(body.content)
+            writer = ai_ops.draft(llm, request_text, hits) if llm.generative else ai_ops.report(llm, request_text, hits)
+        else:
+            writer = None
         try:
-            for text in ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”.",
+            for text in writer or ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”.",
                                       agent_prompt=agent.prompt, live_context=live_context):
                 parts.append(text)
                 yield _sse({"type": "delta", "text": text})
         except LLMError as exc:
             parts.append(f"\n\n_{exc}_")
             yield _sse({"type": "error", "message": str(exc)})
+            writer = None
         content = "".join(parts).strip() or "_No response._"
-        with SessionLocal() as s:
-            m = Message(conversation_id=conv_id, role="assistant", content=content, citations=citations, retrieval_score=best,
-                        provider=llm.name, agent=agent_key)
-            s.add(m)
-            s.commit()
-            yield _sse({"type": "done", "message_id": str(m.id)})
+        if writer:
+            link = "\n\n" + makers.message_pdf_link(ws_id, reply_id, _title_from_markdown(makers.body_only(content), conv_title)[0])
+            content += link
+            yield _sse({"type": "delta", "text": link})
+        yield finish(content, citations, "pdf" if writer else llm.name)
 
     return _stream(gen())
 
@@ -206,6 +275,22 @@ def save_message_as_document(message_id: uuid.UUID, member: Membership = Depends
     title, body = _title_from_markdown(body, conv.title)
     doc = create_document(db, member, title=title, content_md=body)
     return {"id": str(doc.id), "title": doc.title}
+
+
+@router.get("/messages/{message_id}/pdf")
+def message_pdf(message_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    m = db.get(Message, message_id)
+    if not m or m.role != "assistant":
+        raise NotFound("Message not found.")
+    conv = _conversation(db, member, m.conversation_id)
+    title, body = _title_from_markdown(makers.body_only(m.content), conv.title)
+    if m.citations:
+        body += "\n\n## Sources\n\n" + "\n".join(f"{c['n']}. {c['title']}" + (f" (p. {c['page']})" if c.get("page") else "") for c in m.citations)
+    try:
+        data = pdf.from_markdown(title, body, f"{member.workspace.name} · {m.created_at:%d %B %Y}")
+    except pdf.PDFError as exc:
+        raise AppError(str(exc)) from exc
+    return Response(data, media_type="application/pdf", headers=pdf.headers(title))
 
 
 # ---------------------------------------------------------------- actions

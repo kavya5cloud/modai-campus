@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from app.core.emails import CampusEmail
 from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
 from app.models import Comment, Document, DocumentShare, DocumentVersion, Folder, Membership, Project, User
-from app.services import activity, tasks
+from app.services import activity, pdf, tasks
 from app.services.documents import (
     BUILTIN_TEMPLATES,
     create_document,
@@ -175,6 +176,16 @@ def delete_document(document_id: uuid.UUID, member: Membership = Depends(workspa
 
 class VersionIn(BaseModel):
     label: str = Field(min_length=1, max_length=200)
+
+
+@router.get("/documents/{document_id}/pdf")
+def document_pdf(document_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    doc = require_document(db, document_id, member)
+    try:
+        data = pdf.from_markdown(doc.title or "Untitled", doc.content_md or "", f"{member.workspace.name} · Version {doc.version} · {doc.updated_at:%d %B %Y}")
+    except pdf.PDFError as exc:
+        raise AppError(str(exc)) from exc
+    return Response(data, media_type="application/pdf", headers=pdf.headers(doc.title))
 
 
 @router.get("/documents/{document_id}/versions")

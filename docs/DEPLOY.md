@@ -245,7 +245,7 @@ cd backend && DATABASE_URL='<same value>' alembic upgrade head
 
 Run it again whenever an update adds a migration. To test locally with both services, run `vercel dev` from the repository root.
 
-If sign-in says "The database can't be reached", `DATABASE_URL` is missing or wrong (redeploy after changing it). If it says the database has no modAI tables, run the `alembic` command above.
+If sign-in says "The database can't be reached", `DATABASE_URL` is missing or wrong (redeploy after changing it). If it says the database is missing tables, run the `alembic` command above.
 
 Known limits:
 - The backend sees Vercel's servers as the client, so audit IP addresses and the sign-in rate limit apply to Vercel's addresses instead of each person's.
@@ -255,7 +255,26 @@ Known limits:
 
 Large files, long AI answers and fully on-campus data work best with the on-premise install (section 2).
 
-## 13. Connect AI agents (MCP)
+## 13. Invoices and PDFs
+
+Ask the assistant in plain language, or use the **Invoices** page:
+
+- "Create an invoice for Acme Corp: 10 hours of design at ₹2,000, 18% GST, due in 15 days", then "add 10% discount" or "mark it as paid".
+- "Turn that into a PDF", "Export the Leave policy as a PDF", "Write a PDF report on onboarding".
+
+An admin should first fill in **Invoices → Business details** (name, address, tax number, payment details, currency, default tax and terms). These are printed on every new invoice.
+
+What to know:
+
+- **It works without a language model**, using ordinary phrasing like the example above. With a model connected it also understands looser requests and can look up a rate in your documents.
+- **Amounts are calculated in code with exact decimals, never by the model.** A price has to appear in the request or in a document the person can read, otherwise the assistant asks for it.
+- Invoices start as drafts. Only drafts can be edited or deleted; after that they are marked sent, paid or void, so the numbering keeps its record. Every workspace member can see that workspace's invoices, and editors can create them.
+- PDFs are made on the server when someone downloads them. Nothing is sent to an outside service and no file is stored.
+- modAI doesn't email invoices or take payments. Check with your accountant that the layout meets your tax rules (for example, Indian GST invoices may need HSN/SAC codes and a CGST/SGST split, which you'd type into the item descriptions or notes).
+
+This feature adds two tables (migration `0005`). Run the migrations after updating; until then everything else keeps working.
+
+## 14. Connect AI agents (MCP)
 
 modAI includes a Model Context Protocol server at `/api/mcp` on the same address as the web app (streamable HTTP, JSON responses). Agents use it to search, ask, read and write your knowledge without anything leaving your network.
 
@@ -268,7 +287,7 @@ modAI includes a Model Context Protocol server at `/api/mcp` on the same address
 
    Other MCP clients take the same URL and header; the settings page shows a ready-to-paste JSON block.
 
-Tools: `list_workspaces`, `search_knowledge`, `ask`, `list_documents`, `read_document`, plus `create_document` and `update_document` for write tokens. `update_document` takes the `base_version` the agent read, so it never overwrites someone's newer edit, and every save stays in the page's history.
+Tools: `list_workspaces`, `search_knowledge`, `ask`, `list_documents`, `read_document`, `list_invoices`, `export_pdf`, plus `create_document`, `update_document` and `create_invoice` for write tokens. `update_document` takes the `base_version` the agent read, so it never overwrites someone's newer edit, and every save stays in the page's history.
 
 What IT should know:
 

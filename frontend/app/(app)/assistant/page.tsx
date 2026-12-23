@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Download, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ReceiptText, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
 import { api, stream, type Citation, type Collection } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
@@ -27,7 +27,8 @@ const SUGGESTIONS = [
   "Summarize what we know about our customers",
   "What decisions were made recently?",
   "Which open questions appear across our documents?",
-  "Draft a project update from recent work",
+  "Write a PDF report on our recent work",
+  "Create an invoice for Acme Corp: 10 hours of design at $50 an hour, due in 15 days",
 ];
 
 function Assistant() {
@@ -50,6 +51,7 @@ function Assistant() {
   const [scopeOpen, setScopeOpen] = useState(false);
   const [tool, setTool] = useState<null | "report" | "draft" | "compare" | "extract">(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const autoSent = useRef(false);
 
   useEffect(() => {
@@ -235,13 +237,18 @@ function Assistant() {
                             <Markdown text={m.content} citations={m.citations} streaming={m.streaming} />
                           ) : (
                             <p className="flex items-center gap-2.5 py-1 text-sm text-faint">
-                              <Spinner className="h-3.5 w-3.5" /> Searching your workspace…
+                              <Spinner className="h-3.5 w-3.5" /> Working on it…
                             </p>
                           )}
                           <SourceList citations={m.citations} />
                           {!m.streaming && m.content && (
                             <div className="mt-3 flex gap-1 border-t border-line pt-3">
                               <CopyButton text={m.content} />
+                              {m.id && !/\]\(\/api\/[^)]+\/pdf\)/.test(m.content) && (
+                                <a href={`/api${ws(`/assistant/messages/${m.id}/pdf`)}`} download className="inline-flex h-7 items-center gap-1.5 px-3 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink">
+                                  <Download size={13} /> PDF
+                                </a>
+                              )}
                               {canEdit && m.id && (
                                 <Button
                                   size="sm"
@@ -273,6 +280,17 @@ function Assistant() {
             <div className="-mx-6 mb-3 flex items-center gap-1.5 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
               <ToolChip icon={<ScrollText size={13} />} onClick={() => setTool("report")}>Report</ToolChip>
               {canEdit && <ToolChip icon={<PenLine size={13} />} onClick={() => setTool("draft")}>Draft document</ToolChip>}
+              {canEdit && (
+                <ToolChip
+                  icon={<ReceiptText size={13} />}
+                  onClick={() => {
+                    setInput("Create an invoice for ");
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Invoice
+                </ToolChip>
+              )}
               <ToolChip icon={<GitCompareArrows size={13} />} onClick={() => setTool("compare")}>Compare</ToolChip>
               <ToolChip icon={<Table2 size={13} />} onClick={() => setTool("extract")}>Extract</ToolChip>
               <span aria-hidden className="mx-1 h-4 w-px bg-line-strong" />
@@ -293,6 +311,7 @@ function Assistant() {
               className="flex items-end gap-2 border border-line-strong/80 bg-white/[0.03] p-2 transition-colors hover:border-line-strong focus-within:border-ink/70"
             >
               <textarea
+                ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -302,7 +321,7 @@ function Assistant() {
                   }
                 }}
                 rows={1}
-                placeholder="Ask about your workspace…"
+                placeholder="Ask a question, or ask for an invoice or a PDF…"
                 className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-relaxed outline-none placeholder:text-faint [field-sizing:content]"
                 aria-label="Message"
               />

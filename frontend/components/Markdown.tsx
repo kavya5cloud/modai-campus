@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { BadgeCheck, BookOpen, FileText } from "lucide-react";
+import { BadgeCheck, BookOpen, Download, FileText } from "lucide-react";
 import type { Citation } from "@/lib/api";
 import { cx } from "./ui";
 
@@ -27,7 +27,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
       ], streaming && "ai-caret")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        urlTransform={(url) => (url.startsWith("cite:") ? url : /^(https?:|mailto:|\/)/.test(url) ? url : "")}
+        urlTransform={(url) => (url.startsWith("cite:") ? url : /^(https?:|mailto:|\/(?!\/))/.test(url) ? url : "")}
         components={{
           a({ href, children }) {
             if (href?.startsWith("cite:")) {
@@ -43,6 +43,19 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
                 </Link>
               );
             }
+            if (href?.startsWith("/api/") && href.endsWith("/pdf")) {
+              return (
+                <a href={href} download className="not-prose group my-1 inline-flex max-w-full items-center gap-3.5 border border-line-strong bg-white/[0.04] py-3 pl-3.5 pr-4 text-ink !no-underline transition-colors hover:border-ink/60 hover:bg-white/[0.08]">
+                  <FileText size={20} strokeWidth={1.4} className="shrink-0 text-muted" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-medium leading-snug">{children}</span>
+                    <span className="block text-[12px] leading-snug text-muted">Download PDF</span>
+                  </span>
+                  <Download size={15} strokeWidth={1.6} className="ml-3 shrink-0 text-muted transition-colors group-hover:text-ink" aria-hidden />
+                </a>
+              );
+            }
+            if (href?.startsWith("/") && !href.startsWith("/api/")) return <Link href={href}>{children}</Link>;
             return (
               <a href={href} target="_blank" rel="noreferrer noopener">
                 {children}

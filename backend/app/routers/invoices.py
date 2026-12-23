@@ -1,0 +1,119 @@
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import Response
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.errors import AppError, Conflict, NotFound
+from app.deps import workspace_member
+from app.models import Invoice, Membership
+from app.services import audit, invoices, pdf
+from app.services.permissions import require_role
+
+router = APIRouter(prefix="/api/workspaces/{workspace_id}/invoices", tags=["invoices"])
+
+
+def _invoice(db: Session, member: Membership, invoice_id: uuid.UUID) -> Invoice:
+    inv = db.get(Invoice, invoice_id)
+    if not inv or inv.workspace_id != member.workspace_id:
+        raise NotFound("Invoice not found.")
+    return inv
+
+
+def _pdf(inv: Invoice) -> bytes:
+    try:
+        return invoices.to_pdf(inv)
+    except pdf.PDFError as exc:
+        raise AppError(str(exc)) from exc
+
+
+@router.get("")
+def list_invoices(status: Literal["draft", "sent", "paid", "void"] | None = None, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    q = select(Invoice).where(Invoice.workspace_id == member.workspace_id)
+    if status:
+        q = q.where(Invoice.status == status)
+    return [invoices.out(i, full=False) for i in db.scalars(q.order_by(Invoice.created_at.desc()).limit(500)).all()]
+
+
+@router.get("/profile")
+def get_profile(member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    p = invoices.get_profile(db, member.workspace_id)
+    return {**p.model_dump(mode="json"), "workspace_name": member.workspace.name}
+
+
+@router.put("/profile")
+def put_profile(body: invoices.Profile, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    # Bank details go here, so this needs more than the editor role.
+    require_role(member, "admin")
+    row = invoices.profile_row(db, member.workspace_id, lock=True)
+    row.data = body.model_dump(mode="json")
+    audit.record(db, "invoice.profile_updated", actor=member.user, target_type="workspace", target_id=member.workspace_id,
+                 workspace_id=member.workspace_id, request=request)
+    db.commit()
+    return body.model_dump(mode="json")
+
+
+@router.post("", status_code=201)
+def create_invoice(body: invoices.InvoiceData, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    inv = invoices.create(db, member, body)
+    audit.record(db, "invoice.created", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id, request=request)
+    db.commit()
+    return invoices.out(inv)
+
+
+@router.get("/{invoice_id}")
+def get_invoice(invoice_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    return invoices.out(_invoice(db, member, invoice_id))
+
+
+@router.put("/{invoice_id}")
+def update_invoice(invoice_id: uuid.UUID, body: invoices.InvoiceData, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    inv = invoices.update(db, _invoice(db, member, invoice_id), body)
+    db.commit()
+    return invoices.out(inv)
+
+
+class StatusIn(BaseModel):
+    status: Literal["draft", "sent", "paid", "void"]
+
+
+@router.post("/{invoice_id}/status")
+def change_status(invoice_id: uuid.UUID, body: StatusIn, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    inv = _invoice(db, member, invoice_id)
+    before = inv.status
+    invoices.set_status(db, inv, body.status)
+    audit.record(db, "invoice.status_changed", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id,
+                 request=request, details={"from": before, "to": inv.status})
+    db.commit()
+    return invoices.out(inv)
+
+
+@router.delete("/{invoice_id}", status_code=204)
+def delete_invoice(invoice_id: uuid.UUID, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    inv = _invoice(db, member, invoice_id)
+    if inv.status != "draft":
+        raise Conflict("Only drafts can be deleted. Mark this one void instead, so the record stays.")
+    audit.record(db, "invoice.deleted", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id,
+                 request=request, details={"number": inv.number})
+    db.delete(inv)
+    db.commit()
+
+
+@router.get("/{invoice_id}/pdf")
+def invoice_pdf(invoice_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    inv = _invoice(db, member, invoice_id)
+    return Response(_pdf(inv), media_type="application/pdf", headers=pdf.headers(inv.number))
+
+
+@router.get("/{invoice_id}/preview.png")
+def invoice_preview(invoice_id: uuid.UUID, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    """The first page exactly as it prints."""
+    return Response(pdf.first_page_png(_pdf(_invoice(db, member, invoice_id))), media_type="image/png", headers={"Cache-Control": "private, no-store"})

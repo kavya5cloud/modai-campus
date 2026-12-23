@@ -1,18 +1,21 @@
 """Database models. Every workspace-owned row carries workspace_id so queries can be isolated."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -351,6 +354,39 @@ class Message(Base):
     provider: Mapped[str | None] = mapped_column(String(50))
     agent: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = ts()
+
+
+# ---------------------------------------------------------------- invoices
+
+
+class BillingProfile(Base):
+    """What a workspace prints on its invoices, and its running invoice number."""
+
+    __tablename__ = "billing_profiles"
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+    next_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class Invoice(Base):
+    """`data` is the whole invoice; the other columns repeat what lists filter and sort on."""
+
+    __tablename__ = "invoices"
+    __table_args__ = (UniqueConstraint("workspace_id", "number"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    number: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="draft", nullable=False)  # draft | sent | paid | void
+    customer_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    total: Mapped[Decimal] = mapped_column(Numeric(16, 2), nullable=False)
+    issue_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    data: Mapped[dict] = mapped_column(JSONType, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = ts()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
 # ---------------------------------------------------------------- workflows

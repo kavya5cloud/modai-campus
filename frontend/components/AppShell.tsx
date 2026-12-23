@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   Plus,
+  ReceiptText,
   Search,
   Settings,
   Sparkles,
@@ -38,6 +39,7 @@ const NAV = [
   { href: "/hub", label: "Knowledge Hub", icon: Landmark },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/assistant", label: "AI Assistant", icon: Sparkles },
+  { href: "/invoices", label: "Invoices", icon: ReceiptText },
   { href: "/workflows", label: "Workflows", icon: Workflow },
   { href: "/review", label: "Review", icon: BadgeCheck },
 ];

@@ -47,6 +47,13 @@ def _decode(data: bytes) -> str:
 
 
 def extract_pdf(data: bytes) -> Extracted:
+    from app.services.pdf import LOCK  # PyMuPDF must not run in two threads at once
+
+    with LOCK:
+        return _extract_pdf(data)
+
+
+def _extract_pdf(data: bytes) -> Extracted:
     import pymupdf
 
     try:
