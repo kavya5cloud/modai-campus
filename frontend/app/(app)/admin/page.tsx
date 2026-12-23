@@ -99,7 +99,7 @@ function Overview() {
             {slots.map((p) => (
               <div key={p.hour} className="group relative flex-1">
                 <div className="w-full rounded-t-[2px] bg-ink/80 group-hover:bg-ink" style={{ height: `${p.answers ? (p.answers / max) * 120 + 2 : 1}px`, opacity: p.answers ? 1 : 0.25 }} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] text-white group-hover:block">
+                <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] text-on-ink group-hover:block">
                   {new Date(p.hour).getHours()}:00 · {p.answers} · {ms(p.p50_ms)}
                 </span>
               </div>
@@ -423,7 +423,7 @@ function Audit() {
         </Select>
         <Button variant="ghost" onClick={() => ev.reload()}><RefreshCw size={13} /></Button>
         <span className="flex-1" />
-        <a href={`/api/admin/audit/export?${qs}`} className="inline-flex h-10 items-center gap-1.5 rounded-[9px] px-4 text-sm ring-1 ring-line-strong hover:bg-subtle"><Download size={14} /> Export CSV</a>
+        <a href={`/api/admin/audit/export?${qs}`} className="inline-flex h-10 items-center gap-1.5 rounded-[3px] px-4 text-sm ring-1 ring-line-strong hover:bg-subtle"><Download size={14} /> Export CSV</a>
       </div>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-[13px]">

@@ -1,8 +1,8 @@
 export const PROJECT_COLORS: Record<string, string> = {
-  slate: "#6a675f",
-  sage: "#2f5d50",
-  ocean: "#2c5d84",
-  clay: "#a0553a",
-  plum: "#6b4a7a",
-  amber: "#9a6512",
+  slate: "#a9a69e",
+  sage: "#7fb2a1",
+  ocean: "#86acd3",
+  clay: "#d9937a",
+  plum: "#b79ac6",
+  amber: "#d8ab5e",
 };

@@ -68,7 +68,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/20 p-4 pt-[14vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[14vh]" onMouseDown={onClose}>
       <div className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-float" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search size={16} className="text-faint" />

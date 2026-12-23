@@ -173,7 +173,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
             className="max-h-32 flex-1 resize-none bg-transparent px-1 text-sm outline-none placeholder:text-faint"
             aria-label="Ask about this document"
           />
-          <button className="rounded-full bg-ink p-1.5 text-white disabled:opacity-40" disabled={!question.trim() || busy} aria-label="Send">
+          <button className="rounded-full bg-ink p-1.5 text-on-ink disabled:opacity-40" disabled={!question.trim() || busy} aria-label="Send">
             <ArrowUp size={14} />
           </button>
         </div>

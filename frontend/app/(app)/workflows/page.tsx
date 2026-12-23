@@ -7,7 +7,7 @@ import { ChevronRight, Play, Plus, Trash2, Workflow as WorkflowIcon } from "luci
 import { api } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
-import { Dither } from "@/components/Dither";
+import { Aurora } from "@/components/Aurora";
 import { DocPicker } from "@/components/DocPicker";
 import { RunStatus, type Run, type Workflow } from "@/components/WorkflowBits";
 import { Button, Card, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Textarea } from "@/components/ui";
@@ -52,11 +52,11 @@ export default function WorkflowsPage() {
             <article key={w.id} className="group flex flex-col">
               <button
                 onClick={() => canEdit && setRunning(w)}
-                className="relative block h-40 overflow-hidden rounded-[3px] bg-[#e9eee2]"
+                className="relative block h-40 overflow-hidden rounded-[3px] bg-subtle"
                 aria-label={`Run ${w.name}`}
                 tabIndex={-1}
               >
-                <Dither seed={w.name} light={0.8} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
+                <Aurora seed={w.name} intensity={0.9} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
               </button>
               <div className="mt-3 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
                 <span>

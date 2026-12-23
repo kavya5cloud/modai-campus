@@ -178,7 +178,7 @@ function Assistant() {
                         key={a.key}
                         onClick={() => setAgentKey(a.key)}
                         title={a.description}
-                        className={cx("rounded-full px-3 py-1 text-xs ring-1", agent?.key === a.key ? "bg-ink text-white ring-ink" : "text-muted ring-line-strong hover:text-ink")}
+                        className={cx("rounded-full px-3 py-1 text-xs ring-1", agent?.key === a.key ? "bg-ink text-on-ink ring-ink" : "text-muted ring-line-strong hover:text-ink")}
                       >
                         {a.name}
                       </button>
@@ -282,7 +282,7 @@ function Assistant() {
                 className="max-h-40 min-h-[28px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[15px] outline-none placeholder:text-faint [field-sizing:content]"
                 aria-label="Message"
               />
-              <button className="rounded-xl bg-accent p-2 text-white hover:bg-accent-strong disabled:opacity-40" disabled={!input.trim() || busy} aria-label="Send">
+              <button className="rounded-xl bg-accent p-2 text-on-ink hover:bg-accent-strong disabled:opacity-40" disabled={!input.trim() || busy} aria-label="Send">
                 {busy ? <Spinner className="h-4 w-4 border-white/40 border-t-white" /> : <ArrowUp size={16} />}
               </button>
             </form>

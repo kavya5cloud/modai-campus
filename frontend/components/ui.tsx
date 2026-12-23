@@ -19,12 +19,12 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
     <button
       ref={ref}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-[9px] font-normal transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 rounded-[3px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
         size === "sm" ? "h-7 px-3 text-xs" : "h-10 px-5 text-[14px]",
-        variant === "primary" && "bg-ink text-white hover:bg-[#33332f]",
-        variant === "secondary" && "bg-surface text-ink ring-1 ring-line-strong hover:bg-subtle",
+        variant === "primary" && "bg-ink text-on-ink hover:bg-ink/85",
+        variant === "secondary" && "bg-white/[0.06] text-ink ring-1 ring-white/15 hover:bg-white/[0.11]",
         variant === "ghost" && "text-muted hover:bg-hover hover:text-ink",
-        variant === "danger" && "bg-surface text-danger ring-1 ring-line hover:bg-danger-soft",
+        variant === "danger" && "bg-white/[0.03] text-danger ring-1 ring-line-strong hover:bg-danger-soft",
         className,
       )}
       {...props}
@@ -40,7 +40,7 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     <input
       ref={ref}
       className={cx(
-        "h-10 w-full rounded-lg border border-line-strong/70 bg-surface px-3.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink focus:outline-none",
+        "h-10 w-full rounded-[3px] border border-line-strong/80 bg-white/[0.03] px-3.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink focus:outline-none",
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
       <textarea
         ref={ref}
         className={cx(
-          "w-full rounded-lg border border-line-strong/70 bg-surface px-3.5 py-2.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink focus:outline-none",
+          "w-full rounded-[3px] border border-line-strong/80 bg-white/[0.03] px-3.5 py-2.5 text-sm transition-colors placeholder:text-faint hover:border-line-strong focus:border-ink focus:outline-none",
           className,
         )}
         {...props}
@@ -67,14 +67,14 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       {...props}
-      className={cx("h-10 rounded-lg border border-line-strong/70 bg-surface px-3 text-sm hover:border-line-strong focus:border-ink focus:outline-none", props.className)}
+      className={cx("h-10 rounded-[3px] border border-line-strong/80 bg-surface px-3 text-sm hover:border-line-strong focus:border-ink focus:outline-none", props.className)}
     />
   );
 }
 
 export function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <span className="mb-2 block font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+    <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
       {children}
       {hint && <span className="ml-1.5 normal-case tracking-normal text-faint">{hint}</span>}
     </span>
@@ -161,12 +161,12 @@ export function Modal({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-white/60 p-4 pt-[12vh] backdrop-blur-[3px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-[3px]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("w-full overflow-hidden rounded-xl bg-surface shadow-float ring-1 ring-black/10", width)}
+        className={cx("w-full overflow-hidden rounded-xl bg-surface shadow-float ring-1 ring-line-strong", width)}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 pb-1 pt-5">

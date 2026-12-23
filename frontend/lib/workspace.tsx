@@ -33,7 +33,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         return pick ?? me.workspaces[0]?.id ?? null;
       });
     } catch {
-      router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      // Signed-out visitors to the root see the public home page; deep links go to sign-in and come back.
+      const path = window.location.pathname;
+      router.replace(path === "/" ? "/welcome" : `/login?next=${encodeURIComponent(path)}`);
     }
   }, [router]);
 

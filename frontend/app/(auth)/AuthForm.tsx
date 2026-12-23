@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Wordmark } from "@/components/Logo";
-import { Dither } from "@/components/Dither";
+import { Aurora } from "@/components/Aurora";
 import { Button, ErrorNote, Input, Label } from "@/components/ui";
 
 type Providers = { institution: string; local: boolean; registration: "open" | "domains" | "closed"; sso: { name: string; url: string } | null };
@@ -49,41 +49,45 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="flex min-h-screen">
-      <div className="sticky top-0 hidden h-screen w-[56%] flex-col border-r border-line p-12 lg:flex xl:p-16">
-        <Wordmark />
-        <div className="flex min-h-0 flex-1 flex-col justify-end pt-14">
-          <h2 className="font-serif leading-[0.98]" style={{ fontSize: "clamp(2.6rem, min(5.2vw, 8.4vh), 5rem)" }}>
-            Your knowledge. Connected.
-            <br />
-            <span className="text-faint">Your work. Intelligent.</span>
-          </h2>
-          <div className="relative mt-[clamp(1.5rem,5vh,3rem)] min-h-[88px] flex-1 basis-0 overflow-hidden rounded-[3px] bg-[#e9eee2]" style={{ maxHeight: 280 }}>
-            <Dither seed="modai-signin" className="absolute inset-0 h-full w-full" />
-          </div>
-          <div className="mt-4 flex justify-between font-mono text-[11.5px] uppercase tracking-[0.14em]">
-            <span>Knowledge workspace</span>
-            <span className="text-faint">Write · Research · Cite</span>
+      <Aurora seed="modai-hero-3" className="sticky top-0 hidden h-screen w-[56%] border-r border-line lg:block">
+        <div className="flex h-full flex-col p-12 xl:p-16">
+          <Link href="/welcome" aria-label="modAI home" className="self-start">
+            <Wordmark />
+          </Link>
+          <div className="flex min-h-0 flex-1 flex-col justify-end">
+            <h2 className="font-serif leading-[0.96]" style={{ fontSize: "clamp(2.8rem, min(5.6vw, 9vh), 5.6rem)" }}>
+              Your knowledge.
+              <br />
+              Connected.
+            </h2>
+            <p className="mt-6 max-w-[26rem] text-[1.05rem] leading-[1.5] text-ink/75">
+              Your work. Intelligent. An AI workspace that runs on your own campus servers.
+            </p>
+            <div className="mt-12 flex justify-between border-t border-white/15 pt-4 text-[11px] uppercase tracking-[0.16em] text-ink/60">
+              <span>Knowledge workspace</span>
+              <span>Write · Research · Cite</span>
+            </div>
           </div>
         </div>
-      </div>
+      </Aurora>
       <div className="flex flex-1 items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-[360px] space-y-5">
           <div className="mb-8 lg:hidden">
             <Wordmark />
           </div>
           <div className="pb-2">
-            <h1 className="font-serif text-[2.8rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
-            <p className="mt-4 font-mono text-[12px] text-faint">
+            <h1 className="font-serif text-[3rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
+            <p className="mt-4 text-[14px] text-muted">
               {mode === "signup" ? "Create your workspace in a few seconds." : `Sign in to ${providers?.institution && providers.institution !== "modAI" ? providers.institution : "your workspace"}.`}
             </p>
           </div>
           {ssoHref && (
             <>
-              <a href={ssoHref} className="flex h-11 w-full items-center justify-center rounded-[9px] bg-ink text-[14px] text-white transition-colors hover:bg-[#33332f]">
+              <a href={ssoHref} className="flex h-11 w-full items-center justify-center rounded-[3px] bg-ink text-[14px] font-medium text-on-ink transition-colors hover:bg-ink/85">
                 Continue with {providers!.sso!.name}
               </a>
               {!localHidden && (
-                <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+                <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-faint">
                   <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
                 </div>
               )}
@@ -92,7 +96,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {localHidden ? (
             <>
               <ErrorNote>{error}</ErrorNote>
-              <button type="button" onClick={() => setShowLocal(true)} className="w-full text-center font-mono text-[11.5px] text-faint hover:text-ink">
+              <button type="button" onClick={() => setShowLocal(true)} className="w-full text-center text-[12.5px] text-faint hover:text-ink">
                 Administrator sign-in
               </button>
             </>

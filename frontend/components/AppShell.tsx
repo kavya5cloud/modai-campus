@@ -189,16 +189,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <aside className="hidden w-[256px] shrink-0 border-r border-line bg-white md:block">{sidebar}</aside>
+      <aside className="hidden w-[256px] shrink-0 border-r border-line bg-canvas md:block">{sidebar}</aside>
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-white/60 backdrop-blur-[3px] md:hidden" onClick={() => setMobileOpen(false)}>
-          <aside className="h-full w-72 bg-white shadow-float" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[3px] md:hidden" onClick={() => setMobileOpen(false)}>
+          <aside className="h-full w-72 bg-canvas shadow-float" onClick={(e) => e.stopPropagation()}>
             {sidebar}
           </aside>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur md:hidden">
+        <div className="flex items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur md:hidden">
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 hover:bg-hover" aria-label="Open navigation">
             <Menu size={18} />
           </button>

@@ -152,7 +152,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
   return (
     <div className="flex h-full">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white/90 px-5 py-2.5 backdrop-blur-md">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-canvas/85 px-5 py-2.5 backdrop-blur-md">
           <Link href={project ? `/projects/${project.id}` : "/documents"} className="flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted transition hover:text-ink">
             <ArrowLeft size={15} /> {project?.name ?? "Documents"}
           </Link>
@@ -165,7 +165,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               <button
                 key={key}
                 onClick={() => setPanel(panel === key ? null : key)}
-                className={cx("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition", panel === key ? "bg-ink text-white" : "text-muted hover:bg-hover hover:text-ink")}
+                className={cx("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] transition", panel === key ? "bg-ink text-on-ink" : "text-muted hover:bg-hover hover:text-ink")}
                 aria-pressed={panel === key}
               >
                 {icon}
@@ -224,7 +224,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {canEdit && editor && (
-            <div className="sticky top-0 z-10 border-b border-line bg-white/90 px-6 py-1.5 backdrop-blur-md">
+            <div className="sticky top-0 z-10 border-b border-line bg-canvas/85 px-6 py-1.5 backdrop-blur-md">
               <div className="mx-auto max-w-3xl">
                 <Toolbar editor={editor} />
               </div>

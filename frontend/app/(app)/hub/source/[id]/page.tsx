@@ -31,7 +31,7 @@ export default function HubSource({ params }: { params: Promise<{ id: string }> 
             description={data.summary ?? undefined}
             actions={
               data.filename && (
-                <a href={`/api/hub/sources/${data.id}/download`} className="inline-flex h-10 items-center gap-1.5 rounded-[9px] px-5 text-[14px] ring-1 ring-line-strong hover:bg-subtle">
+                <a href={`/api/hub/sources/${data.id}/download`} className="inline-flex h-10 items-center gap-1.5 rounded-[3px] px-5 text-[14px] ring-1 ring-line-strong hover:bg-subtle">
                   <Download size={15} /> Download
                 </a>
               )

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
-/** The modAI wordmark (supplied artwork, recoloured to ink). Height drives size; width follows the 254:73 artwork. */
-export function BrandLogo({ height = 22, light = false, className }: { height?: number; light?: boolean; className?: string }) {
+/** The modAI wordmark (supplied artwork, white on the dark theme; pass light={false} for the black version). Height drives size; width follows the 254:73 artwork. */
+export function BrandLogo({ height = 22, light = true, className }: { height?: number; light?: boolean; className?: string }) {
   return (
     <img
       src={light ? "/brand/modai-logo-white.png" : "/brand/modai-logo-black.png"}
@@ -14,7 +14,7 @@ export function BrandLogo({ height = 22, light = false, className }: { height?: 
   );
 }
 
-export function Wordmark({ light }: { light?: boolean }) {
+export function Wordmark({ light = true }: { light?: boolean }) {
   return <BrandLogo height={26} light={light} />;
 }
 
@@ -23,7 +23,7 @@ export function WorkspaceMark({ name, size = 26 }: { name: string; size?: number
   return (
     <span
       aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-md border border-line font-mono text-[11px] uppercase text-muted"
+      className="flex shrink-0 items-center justify-center rounded-[3px] border border-line font-mono text-[11px] uppercase text-muted"
       style={{ width: size, height: size }}
     >
       {name.trim()[0] ?? "·"}

@@ -75,7 +75,7 @@ export default function SourcePage() {
               <RefreshCw size={15} /> Retry
             </Button>
           )}
-          <Link href={`/assistant?source=${s.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-white hover:bg-accent-strong">
+          <Link href={`/assistant?source=${s.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-on-ink hover:bg-accent-strong">
             <Sparkles size={15} /> Ask about this file
           </Link>
         </div>

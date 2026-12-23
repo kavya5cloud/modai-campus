@@ -29,7 +29,7 @@ export function DocPicker({ value, onChange, max }: { value: string[]; onChange:
               onClick={() => toggle(d.id)}
               className={cx("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-subtle", value.includes(d.id) && "bg-accent-soft/60")}
             >
-              <span className={cx("flex h-4 w-4 items-center justify-center rounded border", value.includes(d.id) ? "border-accent bg-accent text-white" : "border-line-strong")}>
+              <span className={cx("flex h-4 w-4 items-center justify-center rounded border", value.includes(d.id) ? "border-accent bg-accent text-on-ink" : "border-line-strong")}>
                 {value.includes(d.id) && <Check size={11} />}
               </span>
               <span className="truncate">{d.title}</span>

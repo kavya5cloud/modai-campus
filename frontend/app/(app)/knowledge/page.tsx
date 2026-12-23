@@ -353,7 +353,7 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
                 type="button"
                 key={r.key}
                 onClick={() => setRoles(toggle(roles, r.key))}
-                className={cx("rounded-full px-3 py-1 text-sm ring-1", roles.includes(r.key) ? "bg-ink text-white ring-ink" : "ring-line-strong hover:bg-subtle")}
+                className={cx("rounded-full px-3 py-1 text-sm ring-1", roles.includes(r.key) ? "bg-ink text-on-ink ring-ink" : "ring-line-strong hover:bg-subtle")}
               >
                 {r.label}
               </button>

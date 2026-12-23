@@ -13,7 +13,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
   // Turn [1] / [2][3] into markdown links with a cite: scheme we render as chips.
   const linked = text.replace(/\[(\d{1,2})\](?!\()/g, (m, n) => (byN.has(Number(n)) ? `[${n}](cite:${n})` : m));
   return (
-    <div className={cx("prose prose-sm max-w-none prose-headings:font-semibold prose-a:text-accent prose-pre:bg-[#1f1f1d] prose-table:text-sm", streaming && "ai-caret")}>
+    <div className={cx("prose prose-sm prose-invert max-w-none prose-headings:font-semibold prose-a:text-accent prose-pre:bg-subtle prose-table:text-sm", streaming && "ai-caret")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={(url) => (url.startsWith("cite:") ? url : /^(https?:|mailto:|\/)/.test(url) ? url : "")}
@@ -26,7 +26,7 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
                 <Link
                   href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
                   title={`${c.title}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
-                  className="mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded bg-accent-soft px-1 align-[1px] text-[10.5px] font-semibold text-accent no-underline hover:bg-accent hover:text-white"
+                  className="mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded bg-accent-soft px-1 align-[1px] text-[10.5px] font-semibold text-accent no-underline hover:bg-accent hover:text-on-ink"
                 >
                   {c.n}
                 </Link>

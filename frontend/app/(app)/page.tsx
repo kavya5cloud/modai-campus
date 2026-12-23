@@ -10,7 +10,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { DocumentList } from "@/components/DocumentList";
 import { NewDocumentButton } from "@/components/NewDocument";
 import { EmptyState, Skeleton, cx } from "@/components/ui";
-import { Dither } from "@/components/Dither";
+import { Aurora } from "@/components/Aurora";
 
 type Insights = {
   stats: { documents: number; projects: number; files_ready: number; files_processing: number; files_failed: number };
@@ -118,10 +118,10 @@ export default function HomePage() {
               e.preventDefault();
               if (ask.trim()) router.push(`/assistant?q=${encodeURIComponent(ask)}`);
             }}
-            className="relative h-[300px] overflow-hidden rounded-[3px] bg-[#e9eee2] sm:h-[340px]"
+            className="relative h-[300px] overflow-hidden rounded-[3px] bg-subtle sm:h-[340px]"
           >
-            <Dither seed={workspace.id} className="absolute inset-0 h-full w-full" />
-            <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-lg bg-white/95 px-4 py-3 backdrop-blur sm:inset-x-8 sm:bottom-8">
+            <Aurora seed={workspace.id} className="absolute inset-0 h-full w-full" />
+            <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-lg bg-canvas/90 px-4 py-3 backdrop-blur sm:inset-x-8 sm:bottom-8">
               <Sparkles size={16} strokeWidth={1.5} className="text-accent" />
               <input
                 value={ask}
@@ -130,7 +130,7 @@ export default function HomePage() {
                 className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint"
                 aria-label="Ask modAI"
               />
-              <button aria-label="Ask" className={cx("flex h-8 w-8 items-center justify-center rounded-md transition", ask.trim() ? "bg-ink text-white" : "text-faint")}>
+              <button aria-label="Ask" className={cx("flex h-8 w-8 items-center justify-center rounded-md transition", ask.trim() ? "bg-ink text-on-ink" : "text-faint")}>
                 <ArrowUpRight size={16} strokeWidth={1.5} />
               </button>
             </div>
