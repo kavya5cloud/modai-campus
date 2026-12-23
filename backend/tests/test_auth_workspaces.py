@@ -1,4 +1,4 @@
-from tests.conftest import make_client, signup, team
+from tests.conftest import OTHER_PASSWORD, TEST_PASSWORD, make_client, signup, team
 
 
 def test_register_login_logout_flow():
@@ -11,22 +11,22 @@ def test_register_login_logout_flow():
     assert c.get("/api/auth/me").status_code == 401
 
     c2 = make_client()
-    assert c2.post("/api/auth/login", json={"email": "ada@example.com", "password": "wrong-password"}).status_code == 401
-    assert c2.post("/api/auth/login", json={"email": "ADA@example.com", "password": "correct-horse-battery"}).status_code == 200
+    assert c2.post("/api/auth/login", json={"email": "ada@example.com", "password": OTHER_PASSWORD}).status_code == 401
+    assert c2.post("/api/auth/login", json={"email": "ADA@example.com", "password": TEST_PASSWORD}).status_code == 200
     assert c2.get("/api/auth/me").status_code == 200
 
 
 def test_duplicate_email_and_weak_password_rejected():
     signup()
     c = make_client()
-    assert c.post("/api/auth/register", json={"email": "ada@example.com", "name": "X", "password": "longenough1"}).status_code == 409
-    assert c.post("/api/auth/register", json={"email": "b@example.com", "name": "X", "password": "short"}).status_code == 422
+    assert c.post("/api/auth/register", json={"email": "ada@example.com", "name": "X", "password": OTHER_PASSWORD}).status_code == 409
+    assert c.post("/api/auth/register", json={"email": "b@example.com", "name": "X", "password": OTHER_PASSWORD[:5]}).status_code == 422
 
 
 def test_login_rate_limited():
     signup()
     c = make_client()
-    codes = [c.post("/api/auth/login", json={"email": "ada@example.com", "password": "nope-nope"}).status_code for _ in range(12)]
+    codes = [c.post("/api/auth/login", json={"email": "ada@example.com", "password": OTHER_PASSWORD}).status_code for _ in range(12)]
     assert 429 in codes
 
 

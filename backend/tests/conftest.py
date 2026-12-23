@@ -1,7 +1,10 @@
 import os
+import secrets
 import tempfile
 
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://modai:modai@localhost:5432/modai_test")
+# Point DATABASE_URL at a throwaway database. With no password in the URL, the
+# driver reads PGPASSWORD (or ~/.pgpass), so no credential lives in the repo.
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://modai@localhost:5432/modai_test")
 os.environ["TASK_BACKEND"] = "sync"
 os.environ["LLM_PROVIDER"] = "local"
 os.environ["EMBEDDING_PROVIDER"] = "hash"
@@ -17,6 +20,10 @@ from sqlalchemy import text  # noqa: E402
 from app.core.db import Base, engine  # noqa: E402
 from app.core.security import login_limiter  # noqa: E402
 from app.main import app  # noqa: E402
+
+# Test accounts get a fresh random password on every run.
+TEST_PASSWORD = secrets.token_urlsafe(18)
+OTHER_PASSWORD = secrets.token_urlsafe(18)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -47,7 +54,8 @@ def make_client() -> TestClient:
     return c
 
 
-def signup(name="Ada Lovelace", email=None, password="correct-horse-battery"):
+def signup(name="Ada Lovelace", email=None, password=None):
+    password = password or TEST_PASSWORD
     c = make_client()
     email = email or f"{name.split()[0].lower()}@example.com"
     r = c.post("/api/auth/register", json={"email": email, "name": name, "password": password})

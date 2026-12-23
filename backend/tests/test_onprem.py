@@ -7,14 +7,14 @@ import pytest
 
 from app.core.config import get_settings
 from app.services import llm as llm_mod
-from tests.conftest import make_client, signup
+from tests.conftest import TEST_PASSWORD, make_client, signup
 
 
 def test_campus_internal_email_domains_accepted():
     c, _ = signup("Asha Rao", email="Asha@Campus.Local")
     assert c.get("/api/auth/me").json()["user"]["email"] == "asha@campus.local"
-    assert make_client().post("/api/auth/login", json={"email": "Asha@campus.local", "password": "correct-horse-battery"}).status_code == 200
-    bad = make_client().post("/api/auth/register", json={"email": "asha@", "name": "X", "password": "correct-horse-battery"})
+    assert make_client().post("/api/auth/login", json={"email": "Asha@campus.local", "password": TEST_PASSWORD}).status_code == 200
+    bad = make_client().post("/api/auth/register", json={"email": "asha@", "name": "X", "password": TEST_PASSWORD})
     assert bad.status_code == 422
 
 

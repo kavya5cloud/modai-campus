@@ -19,7 +19,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal, engine
 from app.models import AuditEvent
 from app.services import oidc, retention
-from tests.conftest import make_client, sse_events, signup
+from tests.conftest import OTHER_PASSWORD, TEST_PASSWORD, make_client, signup, sse_events
 
 
 def me(c) -> dict:
@@ -78,11 +78,11 @@ def test_first_account_runs_the_installation_and_policy_applies():
     r = admin.patch("/api/admin/settings", json={"changes": {"registration_mode": "domains", "allowed_email_domains": ["campus.edu"]}})
     assert r.status_code == 200, r.text
     c = make_client()
-    assert c.post("/api/auth/register", json={"email": "x@gmail.com", "name": "X", "password": "correct-horse-battery"}).status_code == 403
-    ok = c.post("/api/auth/register", json={"email": "y@cs.campus.edu", "name": "Y", "password": "correct-horse-battery"})
+    assert c.post("/api/auth/register", json={"email": "x@gmail.com", "name": "X", "password": TEST_PASSWORD}).status_code == 403
+    ok = c.post("/api/auth/register", json={"email": "y@cs.campus.edu", "name": "Y", "password": TEST_PASSWORD})
     assert ok.status_code == 201 and ok.json()["user"]["campus_role"] == "student" and ok.json()["user"]["admin_role"] == "none"
     admin.patch("/api/admin/settings", json={"changes": {"registration_mode": "closed"}})
-    assert make_client().post("/api/auth/register", json={"email": "z@campus.edu", "name": "Z", "password": "correct-horse-battery"}).status_code == 403
+    assert make_client().post("/api/auth/register", json={"email": "z@campus.edu", "name": "Z", "password": TEST_PASSWORD}).status_code == 403
     # Denials are audited (who tried, never the password).
     events = admin.get("/api/admin/audit", params={"action": "auth.register", "outcome": "denied"}).json()
     assert len(events["items"]) == 2
@@ -106,7 +106,7 @@ def test_disabling_a_user_signs_them_out_everywhere(campus):
     assert k.stu.get("/api/auth/me").status_code == 200
     set_user(k.admin, k.stu, status="disabled")
     assert k.stu.get("/api/auth/me").status_code == 401
-    r = make_client().post("/api/auth/login", json={"email": "sam@campus.edu", "password": "correct-horse-battery"})
+    r = make_client().post("/api/auth/login", json={"email": "sam@campus.edu", "password": TEST_PASSWORD})
     assert r.status_code == 403
 
 
@@ -341,7 +341,7 @@ def test_sso_creates_and_maps_campus_accounts(idp):
     assert c2.get("/api/auth/me").json()["user"]["id"] == u["id"]
     assert c2.get("/api/auth/me").json()["user"]["campus_role"] == "student"
     # SSO-only accounts have no password to change.
-    assert c2.post("/api/auth/me/password", json={"current_password": "x", "new_password": "whatever-long-1"}).status_code in (400, 403, 404, 405)
+    assert c2.post("/api/auth/me/password", json={"current_password": TEST_PASSWORD, "new_password": OTHER_PASSWORD}).status_code in (400, 403, 404, 405)
 
 
 def test_sso_rejects_tampering_and_unverified_email(idp):

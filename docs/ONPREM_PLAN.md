@@ -32,7 +32,7 @@ Status: **approved defaults; M2 (local deployment) built and tested.** See secti
 | Ingestion | PDF, DOCX, TXT and MD. Extract, chunk, embed. Runs on an RQ worker. 50 MB limit and an extension allowlist. | No OCR, no malware scan, no magic-byte check. | **Extend** with ClamAV, MIME sniffing and OCR. |
 | Storage | Local filesystem volume | Works on a single node only. | **Move to MinIO** (S3 API). |
 | Workflows | Built-in templates and run history | No scheduling, no approvals. | **Extend.** |
-| Deployment | Compose: db, redis, backend, worker, web | Credentials are hard-coded (`modai:modai`). Redis has no password. No TLS, no proxy, no healthchecks on the app containers, no `.env` template. | **Rework for production.** |
+| Deployment | Compose: db, redis, backend, worker, web | Database credentials are hard-coded. Redis has no password. No TLS, no proxy, no healthchecks on the app containers, no `.env` template. | **Rework for production.** |
 | Ops | Structured JSON logs | No metrics, dashboards, backups or audit log. | **Build.** |
 | Tests | 27 backend tests, a Playwright walkthrough | | **Keep.** Add RBAC isolation and retrieval-leak tests. |
 

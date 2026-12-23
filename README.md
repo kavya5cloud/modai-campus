@@ -74,7 +74,7 @@ All backend settings are environment variables. See `backend/.env.example`.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql+psycopg://modai:modai@localhost:5432/modai` | |
+| `DATABASE_URL` | `postgresql+psycopg://modai@localhost:5432/modai` | Add the password to the URL, or set `PGPASSWORD`. The Docker install generates it |
 | `LLM_PROVIDER` | `auto` | `auto` uses `modai` if `MODAI_BASE_URL` is set, else `anthropic` if a key is set and `ALLOW_EXTERNAL_AI=true`, else `local` |
 | `ALLOW_EXTERNAL_AI` | `false` | External AI providers are blocked unless this is `true`, so documents never leave the institution by accident |
 | `ANTHROPIC_API_KEY` | | Enables Claude (`ANTHROPIC_MODEL`, default `claude-opus-5-5`; `ANTHROPIC_EFFORT`, default `medium`) |

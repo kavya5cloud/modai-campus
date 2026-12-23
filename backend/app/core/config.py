@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
 
-    database_url: str = "postgresql+psycopg://modai:modai@localhost:5432/modai"
+    database_url: str = "postgresql+psycopg://modai@localhost:5432/modai"  # password via PGPASSWORD or the URL
 
     # Sessions / security
     session_cookie_name: str = "modai_session"
