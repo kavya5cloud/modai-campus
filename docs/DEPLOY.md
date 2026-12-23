@@ -209,15 +209,46 @@ Institution policies live in *Administration → Policies* and apply without a r
 | Campus sign-in returns to the login page with an error | *Administration → Audit log*, filter `auth.sso_login`: the failure reason is recorded (wrong redirect URI, clock skew, unverified email, disabled account). |
 | `node-exporter` fails with "not a shared or slave mount" | Already handled: the compose file mounts `/` read-only without mount propagation. |
 
-## 12. Optional: web app on Vercel
+## 12. Optional: deploy on Vercel
 
-You can host the web app (the `frontend` folder) on Vercel and keep the backend, database and AI models on your own server. Your documents stay on campus. Vercel serves the pages and passes each `/api` request through to your backend.
+`vercel.json` at the repository root deploys the project on Vercel as two services under one domain:
 
-1. Make the backend reachable over HTTPS from the internet, for example at `https://modai-api.campus.edu`. Vercel can't reach a server that only exists on the campus network.
-2. In Vercel, import this repository and set **Root Directory** to `frontend`. `frontend/vercel.json` sets up the build.
-3. Under **Environment Variables**, add `MODAI_API_URL` with your backend address. The build stops with an error if it's missing.
-4. On the backend, set `PUBLIC_URL` to the Vercel address (for example `https://modai.vercel.app`) so campus sign-in returns there. In your identity provider, register `<Vercel address>/api/auth/oidc/callback` as the redirect address.
+| Service | Folder | Public path |
+| --- | --- | --- |
+| `frontend` (Next.js) | `frontend` | everything except `/api` |
+| `backend` (FastAPI) | `backend` | `/api/...`, passed through with the full path |
+
+The browser only calls `/api` on the same domain, so neither service calls the other directly and no bindings are needed.
+
+Vercel runs the web app and the API only. The database, model server and file storage must run somewhere the backend can reach over the internet. Set these in the Vercel project's **Environment Variables**:
+
+| Variable | What to set |
+| --- | --- |
+| `DATABASE_URL` | A Postgres 16 database with the `pgvector` extension, e.g. `postgresql+psycopg://user:password@host:5432/modai?sslmode=require` |
+| `SECRET_KEY` | A long random value (`openssl rand -hex 32`) |
+| `STORAGE_BACKEND=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Uploaded files. Vercel's own disk is temporary |
+| `MODAI_BASE_URL`, `EMBEDDING_PROVIDER`, `EMBEDDING_BASE_URL` (see section 4) | Your model server (Ollama on a GPU host), reachable over HTTPS |
+| `ENVIRONMENT=production` | |
+
+On Vercel the backend changes three defaults:
+- Upload processing runs inside the request, because background threads stop when a response is sent.
+- Cookies are marked secure.
+- Campus sign-in returns to the project's production domain.
+
+Setting `TASK_BACKEND`, `COOKIE_SECURE` or `PUBLIC_URL` overrides these.
+
+Before the first deployment, create the tables once from any machine:
+
+```bash
+cd backend && DATABASE_URL='<same value>' alembic upgrade head
+```
+
+Run it again whenever an update adds a migration. To test locally with both services, run `vercel dev` from the repository root.
 
 Known limits:
 - The backend sees Vercel's servers as the client, so audit IP addresses and the sign-in rate limit apply to Vercel's addresses instead of each person's.
-- Vercel caps upload size and request length. Large files and long AI answers work best on the on-premise install (section 2).
+- Uploads are limited to about 4.5 MB per request.
+- Each request can run for at most 300 seconds.
+- The hourly retention job (the `scheduler` service) doesn't run on Vercel.
+
+Large files, long AI answers and fully on-campus data work best with the on-premise install (section 2).

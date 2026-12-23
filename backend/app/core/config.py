@@ -1,10 +1,22 @@
 """Application settings, loaded from environment variables (prefix-free) or a .env file."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Set by Vercel at build and run time. Serverless functions freeze once a response is sent and
+# serve over HTTPS only, which changes a few defaults below.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+
+
+def _vercel_public_url() -> str:
+    host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") if ON_VERCEL else ""
+    return f"https://{host}" if host else ""
 
 
 class Settings(BaseSettings):
@@ -19,14 +31,14 @@ class Settings(BaseSettings):
     # Sessions / security
     session_cookie_name: str = "modai_session"
     session_ttl_hours: int = 24 * 14
-    cookie_secure: bool = False
+    cookie_secure: bool = ON_VERCEL
     cors_origins: list[str] = ["http://localhost:3000"]
     csrf_header: str = "x-requested-with"
     # Signs short-lived values such as the SSO login state. install.sh generates one; without it a
     # random value is used per process (SSO logins then only work with a single API process).
     secret_key: str = ""
     # The address users open, e.g. https://modai.campus.local. Used for SSO redirect URLs.
-    public_url: str = ""
+    public_url: str = Field(default_factory=_vercel_public_url)
 
     # Campus single sign-on (OpenID Connect): Keycloak, AD FS, Entra ID, Shibboleth via a broker, ...
     oidc_issuer: str = ""                 # expected "iss", e.g. https://sso.campus.local/realms/campus
@@ -53,7 +65,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
 
     # Background tasks: "thread" (in-process), "rq" (Redis queue), "sync" (inline; tests)
-    task_backend: Literal["thread", "rq", "sync"] = "thread"
+    # "thread" work would be frozen with the function on Vercel, so jobs run inside the request there.
+    task_backend: Literal["thread", "rq", "sync"] = "sync" if ON_VERCEL else "thread"
     redis_url: str = "redis://localhost:6379/0"
 
     # Embeddings: "hash" is a local, deterministic embedder that needs no network.
