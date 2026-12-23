@@ -362,10 +362,10 @@ def test_sso_rejects_tampering_and_unverified_email(idp):
 
 def test_engineer_contact_is_public_and_checked():
     admin, _ = signup()
-    assert make_client().get("/api/auth/providers").json()["engineer_contact"] == ""
+    assert make_client().get("/api/auth/providers").json()["engineer_contact"].startswith("https://calendly.com/")
     for bad in ("javascript:alert(1)", "http://example.com", "not an address", "a@b.com?bcc=x@y.com", "https://user@evil.example"):
         assert admin.patch("/api/admin/settings", json={"changes": {"engineer_contact": bad}}).status_code == 400, bad
-    for good in ("help@example.com", "+91 98765 43210", "https://wa.me/919876543210", "https://cal.example.com/team/intro?x=1"):
+    for good in ("help@example.com", "+91 98765 43210", "https://wa.me/919876543210", "https://cal.example.com/team/intro?x=1", ""):
         assert admin.patch("/api/admin/settings", json={"changes": {"engineer_contact": f" {good} "}}).status_code == 200, good
         assert make_client().get("/api/auth/providers").json()["engineer_contact"] == good
     member, _ = signup("Mia Member")

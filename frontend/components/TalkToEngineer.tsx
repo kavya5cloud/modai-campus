@@ -57,7 +57,7 @@ export function TalkToEngineer({ className, icon = true, compact }: { className?
             <>
               <p>Get help with setup, models, invoices or anything that isn&apos;t working.</p>
               <a href={hrefFor(info.contact)} target={web ? "_blank" : undefined} rel="noreferrer noopener" className="flex min-h-12 items-center justify-between gap-3 bg-white px-5 font-medium text-on-ink hover:bg-[#d9d8d4]">
-                <span className="truncate">{web ? "Open the contact page" : info.contact}</span>
+                <span className="truncate">{web ? /^https:\/\/(www\.)?(calendly|cal)\.com\//i.test(info.contact) ? "Book a time" : "Open the contact page" : info.contact}</span>
                 <ArrowUpRight size={16} strokeWidth={1.6} className="shrink-0" aria-hidden />
               </a>
             </>

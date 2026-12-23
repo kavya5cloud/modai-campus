@@ -17,7 +17,8 @@ from app.models import CAMPUS_ROLES, PlatformSetting
 # key: (default, validator description). 0 days means "keep forever".
 DEFAULTS: dict[str, Any] = {
     "institution_name": "modAI",
-    "engineer_contact": "",                 # "Talk to an engineer": an email, phone number or https link; public
+    # "Talk to an engineer": an email, phone number or https link; public
+    "engineer_contact": "https://calendly.com/kavyax888/talk-to-an-engineer",
     "registration_mode": "open",            # open | domains | closed (SSO or admin-created accounts only)
     "allowed_email_domains": [],            # for registration_mode = domains, e.g. ["campus.edu"]
     "default_campus_role": "student",       # role given to self-registered accounts
