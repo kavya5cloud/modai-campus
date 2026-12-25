@@ -57,7 +57,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   if (!state || !workspace) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-faint">
-        <span className="animate-pulse">Loading MODAI…</span>
+        <span className="animate-pulse">Opening your desk…</span>
       </div>
     );
   }

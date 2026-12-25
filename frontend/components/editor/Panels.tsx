@@ -34,7 +34,7 @@ export function CommentsPanel({ docId, canComment, selectedText }: { docId: stri
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5">
-        <label className="flex w-fit cursor-pointer select-none items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted hover:text-ink">
+        <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-[12.5px] text-muted hover:text-ink">
           <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--color-accent)]" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> Show resolved
         </label>
         {!data && <Skeleton className="h-24" />}
@@ -51,7 +51,7 @@ export function CommentsPanel({ docId, canComment, selectedText }: { docId: stri
               <div key={m.id} className={cx("group/c", i > 0 ? "mt-3 border-t border-line pt-3" : "mb-1")}>
                 <p className="flex items-baseline gap-2 text-xs">
                   <span className="font-medium text-ink">{m.author?.name ?? "Deleted user"}</span>
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(m.created_at)}</span>
+                  <span className="text-[12.5px] text-faint">{timeAgo(m.created_at)}</span>
                   {m.author?.id === user.id && (
                     <button
                       className="ml-auto self-center text-faint opacity-60 transition hover:text-danger group-hover/c:opacity-100"
@@ -147,10 +147,10 @@ export function HistoryPanel({ docId, canEdit, currentVersion, onRestored }: { d
               className="group flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-white/[0.03]"
               onClick={async () => setPreview(await api<Version>(ws(`/documents/${docId}/versions/${v.id}`)))}
             >
-              <span className="w-7 shrink-0 font-mono text-[10.5px] tabular-nums tracking-[0.1em] text-faint">v{v.version}</span>
+              <span className="w-7 shrink-0 text-[12.5px] tabular-nums text-faint">v{v.version}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-ink">{v.label || `Version ${v.version}`}</span>
-                <span className="mt-0.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(v.created_at)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-faint">{timeAgo(v.created_at)}</span>
               </span>
               <History size={13} strokeWidth={1.6} className="shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
               {v.version === currentVersion && <Badge tone="accent">Current</Badge>}
@@ -206,7 +206,7 @@ export function ContextPanel({ docId }: { docId: string }) {
               >
                 {r.kind === "file" ? <BookOpen size={14} strokeWidth={1.6} className="shrink-0 text-faint" /> : <FileText size={14} strokeWidth={1.6} className="shrink-0 text-faint" />}
                 <span className="flex-1 truncate text-ink/90 group-hover:text-ink">{r.title}</span>
-                <span className="font-mono text-[10.5px] tabular-nums tracking-[0.08em] text-faint">{Math.round(r.similarity * 100)}%</span>
+                <span className="text-[12.5px] tabular-nums text-faint">{Math.round(r.similarity * 100)}%</span>
               </Link>
             </li>
           ))}

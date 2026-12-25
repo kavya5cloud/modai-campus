@@ -49,7 +49,7 @@ export default function ReviewPage() {
       <section className="mb-12">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="font-serif text-[1.35rem] tracking-[-0.03em]">Knowledge health</h2>
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+          <span className="text-[12.5px] text-faint">
             {data ? `${data.total} page${data.total === 1 ? "" : "s"}` : ""}
           </span>
         </div>
@@ -106,7 +106,6 @@ export default function ReviewPage() {
           )}
           {data?.items.map((d, i) => (
             <div key={d.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
-              <span className="w-6 font-mono text-[11px] text-faint">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0 flex-1">
                 <Link href={`/documents/${d.id}`} className="block truncate text-[14.5px] text-ink hover:underline">
                   {d.title || "Untitled"}

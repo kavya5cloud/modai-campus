@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Landmark, Search } from "lucide-react";
 import { api, type Collection } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
-import { Aurora } from "@/components/Aurora";
+import { Pile } from "@/components/desk/Pile";
 import { EmptyState, Input, PageHeader, Skeleton, Spinner } from "@/components/ui";
 
 type Hit = { n: number; title: string; source_id: string; heading: string | null; page: number | null; content: string; collection_id: string | null };
@@ -41,12 +41,12 @@ export default function HubPage() {
         <section className="mb-12">
           <div className="mb-3 flex items-baseline justify-between">
             <p className="eyebrow">{hits.length} passage{hits.length === 1 ? "" : "s"}</p>
-            <button className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink" onClick={() => setHits(null)}>Clear</button>
+            <button className="text-[12.5px] text-faint transition-colors hover:text-ink" onClick={() => setHits(null)}>Clear</button>
           </div>
           {hits.length === 0 && <p className="border-t border-line py-6 text-sm text-faint">Nothing published to you matches that.</p>}
           {hits.map((h) => (
             <Link key={`${h.source_id}-${h.n}`} href={`/hub/source/${h.source_id}`} className="group grid grid-cols-[2.25rem_1fr] border-b border-line py-4 pr-3 transition-colors first:border-t hover:bg-white/[0.03]">
-              <span className="pl-1 pt-[3px] font-mono text-[11px] tabular-nums text-faint">{String(h.n).padStart(2, "0")}</span>
+              <span className="pl-1 pt-[3px] text-[12.5px] tabular-nums text-faint">{h.n}</span>
               <div className="min-w-0">
                 <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-faint">
                   <span className="text-[14px] font-medium text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{h.title}</span>
@@ -72,27 +72,22 @@ export default function HubPage() {
         <>
           <p className="eyebrow mb-4 flex items-baseline justify-between border-b border-line pb-3">
             <span>Collections</span>
-            <span className="tabular-nums text-faint">{String(cols.data.length).padStart(2, "0")}</span>
+            <span className="tabular-nums text-faint">{cols.data.length}</span>
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {cols.data.map((c, i) => (
+            {cols.data.map((c) => (
               <Link
                 key={c.id}
                 href={`/hub/${c.id}`}
                 className="group flex flex-col overflow-hidden border border-line bg-surface transition-colors hover:border-line-strong hover:bg-white/[0.02]"
               >
-                <Aurora seed={c.id} animated={false} className="h-32 border-b border-line transition-opacity duration-300 group-hover:opacity-90">
-                  <div className="flex h-full items-start justify-between p-4">
-                    <span className="font-mono text-[11px] tabular-nums tracking-[0.14em] text-ink/80">{String(i + 1).padStart(2, "0")}</span>
-                    <Landmark size={14} className="text-ink/60" />
-                  </div>
-                </Aurora>
+                <Pile count={c.source_count} className="block h-36 overflow-hidden border-b border-line bg-canvas/50" />
                 <div className="flex flex-1 flex-col p-6">
-                  <p className="meta truncate text-[10.5px]">{c.workspace?.kind} · {c.workspace?.name}</p>
+                  <p className="meta truncate text-[12.5px]">{c.workspace?.kind} · {c.workspace?.name}</p>
                   <h3 className="mt-3 font-serif text-[1.6rem] leading-[1.1] decoration-line-strong underline-offset-4 group-hover:underline">{c.name}</h3>
                   {c.description && <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-muted">{c.description}</p>}
                   <div className="mt-auto pt-6">
-                    <p className="flex items-center justify-between gap-3 border-t border-line pt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">
+                    <p className="flex items-center justify-between gap-3 border-t border-line pt-4 text-[12.5px] text-faint">
                       <span>{c.source_count} item{c.source_count === 1 ? "" : "s"}</span>
                       {c.published_at && <span className="truncate">Published {timeAgo(c.published_at)}</span>}
                     </p>

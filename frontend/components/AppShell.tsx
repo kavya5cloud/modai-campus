@@ -27,9 +27,9 @@ import { api, type DocSummary } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { BrandLogo, WorkspaceMark } from "./Logo";
-import { Aurora } from "./Aurora";
 import { CommandPalette } from "./CommandPalette";
 import { TalkToEngineer } from "./TalkToEngineer";
+import { BarNav } from "./BarNav";
 import { cx } from "./ui";
 import "./site/site.css";
 
@@ -91,7 +91,7 @@ function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top b
           <WorkspaceMark name={workspace.name} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-medium tracking-[-0.01em] text-ink">{workspace.name}</span>
-            <span className="meta mt-0.5 block truncate text-[10px] tracking-[0.12em]">
+            <span className="meta mt-0.5 block truncate text-[12.5px]">
               {workspace.kind} · {workspace.role}
             </span>
           </span>
@@ -99,8 +99,8 @@ function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top b
         </button>
       )}
       {open && (
-        <div role="menu" className={cx("absolute right-0 top-full z-40 mt-1.5 bg-surface p-1 shadow-float ring-1 ring-line-strong", bar ? "w-64" : "left-0")}>
-          <p className="meta truncate px-2.5 pb-2 pt-2 text-[10px] tracking-[0.12em]">{user.email}</p>
+        <div role="menu" className={cx("pop-in absolute right-0 top-full z-40 origin-top-right rounded-[4px] mt-1.5 bg-surface p-1 shadow-float ring-1 ring-line-strong", bar ? "w-64" : "left-0")}>
+          <p className="meta truncate px-2.5 pb-2 pt-2 text-[12.5px]">{user.email}</p>
           {workspaces.map((w) => (
             <button
               key={w.id}
@@ -146,7 +146,7 @@ function RecentDocs() {
   if (!data?.length) return null;
   return (
     <div className="border-t border-line pt-5">
-      <p className="meta mb-2.5 px-3 text-[10px]">Recent</p>
+      <p className="meta mb-2.5 px-3 text-[12.5px]">Recent</p>
       {data.map((d) => (
         <Link
           key={d.id}
@@ -205,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Search size={14} strokeWidth={1.6} />
           <span className="flex-1 text-left">Search or ask…</span>
-          <kbd className="px-1 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">⌘K</kbd>
+          <kbd className="px-1 text-[12.5px] text-faint ring-1 ring-line">⌘K</kbd>
         </button>
       </div>
       <div className="mt-6 space-y-px px-3">
@@ -237,68 +237,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] leading-tight text-ink">{user.name || user.email}</span>
-          <span className="meta mt-1 block truncate text-[10px] tracking-[0.12em]">
+          <span className="meta mt-1 block truncate text-[12.5px]">
             {user.campus_role ?? "member"}
             {user.admin_role && user.admin_role !== "none" && ` · ${user.admin_role === "it_admin" ? "IT admin" : "auditor"}`}
           </span>
         </span>
-        <span className="meta shrink-0 text-[10px] tracking-[0.12em]">v0.2</span>
+        <span className="meta shrink-0 text-[12.5px]">v0.2</span>
       </div>
     </nav>
   );
 
-  // The light behind the page: full height on the home screen, a band at the top elsewhere, and off while writing.
-  const home = pathname === "/";
   const writing = /^\/documents\/./.test(pathname);
-  const light = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
-  function dim() {
-    if (!light.current || !main.current) return;
-    const left = Math.max(0, 1 - main.current.scrollTop / (light.current.clientHeight * 0.8));
-    light.current.style.opacity = String(left);
-    light.current.style.visibility = left ? "" : "hidden";
-  }
   useEffect(() => {
     main.current?.scrollTo(0, 0);
-    dim();
   }, [pathname]);
 
   return (
-    <div className="relative isolate flex h-screen flex-col overflow-hidden bg-[radial-gradient(ellipse_at_50%_0,#1e1e1e,#161616_60%)] [--bar:76px]">
-      <div aria-hidden className="site-air !absolute" />
-      {!writing && (
-        <div ref={light} aria-hidden className="app-light -z-10" data-full={home}>
-          <Aurora seed="dusk2" palette={0} freq={2.1} direct className="absolute inset-0" />
-        </div>
-      )}
+    <div className="relative isolate flex h-screen flex-col overflow-hidden bg-canvas [--bar:72px]">
 
-      <header className={cx("relative z-30 shrink-0", writing && "border-b border-line")}>
+      <header className={cx("relative z-30 shrink-0", writing ? "border-b border-line" : "bg-canvas")}>
         <div className="mx-auto flex h-[var(--bar)] w-[calc(100%-var(--gutter)*2)] items-center justify-between gap-6 ">
           <Link href="/" aria-label="modAI home" className="justify-self-start">
             <BrandLogo height={24} />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-5 xl:flex min-[1500px]:gap-7">
-            {NAV.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active(href) ? "page" : undefined}
-                className={cx(
-                  "relative inline-flex min-h-11 items-center text-[14px] transition-colors after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left after:bg-white after:transition-transform after:duration-500",
-                  active(href) ? "text-white after:scale-x-100" : "text-[#d9d8d4] after:scale-x-0 hover:text-white hover:after:scale-x-100",
-                )}
-              >
-                {SHORT[href] ?? label}
-              </Link>
-            ))}
-          </nav>
+          <BarNav items={NAV.map((n) => ({ href: n.href, label: SHORT[n.href] ?? n.label, on: active(n.href) }))} />
           <div className="flex items-center gap-2 justify-self-end">
-            <button onClick={() => setPaletteOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white" aria-label="Search or ask" title="Search or ask (Ctrl or ⌘ K)">
+            <button onClick={() => setPaletteOpen(true)} className="flex h-11 w-11 items-center justify-center text-muted hover:text-white" aria-label="Search or ask" title="Search or ask (Ctrl or ⌘ K)">
               <Search size={18} strokeWidth={1.6} />
             </button>
             <TalkToEngineer compact className="hidden h-11 items-center gap-2 border border-white/25 px-3 text-[14px] font-medium hover:bg-white/[0.13] sm:inline-flex min-[1400px]:px-4" />
             <div className="hidden xl:block"><WorkspaceSwitcher bar links={account} /></div>
-            <button onClick={() => setMobileOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white xl:hidden" aria-label="Open navigation">
+            <button onClick={() => setMobileOpen(true)} className="flex h-11 w-11 items-center justify-center text-muted hover:text-white xl:hidden" aria-label="Open navigation">
               <Menu size={20} strokeWidth={1.6} />
             </button>
           </div>
@@ -306,13 +276,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-[3px] xl:hidden" onClick={() => setMobileOpen(false)}>
-          <aside className="h-full w-[300px] max-w-[85vw] border-l border-line bg-canvas shadow-float" onClick={(e) => e.stopPropagation()}>
+        <div className="veil-in fixed inset-0 z-40 flex justify-end bg-[#0a1511b3] xl:hidden" onClick={() => setMobileOpen(false)}>
+          <aside className="drawer-in h-full w-[300px] max-w-[85vw] border-l border-line bg-canvas shadow-float" onClick={(e) => e.stopPropagation()}>
             {sidebar}
           </aside>
         </div>
       )}
-      <main ref={main} onScroll={dim} className="min-h-0 flex-1 overflow-y-auto overflow-x-clip">{children}</main>
+      <main ref={main} className="min-h-0 flex-1 overflow-y-auto overflow-x-clip">{children}</main>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

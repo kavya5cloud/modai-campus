@@ -8,10 +8,8 @@ import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { PROJECT_COLORS as COLORS } from "@/lib/colors";
 import { Button, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Skeleton, Textarea } from "@/components/ui";
-import { Aurora } from "@/components/Aurora";
+import { Pile } from "@/components/desk/Pile";
 
-// Pair each project colour with the closest aurora palette, so a project's light matches its marker.
-const AURORA_PALETTE: Record<string, number> = { slate: 0, sage: 1, ocean: 3, clay: 4, plum: 2, amber: 4 };
 
 export default function ProjectsPage() {
   const { ws, canEdit } = useWorkspace();
@@ -62,34 +60,31 @@ export default function ProjectsPage() {
         <>
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="meta text-muted">All projects</h2>
-            <span className="meta">{String(projects.data.length).padStart(2, "0")}</span>
+            <span className="meta">{projects.data.length}</span>
           </div>
           <ul className="border-t border-line">
-            {projects.data.map((p, idx) => {
+            {projects.data.map((p) => {
               const color = COLORS[p.color] ?? COLORS.slate;
               return (
                 <li key={p.id} className="border-b border-line">
                   <Link
                     href={`/projects/${p.id}`}
-                    className="group grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-4 py-7 transition-colors hover:bg-white/[0.02] sm:grid-cols-[3rem_minmax(0,1fr)_9rem_1.25rem] sm:gap-x-6 sm:px-2"
+                    className="group grid grid-cols-[minmax(0,1fr)] items-start gap-x-4 py-7 transition-colors hover:bg-white/[0.02] sm:grid-cols-[minmax(0,1fr)_12rem_1.25rem] sm:gap-x-6 sm:px-2"
                   >
-                    <span className="pt-2.5 font-mono text-[11px] tracking-[0.14em] text-faint">{String(idx + 1).padStart(2, "0")}</span>
                     <div className="min-w-0">
                       <h3 className="flex items-center gap-3 font-serif text-[1.75rem] leading-tight sm:text-[2rem]">
                         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
                         <span className="truncate">{p.name}</span>
                       </h3>
                       <p className="mt-2 line-clamp-2 max-w-xl text-[14px] leading-relaxed text-muted">{p.description || "No description"}</p>
-                      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+                      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-faint">
                         <span>
-                          <span className="text-muted">{String(p.document_count ?? 0).padStart(2, "0")}</span> document{p.document_count === 1 ? "" : "s"}
+                          <span className="text-muted">{p.document_count ?? 0}</span> document{p.document_count === 1 ? "" : "s"}
                         </span>
                         <span>Updated {timeAgo(p.updated_at)}</span>
                       </p>
                     </div>
-                    <div className="relative hidden h-24 overflow-hidden bg-subtle sm:block">
-                      <Aurora seed={p.id} palette={AURORA_PALETTE[p.color] ?? 0} animated={false} className="absolute inset-0 h-full w-full transition-opacity duration-300 group-hover:opacity-80" />
-                    </div>
+                    <Pile count={p.document_count ?? 0} className="hidden h-24 sm:block" />
                     <ArrowUpRight size={16} strokeWidth={1.4} className="mt-3 hidden text-faint transition-colors group-hover:text-ink sm:block" />
                   </Link>
                 </li>

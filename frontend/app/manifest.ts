@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "AI-native infrastructure for your internal team. Your data stays on your premises.",
     start_url: "/",
     display: "standalone",
-    background_color: "#161616",
-    theme_color: "#161616",
+    background_color: "#14261f",
+    theme_color: "#14261f",
     icons: [
       { src: "/brand/app-192.png", sizes: "192x192", type: "image/png" },
       { src: "/brand/app-512.png", sizes: "512x512", type: "image/png" },

@@ -16,6 +16,7 @@ type Hit = { n: number; title: string; source_id: string; document_id: string | 
 export default function KnowledgePage() {
   const { ws, canEdit, isAdmin, workspace, user } = useWorkspace();
   const [privateUpload, setPrivateUpload] = useState(workspace.kind === "research");
+  const limit = useApi<{ max_upload_mb: number }>("/auth/providers");
   const [publishing, setPublishing] = useState(false);
   const mayPublish =
     isAdmin && workspace.kind !== "personal" && (user.admin_role === "it_admin" || user.campus_role === "faculty" || user.campus_role === "staff");
@@ -149,7 +150,7 @@ export default function KnowledgePage() {
             <section>
               <div className="mb-3 flex items-baseline justify-between">
                 <h2 className="eyebrow">{hits.length} passage{hits.length === 1 ? "" : "s"}</h2>
-                <button className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink" onClick={() => setHits(null)}>Clear</button>
+                <button className="text-[12.5px] text-faint transition-colors hover:text-ink" onClick={() => setHits(null)}>Clear</button>
               </div>
               {hits.length === 0 && <p className="border-t border-line py-6 text-sm text-faint">Nothing matched. Try different words.</p>}
               {hits.map((h) => (
@@ -158,7 +159,7 @@ export default function KnowledgePage() {
                   href={h.document_id ? `/documents/${h.document_id}` : `/knowledge/${h.source_id}`}
                   className="group grid grid-cols-[2.25rem_1fr] border-b border-line py-4 pr-3 transition-colors first:border-t hover:bg-white/[0.03]"
                 >
-                  <span className="pl-1 pt-[3px] font-mono text-[11px] tabular-nums text-faint">{String(h.n).padStart(2, "0")}</span>
+                  <span className="pl-1 pt-[3px] text-[12.5px] tabular-nums text-faint">{h.n}</span>
                   <div className="min-w-0">
                     <p className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-faint">
                       <span className="text-[14px] font-medium text-ink group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{h.title}</span>
@@ -191,7 +192,7 @@ export default function KnowledgePage() {
                 <Upload size={16} />
               </span>
               <p className="text-[14px] font-medium">Drop files here or click to upload</p>
-              <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">PDF, Word, Markdown, text, CSV, JSON or HTML · up to 50 MB each</p>
+              <p className="mt-1.5 text-[12.5px] text-faint">PDF, Word, Markdown, text, CSV, JSON or HTML · up to {limit.data?.max_upload_mb ?? 4} MB each</p>
             </div>
           )}
           {canEdit && (
@@ -211,12 +212,12 @@ export default function KnowledgePage() {
           ) : (
             <div className="overflow-hidden border border-line bg-surface">
               {pending && (
-                <p className="flex items-center gap-2.5 border-b border-line bg-warn-soft/40 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-warn">
+                <p className="flex items-center gap-2.5 border-b border-line bg-warn-soft/40 px-4 py-2.5 text-[12.5px] text-warn">
                   <Spinner className="h-3 w-3 border border-warn/30 border-t-warn" /> Indexing files…
                 </p>
               )}
               <table className="w-full text-sm">
-                <thead className="border-b border-line text-left font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
+                <thead className="border-b border-line text-left text-[12.5px] text-faint">
                   <tr>
                     <th className="px-4 py-3 font-normal">Name</th>
                     <th className="hidden px-4 py-3 font-normal sm:table-cell">Size</th>
@@ -326,7 +327,7 @@ function ColButton({ active, onClick, label, count }: { active: boolean; onClick
       {active && <span className="absolute inset-y-1.5 left-0 hidden w-px bg-ink lg:block" />}
       <FolderOpen size={14} className={active ? "text-accent" : "text-faint"} />
       <span className="flex-1 truncate text-left">{label}</span>
-      {count !== undefined && <span className="font-mono text-[11px] tabular-nums text-faint">{count}</span>}
+      {count !== undefined && <span className="text-[12.5px] tabular-nums text-faint">{count}</span>}
     </button>
   );
 }
@@ -392,12 +393,12 @@ function PublishDialog({ open, onClose, collection, onDone }: { open: boolean; o
             {units.data?.map((u) => (
               <label key={u.id} className="flex cursor-pointer items-center gap-2.5 px-2 py-1.5 text-sm hover:bg-white/[0.04]">
                 <input type="checkbox" className="accent-ink" checked={orgs.includes(u.id)} onChange={() => setOrgs(toggle(orgs, u.id))} />
-                {u.name} {u.code && <span className="font-mono text-[11px] text-faint">{u.code}</span>}
+                {u.name} {u.code && <span className="text-[12.5px] text-faint">{u.code}</span>}
               </label>
             ))}
           </div>
         </div>
-        <p className="border-t border-line pt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Audience: {audienceLabel({ roles, org_units: orgs })}</p>
+        <p className="border-t border-line pt-4 text-[12.5px] text-faint">Audience: {audienceLabel({ roles, org_units: orgs })}</p>
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

@@ -20,9 +20,9 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
     <button
       ref={ref}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 font-medium rounded-[3px] transition-[color,background-color,scale] duration-200 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40",
         size === "sm" ? "h-7 px-3 text-xs" : "h-11 px-6 text-[14px]",
-        variant === "primary" && "bg-white font-serif !font-medium !tracking-normal text-on-ink hover:bg-[#d9d8d4]",
+        variant === "primary" && "bg-paper !font-semibold text-on-ink hover:bg-white",
         variant === "secondary" && "bg-white/[0.06] text-ink ring-1 ring-white/25 hover:bg-white/[0.13]",
         variant === "ghost" && "text-muted hover:bg-hover hover:text-ink",
         variant === "danger" && "bg-white/[0.03] text-danger ring-1 ring-line-strong hover:bg-danger-soft",
@@ -75,7 +75,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
 
 export function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <span className="mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+    <span className="mb-2 block text-[12.5px] font-medium text-muted">
       {children}
       {hint && <span className="ml-1.5 normal-case tracking-normal text-faint">{hint}</span>}
     </span>
@@ -90,7 +90,7 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "acce
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.1em]",
+        "inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[12px] font-medium capitalize",
         tone === "neutral" && "bg-subtle text-muted",
         tone === "accent" && "bg-accent-soft text-accent",
         tone === "warn" && "bg-warn-soft text-warn",
@@ -108,14 +108,12 @@ export function Spinner({ className }: { className?: string }) {
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-12 border-b border-white/20 pb-10 pt-6 lg:pt-12">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1 className="site-enter text-balance font-serif text-[clamp(42px,6vw,84px)] leading-[0.98] !tracking-[-0.055em]">{title}</h1>
-        <div className="flex w-full flex-col items-start gap-5 sm:w-auto sm:items-end">
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
-          {description && <p className="max-w-sm text-[15px] leading-[1.5] text-white/80 sm:text-right">{description}</p>}
-        </div>
+    <div className="mb-9 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-2 lg:pt-5">
+      <div className="min-w-0">
+        <h1 className="display text-[clamp(34px,4vw,54px)]">{title}</h1>
+        {description && <p className="mt-3 max-w-[54ch] text-[16px] leading-[1.5] text-muted">{description}</p>}
       </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -163,12 +161,12 @@ export function Modal({
   if (!open) return null;
   // Drawn on the body, so animated or filtered sections can't trap it.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-[3px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center veil-in bg-[#0a1511b3] p-4 pt-[12vh] " onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cx("w-full overflow-hidden bg-surface shadow-float ring-1 ring-line-strong", width)}
+        className={cx("pop-in w-full overflow-hidden rounded-[4px] bg-surface shadow-float ring-1 ring-line-strong", width)}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 pb-1 pt-5">

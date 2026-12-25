@@ -23,7 +23,7 @@ export function WorkspaceMark({ name, size = 26 }: { name: string; size?: number
   return (
     <span
       aria-hidden="true"
-      className="flex shrink-0 items-center justify-center border border-line font-mono text-[11px] uppercase text-muted"
+      className="flex shrink-0 items-center justify-center border border-line text-[12.5px] text-muted"
       style={{ width: size, height: size }}
     >
       {name.trim()[0] ?? "·"}

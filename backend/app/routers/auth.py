@@ -78,6 +78,7 @@ def providers(db: Session = Depends(get_db)):
         "registration": st["registration_mode"],
         "engineer_contact": st["engineer_contact"],
         "sso": {"name": get_settings().oidc_display_name, "url": "/api/auth/oidc/start"} if oidc.enabled() else None,
+        "max_upload_mb": get_settings().max_upload_mb,
     }
 
 

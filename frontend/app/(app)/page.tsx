@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowUpRight, FileText } from "lucide-react";
-import type { Activity, DocSummary } from "@/lib/api";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUp, ArrowUpRight, ReceiptText, Upload } from "lucide-react";
+import { api, type Activity, type DocSummary } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
-import { DocumentList } from "@/components/DocumentList";
+import { Desk, type Sheet } from "@/components/desk/Desk";
 import { GettingStarted } from "@/components/GettingStarted";
 import { NewDocumentButton } from "@/components/NewDocument";
-import { EmptyState, Skeleton } from "@/components/ui";
-import { Panels } from "@/components/site/Panels";
+import { Skeleton } from "@/components/ui";
 
 type Insights = {
   stats: { documents: number; projects: number; files_ready: number; files_processing: number; files_failed: number };
@@ -21,6 +20,10 @@ type Insights = {
   activity_series: { week: string; documents: number }[];
   forecast: { available: boolean; reason?: string; next_week_documents?: number; trend?: string };
 };
+type Hit = { document_id: string | null; title: string; similarity: number };
+
+// Where recent pages rest on the desk: middle first, then around it.
+const PLACES = [[0.5, 0.5, -2], [0.2, 0.27, -8], [0.8, 0.26, 6], [0.82, 0.74, -5], [0.2, 0.74, 5], [0.5, 0.2, 3], [0.5, 0.82, -4]];
 
 function greeting() {
   const h = new Date().getHours();
@@ -29,181 +32,158 @@ function greeting() {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** Section heading with a rule, as on the public home page. */
-function Rule({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="flex items-end justify-between gap-6 border-b border-white/15 pb-6">
-      <h2 className="font-serif text-[clamp(22px,2.2vw,30px)] !font-medium leading-[1.2] !tracking-[-0.025em]">{title}</h2>
-      <span className="text-[13px] text-muted">{children}</span>
-    </div>
-  );
-}
-
-function Column({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <section className="min-w-0 border-t border-white/20 pt-5">
-      <span className="block text-[13px] tabular-nums text-faint">{String(n).padStart(2, "0")}</span>
-      <h3 className="mb-4 mt-6 font-serif text-lg !font-medium !tracking-[-0.025em]">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 export default function HomePage() {
   const { user, ws, workspace, canEdit } = useWorkspace();
   const router = useRouter();
   const [ask, setAsk] = useState("");
-  const docs = useApi<DocSummary[]>(ws("/documents?limit=6"));
+  const [found, setFound] = useState<string[] | null>(null);
+  const docs = useApi<DocSummary[]>(ws("/documents?limit=7"));
   const activity = useApi<Activity[]>(ws("/activity?limit=8"));
   const insights = useApi<Insights>(ws("/insights"));
   const i = insights.data;
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  const link = (href: string, label: string) => <Link href={href} className="site-cta">{label}</Link>;
 
-  const actions = [
-    ...(canEdit
-      ? [{ palette: 0, title: "Write", body: "Start a spec, take meeting notes or use a template. What you write becomes searchable knowledge.", action: <NewDocumentButton trigger={(open) => <button onClick={open} className="site-cta">New document</button>} /> }]
-      : []),
-    { palette: 4, title: "Add knowledge", body: "Upload files, and modAI reads and indexes them so answers can cite the exact passage.", action: link("/knowledge", "Upload files") },
-    { palette: 1, title: "Ask", body: "Put a question to everything you are allowed to read, and check the sources behind each answer.", action: link("/assistant", "Open the assistant") },
-    { palette: 2, title: "Automate", body: "Run a workflow to summarize, compare or research across your documents, step by step.", action: link("/workflows", "See workflows") },
-  ];
+  // While someone types, the pages that mention it come to the front.
+  const query = ask.trim();
+  useEffect(() => {
+    if (query.length < 3) return setFound(null);
+    let stale = false;
+    const t = setTimeout(async () => {
+      try {
+        const hits = await api<Hit[]>(ws(`/knowledge/search?${new URLSearchParams({ q: query, k: "8" })}`));
+        if (!stale) setFound([...new Set(hits.map((h) => h.document_id).filter((d): d is string => !!d))]);
+      } catch {
+        if (!stale) setFound(null);
+      }
+    }, 280);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
+  }, [query, ws]);
+
+  const list = docs.data;
+  const sheets = useMemo<Sheet[]>(() => {
+    if (!list) return [];
+    if (!list.length)
+      return [
+        { id: "new", x: 0.5, y: 0.48, r: -3, href: "/documents", label: "Documents", content: <><small>Nothing here yet</small><h3>{canEdit ? "Write your first page" : "Pages will land here"}</h3><p>Notes, a policy, a plan. modAI can answer from it as soon as you save.</p></> },
+        ...(canEdit ? [{ id: "file", x: 0.24, y: 0.66, r: 7, href: "/knowledge", label: "Upload a file", content: <><small>Or start with</small><h3>A file you already have</h3><p>PDF, Word, text or a spreadsheet export.</p></> }] : []),
+      ];
+    return list.slice(0, PLACES.length).map((d, n) => ({
+      id: d.id, x: PLACES[n][0], y: PLACES[n][1], r: PLACES[n][2], href: `/documents/${d.id}`, label: d.title || "Untitled",
+      content: <><small>{timeAgo(d.updated_at)}</small><h3>{d.title || "Untitled"}</h3><p>{d.excerpt || "Empty page"}</p></>,
+    }));
+  }, [list, canEdit]);
+  const lit = (found ?? []).filter((id) => sheets.some((s) => s.id === id)).slice(0, 2);
 
   return (
-    <div className="overflow-clip pb-24 text-white [--rise-end:360px]">
-      <section className="app-stage">
-        <div className="site-enter w-full">
-          <h1 className="site-h1"><span>{greeting()},</span> <span>{user.name.split(" ")[0]}.</span></h1>
-          <p className="site-lede">What does your workspace know?</p>
+    <div className="pb-24">
+      <section className="home-stage">
+        <div className="relative z-10 self-center py-10">
+          <h1 className="display text-[clamp(36px,min(4.6vw,8svh),72px)]">{greeting()}, {user.name.split(" ")[0]}.</h1>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (query) router.push(`/assistant?q=${encodeURIComponent(query)}`);
+            }}
+            className="mt-8 flex max-w-[520px] items-center rounded-[4px] bg-paper p-1.5 pl-5 text-paper-ink shadow-[0_16px_34px_-16px_#000a] transition-shadow focus-within:shadow-[0_0_0_3px_var(--color-marker),0_22px_44px_-16px_#000c]"
+          >
+            <input
+              value={ask}
+              onChange={(e) => setAsk(e.target.value)}
+              placeholder="Ask anything about your pages"
+              className="h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-paper-faint"
+              aria-label="Ask modAI"
+            />
+            <button className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[3px] bg-canvas text-ink transition-[scale,background-color] hover:bg-hover active:scale-95" aria-label="Ask"><ArrowUp size={19} strokeWidth={2} /></button>
+          </form>
+          <p className="mt-4 min-h-6 text-[15px] text-muted" aria-live="polite">
+            {found ? (found.length ? "The closest pages are on top. Press Enter for an answer." : "No page comes close yet. Press Enter to ask anyway.") : i ? <>
+              <Link href="/documents" className="hover:text-ink hover:underline hover:underline-offset-4">{plural(i.stats.documents, "page")}</Link>, <Link href="/knowledge" className="hover:text-ink hover:underline hover:underline-offset-4">{plural(i.stats.files_ready, "file")}</Link> and <Link href="/projects" className="hover:text-ink hover:underline hover:underline-offset-4">{plural(i.stats.projects, "project")}</Link> in {workspace.name}
+            </> : null}
+          </p>
+          {canEdit && (
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <NewDocumentButton label="New page" />
+              <Link href="/knowledge" className="inline-flex h-11 items-center gap-2 rounded-[3px] px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink"><Upload size={16} strokeWidth={1.8} /> Upload</Link>
+              <Link href="/invoices" className="inline-flex h-11 items-center gap-2 rounded-[3px] px-3 text-[14.5px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink"><ReceiptText size={16} strokeWidth={1.8} /> Invoice</Link>
+            </div>
+          )}
         </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (ask.trim()) router.push(`/assistant?q=${encodeURIComponent(ask)}`);
-          }}
-          className="site-enter mt-8 flex w-full max-w-[620px] border border-white/25 bg-[#121212]/55 backdrop-blur-md transition-colors [animation-delay:120ms] focus-within:border-white/70"
-        >
-          <input
-            value={ask}
-            onChange={(e) => setAsk(e.target.value)}
-            placeholder="Ask anything about your workspace…"
-            className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-white/65"
-            aria-label="Ask modAI"
-          />
-          <button className="site-cta m-1.5">Ask</button>
-        </form>
-        <div className="site-under site-enter [animation-delay:240ms]">
-          <p className="text-[13px] text-white/75">{today}, in {workspace.name}</p>
-          <ul className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 px-6 font-serif text-[clamp(14px,1.35vw,19px)] !font-medium !tracking-[-0.03em] text-white/90">
-            <li><Link href="/documents" className="hover:text-white">{i ? plural(i.stats.documents, "document") : "Documents"}</Link></li>
-            <li><Link href="/knowledge" className="hover:text-white">{i ? plural(i.stats.files_ready, "file") : "Files"}</Link></li>
-            <li><Link href="/projects" className="hover:text-white">{i ? plural(i.stats.projects, "project") : "Projects"}</Link></li>
-          </ul>
-        </div>
+        <Desk sheets={sheets} lit={lit} spots={lit.length > 1 ? [[0.33, 0.46], [0.7, 0.54]] : [[0.5, 0.5]]} className="home-desk" />
       </section>
 
       <GettingStarted key={workspace.id} onExamples={() => (docs.reload(), insights.reload(), activity.reload())} />
 
-      <section className="site-rise site-wrap relative pt-10">
-        <div aria-hidden className="site-glow [--ga:0.12] [--gx:70%] [--gy:40%]" />
-        <Rule title="Recent documents"><Link href="/documents" className="hover:text-white">View all</Link></Rule>
-        <div className="[&>div]:border-t-0">
-          {docs.data && docs.data.length === 0 ? (
-            <EmptyState
-              icon={<FileText size={20} strokeWidth={1.4} />}
-              title="No documents yet"
-              description="Write a spec, take meeting notes, or start from a template. Everything you write becomes searchable knowledge."
-              action={<NewDocumentButton label="Create a document" />}
-            />
-          ) : (
-            <DocumentList docs={docs.data} loading={docs.loading} numbered />
-          )}
+      <section className="site-wrap grid gap-x-[7%] gap-y-14 pt-20 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <h2 className="font-serif text-[clamp(22px,2vw,28px)]">Latest</h2>
+          {activity.loading && !activity.data && <Skeleton className="mt-6 h-40" />}
+          {activity.data?.length === 0 && <p className="mt-5 text-[15px] text-muted">What you and your team do will appear here.</p>}
+          <ul className="stagger mt-5">
+            {activity.data?.slice(0, 7).map((a) => (
+              <li key={a.id} className="flex items-baseline justify-between gap-6 border-b border-line py-3.5 text-[15.5px]">
+                <span className="min-w-0">{a.actor?.name ?? "Someone"} <span className="text-muted">{a.summary}</span></span>
+                <span className="shrink-0 text-[13.5px] text-faint">{timeAgo(a.created_at)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
-        <div aria-hidden className="site-glow [--gx:28%] [--gy:30%]" />
-        <div className="mb-10 text-center">
-          <h2 className="text-balance font-serif text-[clamp(27px,3.1vw,42px)] !font-medium leading-[1.2] !tracking-[-0.035em]">What do you want to do?</h2>
-        </div>
-        <div className="[--panel-height:460px]"><Panels items={actions} /></div>
-      </section>
-
-      <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
-        <Rule title="Your workspace" />
-        <div className="mt-12 grid gap-x-[4%] gap-y-12 lg:grid-cols-3">
-          <Column n={1} title="Documents per week">
-            {i ? <WeeklyBars series={i.activity_series} forecast={i.forecast} /> : <Skeleton className="h-12" />}
-          </Column>
-          <Column n={2} title="Latest activity">
-            {activity.loading && !activity.data && <Skeleton className="h-12" />}
-            {activity.data?.length === 0 && <p className="text-[15px] leading-[1.6] text-muted">Activity from you and your team will appear here.</p>}
-            <ul className="space-y-3.5">
-              {activity.data?.slice(0, 6).map((a) => (
-                <li key={a.id} className="text-[15px] leading-[1.5]">
-                  {a.actor?.name ?? "Someone"} <span className="text-muted">{a.summary}</span>
-                  <span className="block text-[12.5px] text-faint">{timeAgo(a.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          </Column>
-          <Column n={3} title={i?.recommendations.length ? "Suggestions" : "Themes"}>
-            <ul className="space-y-3 text-[15px] leading-[1.5]">
-              {i?.recommendations.map((r, idx) => (
-                <li key={idx}>
-                  <Link href={r.action} className="group flex items-start justify-between gap-4 text-muted hover:text-white">
-                    {r.text} <ArrowUpRight size={16} strokeWidth={1.4} className="mt-1 shrink-0" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {!!i?.themes.length && (
-              <ul className="mt-6 flex flex-wrap gap-2 first:mt-0">
-                {i.themes.slice(0, 8).map((t) => (
-                  <li key={t.term}>
-                    <Link href={`/assistant?q=${encodeURIComponent(`What do our documents say about ${t.term}?`)}`} className="inline-flex border border-white/20 px-3 py-1.5 text-[13px] text-muted hover:border-white/50 hover:text-white">
-                      {t.term}
+        <div className="space-y-14">
+          <div>
+            <h2 className="font-serif text-[clamp(22px,2vw,28px)]">Pages written each week</h2>
+            <div className="mt-6">{i ? <WeeklyBars series={i.activity_series} forecast={i.forecast} /> : <Skeleton className="h-24" />}</div>
+          </div>
+          {!!(i?.recommendations.length || i?.themes.length) && (
+            <div>
+              <h2 className="font-serif text-[clamp(22px,2vw,28px)]">Worth a look</h2>
+              <ul className="mt-5 space-y-3 text-[15.5px] leading-[1.5]">
+                {i?.recommendations.map((r) => (
+                  <li key={r.text}>
+                    <Link href={r.action} className="group flex items-start justify-between gap-4 text-muted hover:text-ink">
+                      {r.text} <ArrowUpRight size={17} strokeWidth={1.6} className="mt-0.5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </Link>
                   </li>
                 ))}
               </ul>
-            )}
-            {i && !i.recommendations.length && !i.themes.length && <p className="text-[15px] leading-[1.6] text-muted">Themes appear once a few documents share them.</p>}
-          </Column>
+              {!!i?.themes.length && (
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {i.themes.slice(0, 8).map((t) => (
+                    <li key={t.term}>
+                      <Link href={`/assistant?q=${encodeURIComponent(`What do our documents say about ${t.term}?`)}`} className="inline-flex rounded-[3px] bg-subtle px-3 py-1.5 text-[14px] text-muted transition-colors hover:bg-marker hover:text-paper-ink">{t.term}</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {!!i?.knowledge_gaps.length && (
+            <div>
+              <h2 className="font-serif text-[clamp(22px,2vw,28px)]">Questions nobody has written down</h2>
+              <ul className="mt-5 space-y-2.5 text-[15.5px] text-muted">{i.knowledge_gaps.map((g) => <li key={g} className="truncate">{g}</li>)}</ul>
+            </div>
+          )}
         </div>
       </section>
-
-      {!!i?.knowledge_gaps.length && (
-        <section className="site-rise site-wrap relative pt-28 max-sm:pt-20">
-          <Rule title="Knowledge gaps"><span className="max-sm:hidden">Questions the workspace couldn&apos;t answer well</span></Rule>
-          <ul className="mt-10 space-y-3 font-serif text-[clamp(22px,2.6vw,36px)] !font-medium leading-[1.2] !tracking-[-0.035em]">
-            {i.knowledge_gaps.map((g) => (
-              <li key={g} className="truncate">{g}</li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
 
 function WeeklyBars({ series, forecast }: { series: Insights["activity_series"]; forecast: Insights["forecast"] }) {
+  const [over, setOver] = useState<number | null>(null);
   const max = Math.max(1, ...series.map((s) => s.documents));
+  const s = over === null ? null : series[over];
   return (
     <div>
-      <div className="flex h-12 items-end gap-[5px] border-b border-line" role="img" aria-label="Documents created per week, last 8 weeks">
-        {series.map((s) => (
-          <div key={s.week} className="flex-1" title={`Week of ${s.week}: ${s.documents}`}>
-            <div className={s.documents ? "bg-accent" : "bg-line"} style={{ height: `${Math.max(2, (s.documents / max) * 44)}px` }} />
+      <div className="flex h-24 items-end gap-1.5" role="img" aria-label={`Pages written per week, oldest first: ${series.map((x) => x.documents).join(", ")}`} onPointerLeave={() => setOver(null)}>
+        {series.map((x, n) => (
+          <div key={x.week} className="flex h-full flex-1 items-end" onPointerEnter={() => setOver(n)}>
+            <div className={`w-full rounded-[1px] transition-[background-color,height] duration-300 ${over === n ? "bg-marker" : x.documents ? "bg-paper" : "bg-line"}`} style={{ height: `${Math.max(3, (x.documents / max) * 100)}%` }} />
           </div>
         ))}
       </div>
-      <p className="mt-2 flex justify-between font-mono text-[10.5px] uppercase tracking-[0.1em] text-faint">
-        <span>8 wks</span>
-        <span>Now</span>
-      </p>
-      <p className="mt-3 text-[12.5px] leading-relaxed text-faint">
-        {forecast.available ? `Trend: ${forecast.trend}. About ${forecast.next_week_documents} expected next week.` : forecast.reason}
+      <p className="mt-3 text-[14px] text-muted">
+        {s ? `${plural(s.documents, "page")} in the week of ${new Date(s.week).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : forecast.available ? `About ${forecast.next_week_documents} expected next week` : `${plural(series[series.length - 1]?.documents ?? 0, "page")} this week`}
       </p>
     </div>
   );

@@ -74,7 +74,6 @@ function Tile({ icon, title, description, onClick, index }: { icon: React.ReactN
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="block text-[13.5px] font-medium text-ink">{title}</span>
-          <span className="font-mono text-[10.5px] tabular-nums tracking-[0.1em] text-faint">{String(index).padStart(2, "0")}</span>
         </span>
         <span className="mt-1 block text-xs leading-relaxed text-muted">{description}</span>
       </span>

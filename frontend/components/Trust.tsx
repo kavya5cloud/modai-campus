@@ -90,7 +90,7 @@ export function TrustPanel({ doc, canEdit, onChange }: { doc: DocSummary; canEdi
         {t.review_due_at && ` Next review ${day(t.review_due_at)}.`}
       </p>
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5">
-        <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Owner</dt>
+        <dt className="text-[12.5px] text-faint">Owner</dt>
         <dd>
           {canEdit ? (
             <Select
@@ -108,7 +108,7 @@ export function TrustPanel({ doc, canEdit, onChange }: { doc: DocSummary; canEdi
             <span className="text-ink">{name(t.owner_id)}</span>
           )}
         </dd>
-        <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-faint">Review</dt>
+        <dt className="text-[12.5px] text-faint">Review</dt>
         <dd>
           {canEdit ? (
             <Select

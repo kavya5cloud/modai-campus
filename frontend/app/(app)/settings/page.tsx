@@ -46,7 +46,6 @@ function Settings() {
                 tab === k ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink",
               )}
             >
-              <span className={cx("font-mono text-[10px] tracking-[0.1em]", tab === k ? "text-muted" : "text-faint")}>{String(i + 1).padStart(2, "0")}</span>
               {label}
             </button>
           ))}
@@ -327,7 +326,7 @@ function BulkAdd({ onDone }: { onDone: () => void }) {
   const [result, setResult] = useState<{ added: string[]; already_members: string[]; unknown: string[] } | null>(null);
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-faint transition-colors hover:text-ink">
+      <button onClick={() => setOpen(true)} className="mb-4 text-[12.5px] text-faint transition-colors hover:text-ink">
         + Add many (paste a class list)
       </button>
     );
@@ -432,7 +431,7 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{label}</span>
+        <span className="text-[12.5px] text-muted">{label}</span>
         <button
           type="button"
           onClick={async () => {
@@ -445,7 +444,7 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
           {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto border border-line bg-[#0e0e0e] px-4 py-3 text-[12.5px] leading-relaxed text-ink/90 [font-family:var(--font-code)]">{text}</pre>
+      <pre className="overflow-x-auto border border-line bg-[#0e1c17] px-4 py-3 text-[12.5px] leading-relaxed text-ink/90 [font-family:var(--font-code)]">{text}</pre>
     </div>
   );
 }

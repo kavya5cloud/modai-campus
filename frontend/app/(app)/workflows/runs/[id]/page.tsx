@@ -52,11 +52,11 @@ export default function RunPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10 lg:px-10">
-      <Link href="/workflows" className="mb-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink">
+      <Link href="/workflows" className="mb-10 inline-flex items-center gap-2 text-[12.5px] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} strokeWidth={1.6} /> Workflows
       </Link>
       <header className="mb-10 border-b border-line pb-10">
-        <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+        <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted">
           <span>Workflow run</span>
           <RunStatus status={run.status} />
           <span className="text-faint">Started {timeAgo(run.created_at)}</span>
@@ -78,16 +78,16 @@ export default function RunPage() {
 
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="meta text-muted">Steps</h2>
-        <span className="meta">{String(run.step_results.length).padStart(2, "0")}</span>
+        <span className="meta">{run.step_results.length}</span>
       </div>
       <ol className="border-t border-line">
         {run.step_results.map((s, i) => (
           <li key={s.id} className="grid grid-cols-1 border-b border-line py-8 sm:grid-cols-[3rem_minmax(0,1fr)] sm:gap-x-6">
-            <span className="mb-2 font-mono text-[11px] tracking-[0.14em] text-faint sm:mb-0 sm:pt-1.5">{String(i + 1).padStart(2, "0")}</span>
+            <span className="mb-2 text-[12.5px] text-faint sm:mb-0 sm:pt-1.5">{i + 1}</span>
             <div className="min-w-0">
               <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h3 className="min-w-0 flex-1 basis-48 font-serif text-[1.5rem] leading-tight">{s.title}</h3>
-                <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+                <span className="flex shrink-0 items-center gap-2 text-[12.5px] text-faint">
                   {s.status === "skipped" ? (
                     <CircleSlash size={13} strokeWidth={1.6} className="text-warn" />
                   ) : (
@@ -113,17 +113,17 @@ export default function RunPage() {
           </li>
         ))}
         {active && (
-          <li className="flex items-center gap-3 border-b border-line py-6 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+          <li className="flex items-center gap-3 border-b border-line py-6 text-[12.5px] text-muted">
             <Loader2 size={14} className="animate-spin text-accent" /> {run.status === "queued" ? "Waiting to start…" : "Running next step…"}
           </li>
         )}
         {run.status === "failed" && (
-          <li className="flex items-center gap-3 border-b border-line py-6 font-mono text-[11px] uppercase tracking-[0.14em] text-danger">
+          <li className="flex items-center gap-3 border-b border-line py-6 text-[12.5px] text-danger">
             <XCircle size={14} strokeWidth={1.6} /> Stopped
           </li>
         )}
         {!active && run.step_results.length === 0 && run.status !== "failed" && (
-          <li className="flex items-center gap-3 border-b border-line py-6 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+          <li className="flex items-center gap-3 border-b border-line py-6 text-[12.5px] text-faint">
             <Circle size={14} strokeWidth={1.6} /> No steps ran.
           </li>
         )}

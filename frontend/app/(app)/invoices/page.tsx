@@ -93,7 +93,7 @@ export default function InvoicesPage() {
             {rows.map((i) => (
               <li key={i.id} className="border-b border-line">
                 <Link href={`/invoices/${i.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 py-5 transition-colors hover:bg-white/[0.02] sm:grid-cols-[8rem_minmax(0,1fr)_5rem_9rem_9rem_1rem] sm:px-2">
-                  <span className="font-mono text-[12px] tracking-[0.06em] text-muted max-sm:order-3">{i.number}</span>
+                  <span className="text-[12px] text-muted max-sm:order-3">{i.number}</span>
                   <span className="truncate font-serif text-[1.35rem] leading-tight">{i.customer_name}</span>
                   <span className="max-sm:order-4 max-sm:justify-self-end"><InvoiceStatusBadge invoice={i} /></span>
                   <span className="text-[13px] text-muted max-sm:hidden">Due {day(i.due_date)}</span>

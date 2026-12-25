@@ -38,11 +38,11 @@ export default function ProjectPage() {
 
   return (
     <div className="site-wrap py-10">
-      <Link href="/projects" className="mb-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-ink">
+      <Link href="/projects" className="mb-10 inline-flex items-center gap-2 text-[12.5px] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} strokeWidth={1.6} /> Projects
       </Link>
       <header className="mb-10 border-b border-line pb-10">
-        <p className="mb-5 flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+        <p className="mb-5 flex items-center gap-2.5 text-[12.5px] text-muted">
           <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color }} />
           Project
           {p.archived && <span className="text-warn">· Archived</span>}
@@ -70,7 +70,7 @@ export default function ProjectPage() {
       </header>
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="meta text-muted">Documents</h2>
-        {count !== undefined && <span className="meta">{String(count).padStart(2, "0")}</span>}
+        {count !== undefined && <span className="meta">{count}</span>}
       </div>
       {docs.data?.length === 0 ? (
         <div className="border-t border-line">

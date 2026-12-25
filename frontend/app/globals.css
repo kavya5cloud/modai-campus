@@ -1,45 +1,47 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* modAI design tokens: a dark, grainy canvas with soft aurora light, tight geometric display type,
-   quiet grey body text, hairline rules and square controls. */
+/* modAI: white paper on a deep green desk, one typeface that gets wider for headings, and a yellow
+   marker kept for whatever is being pointed at. */
 @theme {
-  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* "serif" is the display face: a geometric grotesk, semibold and tightly tracked */
-  --font-serif: "Manrope Variable", "Manrope", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  /* Metadata labels ("font-mono" in the markup) use the UI face, tracked; real code uses --font-code. */
-  --font-mono: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-sans); /* headings: the same face, set wide by .font-serif and .display */
+  --font-mono: var(--font-sans);
   --font-code: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #161616;
-  --color-surface: #1b1b1b;
-  --color-subtle: #212121;
-  --color-hover: #262626;
-  --color-line: #303030;
-  --color-line-strong: #3d3d3c;
-  --color-ink: #ffffff;
-  --color-on-ink: #121212;
-  --color-muted: #b9b8b4;
-  --color-faint: #8c8b87;
-  --color-accent: #b4bfe6;
-  --color-accent-strong: #d3daf4;
-  --color-accent-soft: #232838;
-  --color-danger: #ea8f78;
-  --color-danger-soft: #36211c;
-  --color-warn: #e2bd6b;
-  --color-warn-soft: #332b1a;
+  --color-canvas: #14261f;
+  --color-surface: #192e26;
+  --color-subtle: #20382f;
+  --color-hover: #274338;
+  --color-line: #2c483d;
+  --color-line-strong: #43665a;
+  --color-ink: #f4f7f1;
+  --color-on-ink: #14261f;
+  --color-muted: #b7c7bd;
+  --color-faint: #90a79b;
+  --color-paper: #f6f8f2;
+  --color-paper-ink: #17231d;
+  --color-paper-faint: #5d6b63;
+  --color-marker: #ffe168;
+  --color-accent: #ffe168;
+  --color-accent-strong: #fff0ab;
+  --color-accent-soft: #3a4427;
+  --color-danger: #ffa48c;
+  --color-danger-soft: #45291f;
+  --color-warn: #f3bd78;
+  --color-warn-soft: #40331d;
 
   /* One long-tailed curve for everything that moves. */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 220ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
   --shadow-float: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 64px -16px rgb(0 0 0 / 0.7);
   --shadow-soft: none;
 }
@@ -58,27 +60,16 @@ h1, h2, h3 {
 }
 
 /* Display type */
-.font-serif {
-  font-weight: 600 !important;
-  font-style: normal !important;
-  letter-spacing: -0.05em;
-}
+.font-serif { font-weight: 620 !important; font-stretch: 108%; letter-spacing: -0.03em; }
+.display { font-weight: 680; font-stretch: 114%; line-height: 1.04; letter-spacing: -0.032em; word-spacing: 0.05em; text-wrap: balance; }
 
-/* Small tracked labels */
-.eyebrow,
-.meta {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 450;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
+/* Small labels */
+.eyebrow, .meta { font-size: 13px; font-weight: 450; color: var(--color-muted); }
 .meta { color: var(--color-faint); }
 
 ::selection {
-  background: #3a4466;
-  color: #fff;
+  background: var(--color-marker);
+  color: var(--color-paper-ink);
 }
 
 input:focus-visible,
@@ -96,21 +87,34 @@ a:focus-visible,
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: #55554f; background-clip: content-box; }
-
-/* Light fields fade in once their first frame is drawn. */
-.field-canvas { opacity: 0; transition: opacity 0.9s ease; }
-.field-canvas[data-ready] { opacity: 1; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-faint); background-clip: content-box; }
 
 /* Moving between app pages. Fill is backwards only, so no transform is left behind to break sticky headers. */
 @keyframes page-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(14px); }
 }
-.page-in { animation: page-in 0.45s var(--ease-glide) backwards; }
+.page-in { animation: page-in 0.55s var(--ease-glide) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-in { animation: none; }
+  .page-in, .stagger > *, .pop-in, .veil-in, .drawer-in { animation: none; }
 }
+
+/* Lists arrive in order; menus and dialogs grow from where they were opened. */
+.stagger > * { animation: page-in 0.5s var(--ease-glide) backwards; }
+.stagger > :nth-child(2) { animation-delay: 40ms; } .stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; } .stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 200ms; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.pop-in { animation: pop-in 0.26s var(--ease-glide) backwards; }
+.veil-in { animation: veil-in 0.25s ease backwards; }
+@keyframes veil-in { from { opacity: 0; } }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+.drawer-in { animation: drawer-in 0.4s var(--ease-glide) backwards; }
+
+/* Questions open smoothly where the browser can animate to an automatic height. */
+.faq { interpolate-size: allow-keywords; }
+.faq::details-content { height: 0; opacity: 0; overflow: clip; transition: height 0.4s var(--ease-glide), opacity 0.3s, content-visibility 0.4s allow-discrete; }
+.faq[open]::details-content { height: auto; opacity: 1; }
 
 /* ---------------------------------------------------------- editor */
 
@@ -136,15 +140,15 @@ a:focus-visible,
 .modai-editor .ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--color-faint); text-decoration: line-through; }
 .modai-editor .ProseMirror blockquote { border-left: 2px solid var(--color-ink); padding-left: 1.1rem; color: var(--color-muted); font-family: var(--font-serif); font-weight: 300; font-size: 1.35rem; line-height: 1.45; letter-spacing: -0.02em; }
 .modai-editor .ProseMirror code { background: var(--color-subtle); border-radius: 4px; padding: 0.1em 0.35em; font-family: var(--font-code); font-size: 0.88em; }
-.modai-editor .ProseMirror pre { background: #0e0e0e; color: #ecebe6; border: 1px solid var(--color-line); border-radius: 4px; padding: 0.9rem 1.1rem; font-family: var(--font-code); font-size: 0.86rem; overflow-x: auto; }
+.modai-editor .ProseMirror pre { background: #0e1c17; color: #ecebe6; border: 1px solid var(--color-line); border-radius: 4px; padding: 0.9rem 1.1rem; font-family: var(--font-code); font-size: 0.86rem; overflow-x: auto; }
 .modai-editor .ProseMirror pre code { background: none; padding: 0; color: inherit; }
 .modai-editor .ProseMirror hr { border: none; border-top: 1px solid var(--color-line); margin: 2rem 0; }
 .modai-editor .ProseMirror a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
 .modai-editor .ProseMirror table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 0.95rem; }
 .modai-editor .ProseMirror td,
 .modai-editor .ProseMirror th { border-bottom: 1px solid var(--color-line); padding: 0.55rem 0.75rem; vertical-align: top; position: relative; }
-.modai-editor .ProseMirror th { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); text-align: left; border-bottom: 1px solid var(--color-line-strong); }
-.modai-editor .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(180 191 230 / 0.12); pointer-events: none; }
+.modai-editor .ProseMirror th { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 500; color: var(--color-muted); text-align: left; border-bottom: 1px solid var(--color-line-strong); }
+.modai-editor .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(255 225 104 / 0.14); pointer-events: none; }
 .modai-editor .ProseMirror p.is-editor-empty:first-child::before,
 .modai-editor .ProseMirror .is-empty::before {
   content: attr(data-placeholder);

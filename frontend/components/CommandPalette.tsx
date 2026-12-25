@@ -92,12 +92,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             className="h-14 flex-1 bg-transparent text-[15px] tracking-[-0.005em] outline-none placeholder:text-faint"
             aria-label="Search"
           />
-          {loading ? <Spinner /> : <kbd className="px-1.5 py-0.5 font-mono text-[10px] tracking-[0.08em] text-faint ring-1 ring-line">ESC</kbd>}
+          {loading ? <Spinner /> : <kbd className="px-1.5 py-0.5 text-[12.5px] text-faint ring-1 ring-line">ESC</kbd>}
         </div>
         <div className="max-h-[50vh] overflow-y-auto p-1.5">
           {!q.trim() && (
             <div className="px-4 py-8 text-center">
-              <p className="meta text-[10px]">Search · Ask</p>
+              <p className="meta text-[12.5px]">Search · Ask</p>
               <p className="mx-auto mt-3 max-w-xs text-[13px] leading-relaxed text-muted">Search by title or meaning. Press Enter on the first result to ask the assistant.</p>
             </div>
           )}
@@ -115,15 +115,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <span className={cx("mt-0.5", i === 0 ? "text-accent" : i === sel ? "text-ink" : "text-faint")}>{it.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className={cx("block truncate text-[13.5px]", i === sel ? "text-ink" : "text-ink/85")}>{it.title}</span>
-                {it.sub && <span className="mt-0.5 block truncate font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{it.sub}</span>}
+                {it.sub && <span className="mt-0.5 block truncate text-[12.5px] text-faint">{it.sub}</span>}
               </span>
-              {i === sel && <span className="mt-0.5 font-mono text-[10px] tracking-[0.08em] text-faint">↵</span>}
+              {i === sel && <span className="mt-0.5 text-[12.5px] text-faint">↵</span>}
             </button>
           ))}
           {q.trim() && res && items.length === 1 && <p className="px-3 py-5 text-center text-[13px] text-faint">No matches in this workspace.</p>}
         </div>
         {items.length > 0 && (
-          <div className="flex items-center gap-4 border-t border-line px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-faint">
+          <div className="flex items-center gap-4 border-t border-line px-4 py-2 text-[12.5px] text-faint">
             <span>↑↓ Move</span>
             <span>↵ Open</span>
             <span className="flex-1" />

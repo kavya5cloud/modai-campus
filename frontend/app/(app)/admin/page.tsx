@@ -53,7 +53,6 @@ function Admin() {
                 tab === k ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink",
               )}
             >
-              <span className={cx("font-mono text-[10px] tracking-[0.1em]", tab === k ? "text-muted" : "text-faint")}>{String(i + 1).padStart(2, "0")}</span>
               {label}
             </button>
           ))}
@@ -73,12 +72,11 @@ function Admin() {
 // ------------------------------------------------------------------ shared bits
 
 const THEAD = "border-b border-line bg-white/[0.02] text-left";
-const TH = "whitespace-nowrap px-4 py-2.5 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-faint";
+const TH = "whitespace-nowrap px-4 py-2.5 text-[12.5px] font-normal text-faint";
 
-function SectionHead({ n, title, aside, description, className }: { n?: string; title: string; aside?: React.ReactNode; description?: string; className?: string }) {
+function SectionHead({ title, aside, description, className }: { title: string; aside?: React.ReactNode; description?: string; className?: string }) {
   return (
     <div className={cx("mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
-      {n && <span className="font-mono text-[10px] tracking-[0.14em] text-faint">{n}</span>}
       <h2 className="font-serif text-[1.35rem] leading-tight tracking-[-0.03em]">{title}</h2>
       {aside && <span className="ml-auto">{aside}</span>}
       {description && <p className="mt-0.5 basis-full text-[13px] text-muted">{description}</p>}
@@ -115,7 +113,7 @@ function EmptyRow({ cols, children }: { cols: number; children: React.ReactNode 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div className="flex min-w-0 flex-col bg-canvas p-5 transition-colors hover:bg-surface sm:p-6">
-      <p className="meta text-[10px]">{label}</p>
+      <p className="meta text-[12.5px]">{label}</p>
       <p className="mt-4 truncate font-serif text-[2.4rem] leading-none">{value ?? "–"}</p>
       {sub && <p className="mt-3 text-[12px] leading-snug text-muted">{sub}</p>}
     </div>
@@ -161,12 +159,12 @@ function Overview() {
         <Stat label="AI engine" value={ready.data?.llm_provider === "modai" ? "Local" : ready.data?.llm_provider ?? "–"} sub={`embeddings: ${ready.data?.embedding_provider ?? "–"}`} />
       </div>
       <section>
-        <SectionHead n="01" title="Answers per hour" aside={<span className="meta text-[10px]">Last 24 h{series.data?.length ? ` · peak ${max}` : ""}</span>} />
+        <SectionHead title="Answers per hour" aside={<span className="meta text-[12.5px]">Last 24 h{series.data?.length ? ` · peak ${max}` : ""}</span>} />
         <Card className="px-5 pb-4 pt-6 sm:px-6">
           {!series.data?.length ? (
             <div className="flex h-36 flex-col items-center justify-center gap-2 text-center">
               <p className="text-sm text-muted">No answers yet.</p>
-              <p className="meta text-[10px]">The chart fills in as people use the assistant</p>
+              <p className="meta text-[12.5px]">The chart fills in as people use the assistant</p>
             </div>
           ) : (
             <>
@@ -181,14 +179,14 @@ function Overview() {
                         className={cx("w-full rounded-t-[1px] transition-colors", p.answers ? "bg-ink/65 group-hover:bg-ink" : "bg-white/[0.12] group-hover:bg-white/25")}
                         style={{ height: p.answers ? `${Math.max(4, (p.answers / max) * 100)}%` : "2px" }}
                       />
-                      <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap bg-ink px-1.5 py-0.5 font-mono text-[10px] text-on-ink group-hover:block">
+                      <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap bg-ink px-1.5 py-0.5 text-[12.5px] text-on-ink group-hover:block">
                         {new Date(p.hour).getHours()}:00 · {p.answers} · {ms(p.p50_ms)}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="mt-2 flex justify-between font-mono text-[10px] tracking-[0.08em] text-faint">
+              <div className="mt-2 flex justify-between text-[12.5px] text-faint">
                 <span>{new Date(slots[0].hour).getHours()}:00</span>
                 <span>{new Date(slots[12].hour).getHours()}:00</span>
                 <span>Now</span>
@@ -252,7 +250,7 @@ function People() {
           </tbody>
         </table>
       </div>
-      <p className="meta text-[10px]">{users.data?.total ?? 0} people</p>
+      <p className="meta text-[12.5px]">{users.data?.total ?? 0} people</p>
       {editing && <EditUser u={editing} units={units.data ?? []} onClose={() => setEditing(null)} onDone={() => (setEditing(null), users.reload())} />}
       {creating && <CreateUser units={units.data ?? []} onClose={() => setCreating(false)} onDone={() => (setCreating(false), users.reload())} />}
     </div>
@@ -353,7 +351,7 @@ function Departments() {
   return (
     <div className="space-y-6">
       <Card className="p-6">
-        <SectionHead n="01" title="Add a department" className="mb-5" />
+        <SectionHead title="Add a department" className="mb-5" />
         <form
           className="grid gap-3 sm:grid-cols-[1fr_140px_1fr_auto] sm:items-end"
           onSubmit={async (e) => {
@@ -381,11 +379,11 @@ function Departments() {
         <EmptyState icon={<span className="font-serif">D</span>} title="No departments yet" description="Departments let faculty publish to a department, and let campus sign-in place people automatically." />
       ) : (
         <section>
-        <SectionHead n="02" title="Departments" aside={<span className="meta text-[10px]">{units.data.length} total</span>} />
+        <SectionHead title="Departments" aside={<span className="meta text-[12.5px]">{units.data.length} total</span>} />
         <ul className="divide-y divide-line border-y border-line">
           {units.data.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 py-3.5 text-sm transition-colors hover:bg-white/[0.02]">
-              <span className="min-w-0 flex-1">{u.name} {u.code && <span className="ml-1.5 px-1 py-px font-mono text-[10px] tracking-[0.1em] text-muted ring-1 ring-line">{u.code}</span>}</span>
+              <span className="min-w-0 flex-1">{u.name} {u.code && <span className="ml-1.5 px-1 py-px text-[12.5px] text-muted ring-1 ring-line">{u.code}</span>}</span>
               <span className="text-[13px] text-faint">{u.parent_id ? `in ${name[u.parent_id] ?? "?"}` : "top level"}</span>
               <span className="text-right text-[12px] text-faint sm:w-40">{u.members} people · {u.workspaces} spaces</span>
               <Button size="sm" variant="ghost" onClick={async () => {
@@ -448,7 +446,7 @@ function Models() {
       </div>
 
       <section>
-        <SectionHead n="01" title="Installed on this server" aside={<span className="meta text-[10px]">{d.installed.length} models</span>} />
+        <SectionHead title="Installed on this server" aside={<span className="meta text-[12.5px]">{d.installed.length} models</span>} />
         <ul className="divide-y divide-line border-y border-line">
           {!d.installed.length && <li className="py-6 text-center text-sm text-faint">No models installed yet. Download one below.</li>}
           {d.installed.map((x) => (
@@ -469,7 +467,7 @@ function Models() {
           ))}
         </ul>
         {d.chat_model !== d.default_chat_model && (
-          <button className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-faint transition-colors hover:text-ink" onClick={() => act(() => api("/admin/models/active", { method: "PUT", body: { name: "" } }))}>
+          <button className="mt-3 text-[12.5px] text-faint transition-colors hover:text-ink" onClick={() => act(() => api("/admin/models/active", { method: "PUT", body: { name: "" } }))}>
             Reset to the installation default ({d.default_chat_model})
           </button>
         )}
@@ -488,7 +486,7 @@ function Models() {
       )}
 
       <section>
-        <SectionHead n="02" title="Suggested models" aside={<span className="meta text-[10px]">All run locally, nothing leaves campus</span>} />
+        <SectionHead title="Suggested models" aside={<span className="meta text-[12.5px]">All run locally, nothing leaves campus</span>} />
         <div className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
           {d.catalogue.map((c) => (
             <div key={c.name} className="flex flex-col bg-canvas p-5 transition-colors hover:bg-surface">
@@ -497,7 +495,7 @@ function Models() {
                 {installed.has(c.name) ? <Badge>installed</Badge> : <Button size="sm" onClick={() => pull(c.name)}><Download size={12} /> Download</Button>}
               </div>
               <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted">{c.note}</p>
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">{c.purpose} · {c.size_gb} GB · {c.hardware} · {c.licence}</p>
+              <p className="mt-4 text-[12.5px] text-faint">{c.purpose} · {c.size_gb} GB · {c.hardware} · {c.licence}</p>
             </div>
           ))}
         </div>
@@ -556,7 +554,7 @@ function Audit() {
           </tbody>
         </table>
       </div>
-      <p className="meta text-[10px] leading-relaxed">{ev.data?.total ?? 0} events · the log is append-only; only the retention policy removes old entries</p>
+      <p className="meta text-[12.5px] leading-relaxed">{ev.data?.total ?? 0} events · the log is append-only; only the retention policy removes old entries</p>
     </div>
   );
 }
@@ -584,7 +582,7 @@ function Policies() {
   return (
     <div className="space-y-6">
       <Card className="space-y-5 p-6 sm:p-8">
-        <SectionHead n="01" title="Institution and sign-in" className="!mb-7" />
+        <SectionHead title="Institution and sign-in" className="!mb-7" />
         <label className="block"><Label>Institution name</Label><Input value={v.institution_name} onChange={(e) => set("institution_name", e.target.value)} /></label>
         <label className="block"><Label hint="email, +phone or https link; anyone can see it">Talk to an engineer</Label><Input value={v.engineer_contact ?? ""} onChange={(e) => set("engineer_contact", e.target.value)} placeholder="help@example.com" /></label>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -614,7 +612,7 @@ function Policies() {
         </label>
       </Card>
       <Card className="space-y-5 p-6 sm:p-8">
-        <SectionHead n="02" title="Retention" description="Applied hourly. 0 keeps forever." className="!mb-7" />
+        <SectionHead title="Retention" description="Applied hourly. 0 keeps forever." className="!mb-7" />
         <div className="grid gap-4 sm:grid-cols-2">
           {days("retention_conversations_days", "Assistant conversations", "days since last message")}
           {days("retention_trash_days", "Deleted documents", "days in the trash")}
@@ -641,12 +639,12 @@ function Policies() {
         >
           Save policies
         </Button>
-        {Object.keys(draft).length > 0 && !msg && <span className="meta text-[10px]">Unsaved changes</span>}
+        {Object.keys(draft).length > 0 && !msg && <span className="meta text-[12.5px]">Unsaved changes</span>}
         {msg && <span className="flex items-center gap-2 text-[13px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{msg}</span>}
       </div>
       <ErrorNote>{error}</ErrorNote>
       <Card className="p-6 sm:p-8">
-        <SectionHead n="03" title="Installation" aside={<span className="meta text-[10px]">Read-only · set in .env</span>} />
+        <SectionHead title="Installation" aside={<span className="meta text-[12.5px]">Read-only · set in .env</span>} />
         <dl className="grid border-t border-line text-[12px] [font-family:var(--font-code)] sm:grid-cols-[220px_1fr]">
           {Object.entries(env).map(([k, val]) => (
             <div key={k} className="contents">

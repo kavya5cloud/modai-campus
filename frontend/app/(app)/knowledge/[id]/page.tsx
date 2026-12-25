@@ -55,7 +55,7 @@ export default function SourcePage() {
 
   return (
     <div className="site-wrap py-10">
-      <Link href="/knowledge" className="mb-8 inline-flex items-center gap-1.5 font-mono text-[12px] text-faint transition-colors hover:text-ink">
+      <Link href="/knowledge" className="mb-8 inline-flex items-center gap-1.5 text-[12px] text-faint transition-colors hover:text-ink">
         <ArrowLeft size={13} /> Knowledge
       </Link>
       <div className="mb-12 border-b border-line pb-10">
@@ -110,7 +110,7 @@ export default function SourcePage() {
         <div className="min-w-0 space-y-12">
           <section>
             <div className="mb-5 flex h-10 items-center justify-between gap-4 border-b border-line">
-              <h2 className="eyebrow"><span className="mr-3 text-faint">01</span>Summary</h2>
+              <h2 className="eyebrow">Summary</h2>
               <Button size="sm" variant="ghost" onClick={summarize} disabled={busy || s.status !== "ready"}>
                 <Sparkles size={13} /> {summary ? "Regenerate" : "Summarize"}
               </Button>
@@ -123,16 +123,16 @@ export default function SourcePage() {
           </section>
           <section>
             <h2 className="eyebrow mb-1 flex h-10 items-center justify-between gap-4 border-b border-line">
-              <span><span className="mr-3 text-faint">02</span>Extracted content</span>
+              <span>Extracted content</span>
               <span className="text-faint">{s.chunks.length} passage{s.chunks.length === 1 ? "" : "s"} indexed</span>
             </h2>
             <ol>
               {s.chunks.map((c, i) => (
                 <li key={c.ordinal} className="grid grid-cols-[2.25rem_1fr] gap-x-3 border-b border-line py-5">
-                  <span className="pt-0.5 font-mono text-[11px] tabular-nums text-faint">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="pt-0.5 text-[12.5px] tabular-nums text-faint">{i + 1}</span>
                   <div className="min-w-0">
                     {(c.heading || c.page) && (
-                      <p className="meta mb-2 text-[10.5px]">
+                      <p className="meta mb-2 text-[12.5px]">
                         {c.heading}
                         {c.heading && c.page ? " · " : ""}
                         {c.page ? `Page ${c.page}` : ""}
@@ -146,7 +146,7 @@ export default function SourcePage() {
           </section>
         </div>
         <aside className="lg:sticky lg:top-10 lg:self-start">
-          <h2 className="eyebrow mb-1 flex h-10 items-center border-b border-line"><span className="mr-3 text-faint">03</span>Related</h2>
+          <h2 className="eyebrow mb-1 flex h-10 items-center border-b border-line">Related</h2>
           {s.related.length === 0 && <p className="py-4 text-sm text-faint">No related knowledge yet.</p>}
           <ul>
             {s.related.map((r) => (
@@ -154,7 +154,7 @@ export default function SourcePage() {
                 <Link href={r.document_id ? `/documents/${r.document_id}` : `/knowledge/${r.source_id}`} className="-mx-2 flex items-center gap-2.5 px-2 py-2.5 text-[13.5px] transition-colors hover:bg-white/[0.04]">
                   {r.kind === "file" ? <BookOpen size={14} className="shrink-0 text-faint" /> : <FileText size={14} className="shrink-0 text-faint" />}
                   <span className="flex-1 truncate">{r.title}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-faint">{Math.round(r.similarity * 100)}%</span>
+                  <span className="text-[12.5px] tabular-nums text-faint">{Math.round(r.similarity * 100)}%</span>
                 </Link>
               </li>
             ))}

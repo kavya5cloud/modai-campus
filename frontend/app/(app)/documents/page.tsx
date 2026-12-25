@@ -47,7 +47,7 @@ export default function DocumentsPage() {
       {docs.data && docs.data.length > 0 && (
         <div className="mb-3 flex items-baseline justify-between">
           <p className="eyebrow">{q || project ? "Matching" : "All documents"}</p>
-          <p className="meta tabular-nums">{String(docs.data.length).padStart(2, "0")}</p>
+          <p className="meta tabular-nums">{docs.data.length}</p>
         </div>
       )}
       {docs.data && docs.data.length === 0 ? (
@@ -58,7 +58,7 @@ export default function DocumentsPage() {
           action={!q && !project ? <NewDocumentButton /> : undefined}
         />
       ) : (
-        <DocumentList docs={docs.data} projects={projects.data} loading={docs.loading} numbered />
+        <DocumentList docs={docs.data} projects={projects.data} loading={docs.loading} />
       )}
     </div>
   );

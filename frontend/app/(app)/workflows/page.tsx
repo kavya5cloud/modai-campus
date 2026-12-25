@@ -7,7 +7,7 @@ import { ArrowUpRight, Play, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
-import { Aurora } from "@/components/Aurora";
+import { Track } from "@/components/Track";
 import { DocPicker } from "@/components/DocPicker";
 import { RunStatus, type Run, type Workflow } from "@/components/WorkflowBits";
 import { Button, ErrorNote, Input, Label, Modal, PageHeader, Skeleton, Textarea } from "@/components/ui";
@@ -57,19 +57,18 @@ export default function WorkflowsPage() {
                 <Skeleton className="mt-3 h-3.5 w-full" />
               </div>
             ))}
-          {wfs.data?.workflows.map((w, idx) => (
+          {wfs.data?.workflows.map((w) => (
             <article key={w.id} className="group flex flex-col">
               <button
                 onClick={() => canEdit && setRunning(w)}
-                className="relative block h-40 overflow-hidden bg-subtle"
+                className="relative flex h-28 items-center overflow-hidden rounded-[3px] border border-line bg-surface px-7 transition-colors group-hover:border-line-strong"
                 aria-label={`Run ${w.name}`}
                 tabIndex={-1}
               >
-                <Aurora seed={w.name} className="absolute inset-0 h-full w-full transition-opacity group-hover:opacity-90" />
+                <Track steps={w.steps.map((s) => s.title || s.type)} />
               </button>
-              <div className="mt-4 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
+              <div className="mt-4 flex items-baseline justify-between text-[12.5px]">
                 <span>
-                  <span className="mr-4 text-faint">{String(idx + 1).padStart(2, "0")}</span>
                   {w.builtin ? "Built-in" : "Custom"}
                   <span className="ml-4 text-faint">{w.steps.length} {w.steps.length === 1 ? "step" : "steps"}</span>
                 </span>
@@ -89,14 +88,6 @@ export default function WorkflowsPage() {
               </div>
               <h3 className="mt-2 font-serif text-[1.75rem] leading-tight">{w.name}</h3>
               <p className="mt-1.5 flex-1 text-[13.5px] leading-relaxed text-muted">{w.description || "Custom workflow"}</p>
-              <ol className="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-faint">
-                {w.steps.map((s, i) => (
-                  <li key={s.id} className="flex items-center gap-1.5">
-                    {i > 0 && <span>→</span>}
-                    <span>{s.title || s.type}</span>
-                  </li>
-                ))}
-              </ol>
               {canEdit && (
                 <Button className="mt-4 self-start" size="sm" variant="primary" onClick={() => setRunning(w)}>
                   <Play size={11} strokeWidth={1.8} /> Run
@@ -108,7 +99,7 @@ export default function WorkflowsPage() {
         <aside className="lg:sticky lg:top-10 lg:self-start">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="meta text-muted">Run history</h2>
-            {!!runs.data?.length && <span className="meta">{String(runs.data.length).padStart(2, "0")}</span>}
+            {!!runs.data?.length && <span className="meta">{runs.data.length}</span>}
           </div>
           <ul className="border-t border-line">
             {runs.loading && !runs.data &&
@@ -120,7 +111,7 @@ export default function WorkflowsPage() {
               ))}
             {runs.data?.length === 0 && (
               <li className="border-b border-line py-8">
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <p className="flex items-center gap-2 text-[12.5px] text-muted">
                   <Play size={11} strokeWidth={1.8} /> No runs yet
                 </p>
                 <p className="mt-2 text-[13px] leading-relaxed text-faint">Runs you start appear here with their step-by-step results.</p>
@@ -131,7 +122,7 @@ export default function WorkflowsPage() {
                 <Link href={`/workflows/runs/${r.id}`} className="group flex items-center gap-3 border-b border-line py-3.5 transition-colors hover:bg-white/[0.02]">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-ink">{r.workflow_name}</span>
-                    <span className="mt-0.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(r.created_at)}</span>
+                    <span className="mt-0.5 block text-[12.5px] text-faint">{timeAgo(r.created_at)}</span>
                   </span>
                   <RunStatus status={r.status} />
                   <ArrowUpRight size={14} strokeWidth={1.4} className="shrink-0 text-faint transition-colors group-hover:text-ink" />

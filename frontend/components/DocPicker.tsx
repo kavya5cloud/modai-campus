@@ -22,7 +22,7 @@ export function DocPicker({ value, onChange, max }: { value: string[]; onChange:
       </div>
       <ul className="max-h-48 overflow-y-auto p-1">
         {!data && [0, 1, 2].map((i) => <li key={i} className="mx-2 my-2 h-4 animate-pulse bg-subtle" />)}
-        {data?.length === 0 && <li className="px-2 py-4 text-center font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">No documents</li>}
+        {data?.length === 0 && <li className="px-2 py-4 text-center text-[12.5px] text-faint">No documents</li>}
         {data?.map((d) => (
           <li key={d.id}>
             <button
@@ -41,7 +41,7 @@ export function DocPicker({ value, onChange, max }: { value: string[]; onChange:
           </li>
         ))}
       </ul>
-      {value.length > 0 && <p className="border-t border-line px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">{value.length} selected</p>}
+      {value.length > 0 && <p className="border-t border-line px-3 py-2 text-[12.5px] text-muted">{value.length} selected</p>}
     </div>
   );
 }

@@ -12,7 +12,6 @@ import { DocEditorContent, Toolbar, useDocEditor } from "@/components/editor/Edi
 import { AIPanel } from "@/components/editor/AIPanel";
 import { CommentsPanel, ContextPanel, HistoryPanel, ShareModal } from "@/components/editor/Panels";
 import { Button, EmptyState, Modal, Select, Skeleton, cx } from "@/components/ui";
-import { Aurora } from "@/components/Aurora";
 import { TrustBadge, TrustTab } from "@/components/Trust";
 import type { TrustStatus } from "@/lib/api";
 
@@ -168,14 +167,14 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
         <header className="sticky top-0 z-20 flex h-[53px] items-center gap-2 border-b border-line bg-canvas/85 px-3 backdrop-blur-md sm:px-5">
           <Link
             href={project ? `/projects/${project.id}` : "/documents"}
-            className="flex min-w-0 shrink items-center gap-1.5 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink"
+            className="flex min-w-0 shrink items-center gap-1.5 px-2 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-white/[0.04] hover:text-ink"
           >
             <ArrowLeft size={14} strokeWidth={1.6} className="shrink-0" /> <span className="truncate">{project?.name ?? "Documents"}</span>
           </Link>
           <span className="hidden h-3.5 w-px shrink-0 bg-line-strong sm:block" aria-hidden />
           <span
             className={cx(
-              "hidden min-w-0 items-center gap-2 truncate font-mono text-[11px] uppercase tracking-[0.14em] sm:flex",
+              "hidden min-w-0 items-center gap-2 truncate text-[12.5px] sm:flex",
               status === "conflict" || status === "error" ? "text-danger" : "text-faint",
             )}
             aria-live="polite"
@@ -221,7 +220,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-full z-30 mt-2 w-52 bg-surface p-1 shadow-float ring-1 ring-line-strong" onMouseLeave={() => setMenuOpen(false)}>
-                  <p className="px-3 pb-1.5 pt-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">Document</p>
+                  <p className="px-3 pb-1.5 pt-2 text-[12.5px] text-faint">Document</p>
                   {canEdit && (
                     <MenuItem icon={<FolderInput size={14} />} onClick={() => (setMenuOpen(false), setMoveOpen(true))}>
                       Move to project
@@ -284,7 +283,7 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
             </div>
           )}
           <article className="mx-auto max-w-[44rem] px-5 pb-40 pt-12 sm:px-6 sm:pt-20">
-            <div className="mb-5 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
+            <div className="mb-5 flex items-center gap-3 text-[12.5px] text-faint">
               <span className="truncate">{project?.name ?? "Document"}</span>
               <button onClick={() => setPanel("trust")} className="shrink-0 normal-case tracking-normal" aria-label="Trust and review">
                 <TrustBadge status={trust} quiet />
@@ -320,17 +319,13 @@ function DocumentView({ initial, onReload }: { initial: Doc; onReload: () => voi
       {panel && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-surface md:flex">
           <div className="relative overflow-hidden border-b border-line px-5 pb-4 pt-5">
-            {panel === "ai" && <Aurora seed="doc-assistant" palette={3} className="!absolute inset-0 opacity-80" />}
             <div className="relative flex items-start justify-between gap-3">
               <div>
-                <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">
-                  {String(tabs.findIndex((t) => t[0] === panel) + 1).padStart(2, "0")}
-                </p>
                 <h2 className="font-serif text-[1.65rem] leading-none">{tabs.find((t) => t[0] === panel)?.[1]}</h2>
               </div>
               <button
                 onClick={() => setPanel(null)}
-                className="px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint transition-colors hover:bg-white/[0.06] hover:text-ink"
+                className="px-2 py-1 text-[12.5px] text-faint transition-colors hover:bg-white/[0.06] hover:text-ink"
               >
                 Close
               </button>

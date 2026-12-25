@@ -133,7 +133,7 @@ export function AIPanel({ editor, docId, canEdit }: { editor: Editor | null; doc
         {result && (
           <section className="border border-line bg-canvas">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-              <p className="flex min-w-0 items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted">
+              <p className="flex min-w-0 items-center gap-2 text-[12.5px] text-muted">
                 <Sparkles size={12} strokeWidth={1.6} className="shrink-0 text-accent" />
                 <span className="truncate">{result.title}</span>
               </p>

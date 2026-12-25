@@ -156,7 +156,7 @@ function Assistant() {
               >
                 {convId === c.id && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[2px] bg-ink" />}
                 <span className="block truncate pr-5 text-[13.5px]">{c.title}</span>
-                <span className="mt-0.5 block font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">{timeAgo(c.updated_at)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-faint">{timeAgo(c.updated_at)}</span>
               </button>
               <button
                 aria-label="Delete conversation"
@@ -179,8 +179,8 @@ function Assistant() {
           <div className="mx-auto max-w-3xl px-6 py-10">
             {messages.length === 0 ? (
               <div className="pt-[3vh]">
-                <h1 className="site-enter text-balance text-center font-serif text-[clamp(38px,5vw,72px)] leading-[0.98] !tracking-[-0.055em]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
-                <p className="site-lede text-center">
+                <h1 className="display text-center text-[clamp(32px,4.4vw,60px)]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
+                <p className="mx-auto mt-5 max-w-[48ch] text-center text-[17px] leading-[1.5] text-muted">
                   {agent?.description ?? "I answer from your workspace's documents and files, and cite where each answer comes from."}
                 </p>
                 {!!agents.data && agents.data.length > 1 && (
@@ -203,13 +203,12 @@ function Assistant() {
                 )}
                 <p className="meta mb-3 mt-12">Try asking</p>
                 <ul className="border-t border-line">
-                  {SUGGESTIONS.map((s, idx) => (
+                  {SUGGESTIONS.map((s) => (
                     <li key={s}>
                       <button
                         onClick={() => send(s)}
-                        className="group grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-line py-4 text-left transition-colors hover:bg-white/[0.02]"
+                        className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-line py-4 text-left transition-colors hover:bg-white/[0.02]"
                       >
-                        <span className="font-mono text-[11px] tracking-[0.14em] text-faint">{String(idx + 1).padStart(2, "0")}</span>
                         <span className="text-[15px] text-muted transition-colors group-hover:text-ink">{s}</span>
                         <ArrowUpRight size={15} strokeWidth={1.4} className="self-center text-faint transition-colors group-hover:text-ink" />
                       </button>
@@ -334,9 +333,9 @@ function Assistant() {
               </button>
             </form>
             {!!agents.data && agents.data.length > 1 && (
-              <div className="mt-2.5 flex min-w-0 items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-faint">
+              <div className="mt-2.5 flex min-w-0 items-center gap-2 text-[12.5px] text-faint">
                 <span className="shrink-0">Assistant</span>
-                <select value={agent?.key ?? ""} onChange={(e) => setAgentKey(e.target.value)} className="min-w-0 shrink bg-transparent uppercase tracking-[0.12em] text-muted outline-none hover:text-ink" aria-label="Assistant">
+                <select value={agent?.key ?? ""} onChange={(e) => setAgentKey(e.target.value)} className="min-w-0 shrink bg-transparent text-muted outline-none hover:text-ink" aria-label="Assistant">
                   {agents.data.map((a) => (
                     <option key={a.key} value={a.key}>{a.name}</option>
                   ))}

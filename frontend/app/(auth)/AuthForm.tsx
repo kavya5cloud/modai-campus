@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Wordmark } from "@/components/Logo";
-import { Aurora } from "@/components/Aurora";
+import { AuthDesk } from "@/components/site/AuthDesk";
 import { Button, ErrorNote, Input, Label } from "@/components/ui";
 
 type Providers = { institution: string; local: boolean; registration: "open" | "domains" | "closed"; sso: { name: string; url: string } | null };
@@ -50,34 +50,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="flex min-h-screen">
-      <Aurora seed="modai-hero-3" className="sticky top-0 hidden h-screen w-[56%] border-r border-line lg:block">
-        <div className="flex h-full flex-col p-12 xl:p-16">
-          <Link href="/welcome" aria-label="modAI home" className="self-start">
-            <Wordmark />
-          </Link>
-          <div className="flex min-h-0 flex-1 flex-col justify-end">
-            <h2 className="font-serif leading-[0.96]" style={{ fontSize: "clamp(2.8rem, min(5.6vw, 9vh), 5.6rem)" }}>
-              Your knowledge.
-              <br />
-              Connected.
-            </h2>
-            <p className="mt-6 max-w-[26rem] text-[1.05rem] leading-[1.5] text-ink/75">
-              AI-native infrastructure for your internal team. Your data stays on your premises.
-            </p>
-            <div className="mt-12 flex justify-between border-t border-white/15 pt-4 text-[11px] uppercase tracking-[0.16em] text-ink/60">
-              <span>Knowledge workspace</span>
-              <span>Write · Research · Cite</span>
-            </div>
-          </div>
-        </div>
-      </Aurora>
+      <AuthDesk />
       <div className="flex flex-1 items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-[360px] space-y-5">
           <div className="mb-8 lg:hidden">
             <Wordmark />
           </div>
           <div className="pb-2">
-            <h1 className="font-serif text-[3rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
+            <h1 className="display text-[2.75rem]">{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
             <p className="mt-4 text-[14px] text-muted">
               {mode === "signup" ? "Create your workspace in a few seconds." : `Sign in to ${providers?.institution && providers.institution !== "modAI" ? providers.institution : "your workspace"}.`}
             </p>
@@ -88,7 +68,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 Continue with {providers!.sso!.name}
               </a>
               {!localHidden && (
-                <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-faint">
+                <div className="flex items-center gap-3 text-[13px] text-faint">
                   <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
                 </div>
               )}

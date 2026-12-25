@@ -16,7 +16,7 @@ export default function HubSource({ params }: { params: Promise<{ id: string }> 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 lg:px-10">
       {data && (
-        <Link href={`/hub/${data.collection.id}`} className="mb-8 inline-flex items-center gap-1.5 font-mono text-[12px] text-faint transition-colors hover:text-ink">
+        <Link href={`/hub/${data.collection.id}`} className="mb-8 inline-flex items-center gap-1.5 text-[12px] text-faint transition-colors hover:text-ink">
           <ArrowLeft size={13} /> {data.collection.name}
         </Link>
       )}
@@ -44,7 +44,7 @@ export default function HubSource({ params }: { params: Promise<{ id: string }> 
             {data.chunks.map((c) => (
               <section key={c.ordinal}>
                 {(c.heading || c.page) && (
-                  <p className="meta mb-3 border-b border-line pb-2 text-[10.5px]">{[c.heading, c.page ? `page ${c.page}` : null].filter(Boolean).join(" · ")}</p>
+                  <p className="meta mb-3 border-b border-line pb-2 text-[12.5px]">{[c.heading, c.page ? `page ${c.page}` : null].filter(Boolean).join(" · ")}</p>
                 )}
                 <Markdown text={c.content} />
               </section>

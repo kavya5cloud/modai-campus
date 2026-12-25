@@ -149,8 +149,8 @@ export function Toolbar({ editor }: { editor: TEditor }) {
       {s.table && (
         <>
           {sep}
-          <button className="h-7 shrink-0 px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addRowAfter().run()}>+ Row</button>
-          <button className="ml-1 h-7 shrink-0 px-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addColumnAfter().run()}>+ Col</button>
+          <button className="h-7 shrink-0 px-2 text-[12.5px] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addRowAfter().run()}>+ Row</button>
+          <button className="ml-1 h-7 shrink-0 px-2 text-[12.5px] text-muted ring-1 ring-inset ring-line-strong transition-colors hover:bg-white/[0.05] hover:text-ink" onClick={() => c().addColumnAfter().run()}>+ Col</button>
         </>
       )}
     </div>

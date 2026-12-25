@@ -1,0 +1,62 @@
+/* Paper on a green desk. Yellow marker is only ever used for the thing being pointed at. */
+.desk { position: relative; container-type: size; --sheet: clamp(150px, 31cqw, 236px); }
+.sheet { position: absolute; width: var(--sheet); touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; outline-offset: 6px; cursor: grab; }
+.sheet[data-held] { cursor: grabbing; }
+.sheet-paper {
+  position: relative; aspect-ratio: 1 / 1.3; overflow: hidden; padding: 9.5% 9% 0;
+  background: linear-gradient(105deg, #fbfcf8, #eff1ea); color: var(--color-paper-ink); border-radius: 2px;
+  box-shadow: 0 1px 1px #0004, 0 10px 24px -8px #0007; font-size: calc(var(--sheet) * 0.0475); line-height: 1.5;
+  transition: box-shadow 0.35s var(--ease-glide), translate 0.35s var(--ease-glide);
+  animation: deal 0.9s var(--ease-glide) backwards;
+}
+.sheet-paper::after { content: ""; position: absolute; inset: auto 0 0; height: 16%; background: linear-gradient(#0000, #f1f3ec); pointer-events: none; }
+.sheet:hover .sheet-paper, .sheet:focus-visible .sheet-paper { translate: 0 -6px; box-shadow: 0 2px 2px #0003, 0 26px 40px -14px #000a; }
+.sheet[data-held] .sheet-paper { translate: 0 -10px; box-shadow: 0 40px 60px -18px #000c; }
+/* Pages that aren't in use sink back into the green. */
+.sheet-paper::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-canvas); opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
+.desk[data-busy] .sheet:not([data-lit], :hover, [data-held]) .sheet-paper::before { opacity: 0.66; }
+.peek { --sheet: 216px; position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none; cursor: default; }
+.peek .sheet-paper { animation: peek 0.3s var(--ease-glide) backwards; }
+@keyframes peek { from { opacity: 0; scale: 0.86; } }
+@keyframes deal { from { opacity: 0; translate: 0 42vh; rotate: 14deg; } }
+
+.sheet h3 { font-family: var(--font-serif); font-size: 1.62em; font-weight: 650; line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 0.7em; overflow-wrap: anywhere; }
+.sheet h4 { font-weight: 650; margin: 0.9em 0 0.15em; }
+.sheet p + p { margin-top: 0.55em; }
+.sheet small { display: block; font-size: 0.86em; color: var(--color-paper-faint); margin-bottom: 0.5em; }
+.sheet table { width: 100%; border-collapse: collapse; }
+.sheet td { padding: 0.42em 0; border-bottom: 1px solid #17231d22; }
+.sheet td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The marker is drawn across the words, left to right. */
+.mark { background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 0 88%; color: inherit; margin-inline: -0.15em; padding-inline: 0.15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-size 0.25s ease-in; }
+.mark[data-on] { background-size: 100% 88%; transition: background-size 0.7s cubic-bezier(0.6, 0, 0.2, 1) var(--wait, 0.45s); }
+.cite {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em; margin-left: 0.3em; padding-inline: 0.3em; translate: 0 -0.12em;
+  background: var(--color-marker); color: var(--color-paper-ink); font-size: 0.68em; font-weight: 650; letter-spacing: 0; border-radius: 2px; transition: scale 0.2s var(--ease-glide);
+}
+.cite:hover { scale: 1.15; }
+
+/* Words arrive one after another. */
+.word { display: inline-block; animation: word 0.4s var(--ease-glide) backwards; }
+@keyframes word { from { opacity: 0; translate: 0 0.35em; } }
+.thread { fill: none; stroke: var(--color-marker); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 1; animation: thread 0.7s var(--ease-glide) var(--wait, 0.9s) backwards; }
+@keyframes thread { from { stroke-dashoffset: 1; opacity: 0; } }
+
+/* A sheet that turns over when someone isn't allowed to read it. */
+.flip { perspective: 900px; }
+.flip-card { position: relative; transform-style: preserve-3d; transition: transform 0.75s var(--ease-glide) var(--wait, 0s); }
+.flip[data-hidden] .flip-card { transform: rotateY(180deg); }
+.flip-card > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 12px; background: var(--color-subtle); border: 1px solid var(--color-line-strong); border-radius: 2px; color: var(--color-muted); font-size: 13px; }
+
+/* A small fanned pile, for things that hold pages. */
+.pile { position: relative; display: block; height: 100%; }
+.pile i { position: absolute; left: 50%; top: 50%; width: 62px; aspect-ratio: 1 / 1.3; border-radius: 1px; background: linear-gradient(#17231d38, #17231d38) 9px 10px / 28px 3px no-repeat, repeating-linear-gradient(#0000 0 5px, #17231d22 5px 6px) 9px 18px / 44px 44px no-repeat, linear-gradient(105deg, #fbfcf8, #e9ece3); box-shadow: 0 5px 12px -4px #0008; transform: translate(-50%, -50%) rotate(calc(var(--n) * 5deg)) translate(calc(var(--n) * 5px), 0); transition: transform 0.5s var(--ease-glide); }
+.group:hover .pile i, .group:focus-visible .pile i { transform: translate(-50%, -54%) rotate(calc(var(--n) * 11deg)) translate(calc(var(--n) * 26px), 0); }
+.pile i[data-empty] { background: none; border: 1.5px dashed var(--color-line-strong); box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-paper, .word, .thread { animation: none; }
+  .mark, .mark[data-on], .flip-card, .pile i { transition: none; }
+}
