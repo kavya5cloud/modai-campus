@@ -12,9 +12,12 @@ from app.core.db import get_db
 from app.core.emails import CampusEmail
 from app.core.errors import AppError, NotFound
 from app.deps import current_user, workspace_member
-from app.models import ROLES, Activity, Document, Membership, OrgUnit, Project, Source, User, Workspace
+from app.models import ROLES, Activity, Conversation, Document, Invoice, Membership, OrgUnit, Project, Source, User, Workspace
 from app.services import activity, audit, retrieval
+from app.services.documents import create_document
+from app.services.examples import EXAMPLES
 from app.services.insights import workspace_insights
+from app.services.llm import get_llm
 from app.services.permissions import hub_collection_ids, readable_file_clause, require_role, visible_documents_clause
 from app.services.workflows import install_builtins
 
@@ -94,6 +97,36 @@ def delete_workspace(request: Request, member: Membership = Depends(workspace_me
                  request=request, details={"name": member.workspace.name, "kind": member.workspace.kind})
     db.delete(member.workspace)
     db.commit()
+
+
+# ---------------------------------------------------------------- getting started
+
+
+@router.get("/{workspace_id}/onboarding")
+def onboarding(member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    """Which first steps are done, worked out from what exists."""
+    wid = member.workspace_id
+
+    def some(query) -> bool:
+        return db.scalar(query.limit(1)) is not None
+
+    visible = select(Document.id).where(Document.workspace_id == wid, Document.is_template.is_(False), visible_documents_clause(member.user_id))
+    return {
+        "content": some(visible) or some(select(Source.id).where(Source.workspace_id == wid, Source.kind == "file")),
+        "asked": some(select(Conversation.id).where(Conversation.workspace_id == wid, Conversation.user_id == member.user_id)),
+        "invoice": some(select(Invoice.id).where(Invoice.workspace_id == wid)),
+        "team": some(select(Membership.id).join(Workspace).where(
+            Workspace.kind != "personal", Workspace.id.in_(select(Membership.workspace_id).where(Membership.user_id == member.user_id)), Membership.user_id != member.user_id)),
+        "ai": get_llm().generative,
+    }
+
+
+@router.post("/{workspace_id}/examples", status_code=201)
+def add_examples(member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    have = set(db.scalars(select(Document.title).where(Document.workspace_id == member.workspace_id)).all())
+    made = [create_document(db, member, title=t, content_md=md) for t, md in EXAMPLES if t not in have]
+    return {"created": len(made)}
 
 
 # ---------------------------------------------------------------- members

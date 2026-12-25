@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://modai@localhost:5432/modai"  # password via PGPASSWORD or the URL
 
+    # Upgrade the database when the app starts. Off elsewhere: the container runs alembic itself.
+    auto_migrate: bool = ON_VERCEL
+
     # Sessions / security
     session_cookie_name: str = "modai_session"
     session_ttl_hours: int = 24 * 14
@@ -55,14 +58,15 @@ class Settings(BaseSettings):
     oidc_org_unit_claim: str = ""         # claim matched against org unit codes, e.g. "department"
 
     # Storage: "local" directory, or "s3" for an S3-compatible store on campus (MinIO by default)
-    storage_backend: Literal["local", "s3"] = "local"
+    # "database" keeps files in Postgres. Vercel has no disk, so it is the default there.
+    storage_backend: Literal["local", "s3", "database"] = "database" if ON_VERCEL else "local"
     storage_dir: Path = Path("./storage")
     s3_endpoint: str = ""
     s3_access_key: str = ""
     s3_secret_key: str = ""
     s3_bucket: str = "modai"
     s3_region: str = "us-east-1"
-    max_upload_mb: int = 50
+    max_upload_mb: int = 4 if ON_VERCEL else 50  # Vercel refuses requests over 4.5 MB
 
     # Background tasks: "thread" (in-process), "rq" (Redis queue), "sync" (inline; tests)
     # "thread" work would be frozen with the function on Vercel, so jobs run inside the request there.

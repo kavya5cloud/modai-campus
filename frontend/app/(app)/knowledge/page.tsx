@@ -38,19 +38,23 @@ export default function KnowledgePage() {
     if (!files.length) return;
     setUploading(true);
     setError("");
-    const fd = new FormData();
-    Array.from(files).forEach((f) => fd.append("files", f));
-    if (collection) fd.append("collection_id", collection);
-    fd.append("visibility", privateUpload ? "private" : "workspace");
-    try {
-      await api(ws("/knowledge/sources"), { method: "POST", body: fd });
-      sources.reload();
-      collections.reload();
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setUploading(false);
+    // One request per file: hosts limit the size of a request, and one bad file doesn't stop the rest.
+    const failed: string[] = [];
+    for (const f of Array.from(files)) {
+      const fd = new FormData();
+      fd.append("files", f);
+      if (collection) fd.append("collection_id", collection);
+      fd.append("visibility", privateUpload ? "private" : "workspace");
+      try {
+        await api(ws("/knowledge/sources"), { method: "POST", body: fd });
+        sources.reload();
+      } catch (e: any) {
+        failed.push(e.message.includes(f.name) ? e.message : `${f.name}: ${e.message}`);
+      }
     }
+    collections.reload();
+    setError(failed.join(" "));
+    setUploading(false);
   }
 
   async function search(e: React.FormEvent) {

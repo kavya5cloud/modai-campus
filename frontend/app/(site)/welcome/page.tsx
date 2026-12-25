@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Network, Cpu, Server } from "lucide-react";
+import { Network, Cpu, Plus, Server } from "lucide-react";
 import { BrandLogo } from "@/components/Logo";
 import { TalkToEngineer } from "@/components/TalkToEngineer";
 import { Hero } from "@/components/site/Hero";
@@ -22,6 +22,15 @@ const CAPABILITIES = [
   { palette: 4, title: "Trusted knowledge", body: "Every page has an owner and a review date. Verified pages rank higher, and outdated ones say so before anyone relies on them." },
   { palette: 1, title: "Agent access", body: "Connect Claude Code, Codex or your own scripts. Each agent sees only what its owner can, and every call is recorded." },
   { palette: 2, title: "Knowledge Hub", body: "Publish handbooks, policies and guides to exactly the teams and roles that need them, and nobody else." },
+];
+
+const QUESTIONS = [
+  { q: "Does our data leave our network?", a: "Not when modAI runs on your own servers with a local model. If an administrator connects an outside AI service instead, questions and the passages used to answer them go to that service, and the setup screen says so. Outside services are off by default on your own servers." },
+  { q: "How do we know an answer is right?", a: "Each answer links to the passages it came from, so you can open the source and check. When your documents don't cover a question, modAI tells you." },
+  { q: "Do we need a GPU?", a: "No. modAI runs on an ordinary server, and a GPU makes written answers faster. Without any AI model, search and cited passages still work." },
+  { q: "Can we use our existing sign-in?", a: "Yes. modAI supports single sign-on through OpenID Connect, which Microsoft Entra ID, Okta, Google Workspace and Keycloak provide." },
+  { q: "What can it read?", a: "PDF, Word, Markdown, text, CSV, JSON and HTML files, and everything your team writes in modAI." },
+  { q: "Can our coding agents use it?", a: "Yes. modAI is an MCP server. Each person creates a token that sees only what they can see, and every call is recorded." },
 ];
 
 const RUNS_ON = [
@@ -120,6 +129,22 @@ export default function WelcomePage() {
             <h2 className="mt-4 text-balance font-serif text-[clamp(27px,3.1vw,42px)] !font-medium leading-[1.2] !tracking-[-0.035em]">Ask what you know. Check every answer.</h2>
           </div>
           <Panels items={CAPABILITIES} />
+        </section>
+
+        <section id="questions" className="site-rise site-wrap relative pb-32 pt-10">
+          <div className="grid gap-x-[6%] gap-y-10 border-t border-white/25 pt-10 lg:grid-cols-[1fr_2fr]">
+            <h2 className="font-serif text-[clamp(22px,2.2vw,30px)] !font-medium leading-[1.2] !tracking-[-0.025em]">Questions</h2>
+            <div>
+              {QUESTIONS.map((x) => (
+                <details key={x.q} className="group border-b border-white/15 first:border-t lg:first:border-t-0">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 font-serif text-[18px] [&::-webkit-details-marker]:hidden">
+                    {x.q} <Plus size={18} strokeWidth={1.4} aria-hidden className="shrink-0 text-[#b9b8b4] transition-transform group-open:rotate-45" />
+                  </summary>
+                  <p className="max-w-[62ch] pb-6 text-[15px] leading-[1.65] text-[#b9b8b4]">{x.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
 

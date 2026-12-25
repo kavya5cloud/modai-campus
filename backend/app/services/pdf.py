@@ -9,7 +9,6 @@ import re
 import threading
 from html import escape
 
-import pymupdf
 from markdown_it import MarkdownIt
 
 # PyMuPDF is not thread-safe, and requests run in a thread pool.
@@ -59,6 +58,8 @@ def markdown_html(md: str) -> str:
 
 def render(html: str, *, title: str, css: str = "") -> bytes:
     """Lay HTML out on A4 pages, numbered when there is more than one."""
+    import pymupdf  # slow to load, so only when a PDF is made
+
     page = pymupdf.paper_rect("a4")
     area = page + (MARGIN, MARGIN, -MARGIN, -MARGIN)
     with LOCK:
@@ -95,6 +96,8 @@ def from_markdown(title: str, md: str, meta: str = "") -> bytes:
 
 
 def first_page_png(data: bytes, dpi: int = 110) -> bytes:
+    import pymupdf
+
     with LOCK, pymupdf.open("pdf", data) as doc:
         return doc[0].get_pixmap(dpi=dpi).tobytes("png")
 

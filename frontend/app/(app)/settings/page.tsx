@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Check, Copy, Cpu, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { api, type Role, type User } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
+import { InviteLinks } from "@/components/InviteLinks";
 import { Badge, Button, Card, ErrorNote, Input, Label, PageHeader, Select, Skeleton, Textarea, cx } from "@/components/ui";
 
 type Member = { id: string; role: Role; user: User };
@@ -146,6 +148,7 @@ function WorkspaceSettings() {
 
       <Card className="p-6 sm:p-8">
         <SectionHead className="mb-6" title="Members" description="Viewers can read; editors can create and edit; admins manage members; owners can do everything." />
+        {isAdmin && workspace.kind !== "personal" && <InviteLinks />}
         {isAdmin && workspace.kind !== "personal" && <BulkAdd onDone={() => members.reload()} />}
         {isAdmin && workspace.kind !== "personal" && (
           <form
@@ -367,13 +370,13 @@ function BulkAdd({ onDone }: { onDone: () => void }) {
 }
 
 function AISettings() {
-  const { ws, isAdmin } = useWorkspace();
+  const { ws, isAdmin, user } = useWorkspace();
   const health = useApi<{ llm_provider: string; embedding_provider: string }>("/health");
   const [queued, setQueued] = useState(false);
   const provider = health.data?.llm_provider;
   const label: Record<string, string> = {
     anthropic: "Claude (Anthropic API)",
-    modai: "modAI runtime",
+    modai: "Connected model server",
     local: "None — extractive answers only",
   };
   return (
@@ -385,8 +388,8 @@ function AISettings() {
         </p>
         {provider === "local" && (
           <p className="mt-3 text-sm text-muted">
-            No model is configured on the server, so the assistant returns cited passages instead of written answers, and writing tools are unavailable. Set
-            <code className="mx-1 bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">ANTHROPIC_API_KEY</code> or point <code className="mx-1 bg-subtle px-1 text-[12px] text-ink [font-family:var(--font-code)]">MODAI_BASE_URL</code> at your modAI runtime.
+            No model is connected, so the assistant returns cited passages instead of written answers, and writing tools are unavailable.{" "}
+            {user.admin_role === "it_admin" ? <Link href="/admin?tab=ai" className="text-ink underline underline-offset-4">Connect one</Link> : "An IT administrator can connect one under Administration."}
           </p>
         )}
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">

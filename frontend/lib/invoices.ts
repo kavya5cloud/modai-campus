@@ -31,6 +31,8 @@ export type InvoiceRow = {
   updated_at: string;
 };
 
+export type InvoiceSummary = { currency: string; outstanding: string; overdue: string; paid: string; has_overdue: boolean };
+
 export type Invoice = InvoiceRow & { data: InvoiceData; totals: Record<"subtotal" | "discount" | "tax" | "total", string>; next_status: InvoiceStatus[] };
 
 export type BillingProfile = Party & {

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { api, type OrgUnit } from "@/lib/api";
 import { formatBytes, timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
+import { AIConnection } from "@/components/AIConnection";
 import { Badge, Button, Card, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Select, Skeleton, cx } from "@/components/ui";
 
 const CAMPUS_ROLES = ["student", "faculty", "researcher", "staff"];
@@ -17,12 +19,21 @@ type AdminUser = {
 type Unit = OrgUnit & { members: number; workspaces: number };
 
 export default function AdminPage() {
+  return (
+    <Suspense>
+      <Admin />
+    </Suspense>
+  );
+}
+
+function Admin() {
   const { user } = useWorkspace();
   const isIT = user.admin_role === "it_admin";
   const tabs = isIT
-    ? [["overview", "Overview"], ["users", "People"], ["units", "Departments"], ["models", "AI models"], ["audit", "Audit log"], ["settings", "Policies"]]
+    ? [["overview", "Overview"], ["users", "People"], ["units", "Departments"], ["ai", "AI connection"], ["models", "Local models"], ["audit", "Audit log"], ["settings", "Policies"]]
     : [["audit", "Audit log"]];
-  const [tab, setTab] = useState(tabs[0][0]);
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState(tabs.some(([k]) => k === asked) ? asked! : tabs[0][0]);
   if (!user.admin_role || user.admin_role === "none") {
     return <div className="p-10"><ErrorNote>This area is for IT administrators and auditors.</ErrorNote></div>;
   }
@@ -51,6 +62,7 @@ export default function AdminPage() {
       {tab === "overview" && <Overview />}
       {tab === "users" && <People />}
       {tab === "units" && <Departments />}
+      {tab === "ai" && <AIConnection />}
       {tab === "models" && <Models />}
       {tab === "audit" && <Audit />}
       {tab === "settings" && <Policies />}

@@ -15,6 +15,12 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    # The app upgrades its own database inside a transaction it controls (app/core/schema.py).
+    given = context.config.attributes.get("connection")
+    if given is not None:
+        context.configure(connection=given, target_metadata=target_metadata)
+        context.run_migrations()
+        return
     url = context.config.attributes.get("database_url") or get_settings().database_url
     engine = create_engine(url, poolclass=pool.NullPool)
     with engine.connect() as connection:

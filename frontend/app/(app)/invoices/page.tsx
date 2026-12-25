@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, Plus, ReceiptText, Sparkles } from "lucide-react";
+import { ArrowUpRight, Download, Plus, ReceiptText, Sparkles } from "lucide-react";
 import { useApi } from "@/lib/hooks";
-import { day, type InvoiceRow } from "@/lib/invoices";
+import { day, type InvoiceRow, type InvoiceSummary } from "@/lib/invoices";
 import { useWorkspace } from "@/lib/workspace";
 import { BusinessDetails, InvoiceStatusBadge } from "@/components/InvoiceBits";
 import { Button, EmptyState, ErrorNote, PageHeader, Skeleton, cx } from "@/components/ui";
@@ -16,6 +16,7 @@ export default function InvoicesPage() {
   const { ws, canEdit, isAdmin } = useWorkspace();
   const router = useRouter();
   const invoices = useApi<InvoiceRow[]>(ws("/invoices"));
+  const summary = useApi<InvoiceSummary[]>(ws("/invoices/summary"));
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [details, setDetails] = useState(false);
   const [ask, setAsk] = useState("");
@@ -31,6 +32,7 @@ export default function InvoicesPage() {
         description="Describe the work and modAI writes the invoice, adds it up and makes the PDF."
         actions={
           <>
+            {!!all.length && <a href={`/api${ws("/invoices/export.csv")}`} className="inline-flex h-11 items-center gap-1.5 px-4 text-[14px] font-medium text-muted hover:text-ink"><Download size={15} /> Export</a>}
             {isAdmin && <Button onClick={() => setDetails(true)}>Business details</Button>}
             {canEdit && <Button variant="primary" onClick={() => router.push("/invoices/new")}><Plus size={15} /> New invoice</Button>}
           </>
@@ -65,6 +67,16 @@ export default function InvoicesPage() {
       )}
       {!!all.length && (
         <>
+          {summary.data?.map((s) => (
+            <dl key={s.currency} className="mb-3 grid border sm:grid-cols-3 border-line last-of-type:mb-12" aria-label={`Totals in ${s.currency}`}>
+              {([["To be paid", s.outstanding, false], ["Overdue", s.overdue, s.has_overdue], ["Paid", s.paid, false]] as const).map(([label, value, alert]) => (
+                <div key={label} className="flex min-w-0 items-baseline justify-between gap-4 border-line px-4 py-3 max-sm:border-t max-sm:first:border-t-0 sm:block sm:border-l sm:p-6 sm:first:border-l-0">
+                  <dt className="text-[12.5px] text-muted">{label}</dt>
+                  <dd className={cx("font-serif text-[clamp(18px,2.2vw,28px)] sm:mt-2 leading-tight tabular-nums [overflow-wrap:anywhere]", alert && "text-danger")}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
           <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter invoices">
             {FILTERS.filter((f) => f === "all" || all.some((i) => match(i, f))).map((f) => (
               <button

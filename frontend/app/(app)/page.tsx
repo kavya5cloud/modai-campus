@@ -8,6 +8,7 @@ import type { Activity, DocSummary } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { DocumentList } from "@/components/DocumentList";
+import { GettingStarted } from "@/components/GettingStarted";
 import { NewDocumentButton } from "@/components/NewDocument";
 import { EmptyState, Skeleton } from "@/components/ui";
 import { Panels } from "@/components/site/Panels";
@@ -100,6 +101,8 @@ export default function HomePage() {
           </ul>
         </div>
       </section>
+
+      <GettingStarted key={workspace.id} onExamples={() => (docs.reload(), insights.reload(), activity.reload())} />
 
       <section className="site-rise site-wrap relative pt-10">
         <div aria-hidden className="site-glow [--ga:0.12] [--gx:70%] [--gy:40%]" />

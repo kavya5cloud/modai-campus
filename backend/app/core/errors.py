@@ -55,6 +55,13 @@ def install_error_handlers(app: FastAPI) -> None:
         if isinstance(exc, OperationalError) and state is None:  # never reached the server
             code, message = "database_unavailable", "The database can't be reached. Ask your administrator to check it."
         elif state == "42P01":  # undefined table
+            from starlette.concurrency import run_in_threadpool
+
+            from app.core.schema import upgrade_quietly
+
+            if await run_in_threadpool(upgrade_quietly):
+                message = "modAI has just updated its database. Please try again."
+                return JSONResponse(status_code=503, headers={"Retry-After": "1"}, content={"error": {"code": "database_updated", "message": message}})
             code, message = "database_not_ready", "The database is missing tables this version of modAI needs. Ask your administrator to run the migrations."
         else:
             return await _unhandled(request, exc)

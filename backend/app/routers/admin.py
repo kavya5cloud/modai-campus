@@ -9,7 +9,9 @@ import csv
 import io
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -40,7 +42,8 @@ from app.models import (
     Workspace,
 )
 from app.routers.auth import create_personal_workspace
-from app.services import audit, platform
+from app.services import ai_connection, audit, platform
+from app.services.llm import LLMError, environment_llm
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -409,6 +412,65 @@ def update_settings(body: SettingsPatch, request: Request, admin: User = Depends
     db.commit()
     platform.invalidate()
     return {"settings": after}
+
+
+# ---------------------------------------------------------------- AI connection
+
+
+class ConnectionIn(BaseModel):
+    provider: Literal["anthropic", "openai_compatible"]
+    base_url: str = Field(default="", max_length=300)
+    model: str = Field(min_length=1, max_length=200)
+    api_key: str = Field(default="", max_length=500)  # empty: keep the one already saved
+
+
+def _connection_out(db: Session) -> dict:
+    c = ai_connection.stored(db)
+    env = environment_llm()
+    return {
+        "connected": {"provider": c["provider"], "base_url": c["base_url"], "model": c["model"], "has_key": bool(c["key"])} if c else None,
+        "working": bool(c and ai_connection.active()),
+        "environment": env.name, "external_allowed": ai_connection.external_allowed(), "default_model": get_settings().anthropic_model,
+    }
+
+
+@router.get("/ai-connection")
+def get_connection(admin: User = Depends(it_admin), db: Session = Depends(get_db)):
+    return _connection_out(db)
+
+
+@router.put("/ai-connection")
+def put_connection(body: ConnectionIn, request: Request, admin: User = Depends(it_admin), db: Session = Depends(get_db)):
+    """Try the model first, and only save a connection that answers."""
+    base_url, model, api_key = ai_connection.check_address(body.provider, body.base_url), body.model.strip(), body.api_key.strip()
+    before = ai_connection.stored(db)
+    if not api_key and before and (before["provider"], before["base_url"]) == (body.provider, base_url):
+        # A saved key is only ever reused for the address it was entered for.
+        try:
+            api_key = ai_connection.key_of(before)
+        except InvalidToken:
+            api_key = ""
+    if body.provider == "anthropic" and not api_key:
+        raise AppError("Enter an API key.")
+    ai_connection.check_can_store(api_key)
+    try:
+        ai_connection.build(body.provider, base_url, model, api_key).complete("Reply with one word.", [{"role": "user", "content": "Say ready."}], 1024)
+    except LLMError as exc:
+        raise AppError(f"That didn't work. {exc}", code="ai_test_failed") from exc
+    ai_connection.save(db, provider=body.provider, base_url=base_url, model=model, api_key=api_key, actor_id=admin.id)
+    audit.record(db, "admin.ai_connected", actor=admin, request=request, details={"provider": body.provider, "address": base_url, "model": model})
+    db.commit()
+    ai_connection.invalidate()
+    return _connection_out(db)
+
+
+@router.delete("/ai-connection")
+def delete_connection(request: Request, admin: User = Depends(it_admin), db: Session = Depends(get_db)):
+    if ai_connection.remove(db):
+        audit.record(db, "admin.ai_disconnected", actor=admin, request=request)
+    db.commit()
+    ai_connection.invalidate()
+    return _connection_out(db)
 
 
 # ---------------------------------------------------------------- local models

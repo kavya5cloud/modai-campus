@@ -24,13 +24,13 @@ def fresh_llm(monkeypatch):
         for k, v in env.items():
             monkeypatch.setenv(k, v)
         get_settings.cache_clear()
-        llm_mod.get_llm.cache_clear()
+        llm_mod.environment_llm.cache_clear()
         return llm_mod.get_llm()
 
     yield configure
     monkeypatch.undo()
     get_settings.cache_clear()
-    llm_mod.get_llm.cache_clear()
+    llm_mod.environment_llm.cache_clear()
 
 
 def test_external_ai_blocked_unless_allowed(fresh_llm):

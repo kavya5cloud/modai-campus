@@ -1,7 +1,8 @@
 """File storage. Keys are server-generated (workspace/uuid), never derived from user filenames.
 
-Two backends, chosen by STORAGE_BACKEND:
+Three backends, chosen by STORAGE_BACKEND:
 - "local": a directory on disk (development, single-node tests).
+- "database": rows in Postgres. For hosts without a disk, such as Vercel; suits small files.
 - "s3": any S3-compatible object store on campus (MinIO by default; Ceph RGW, SeaweedFS and others work too).
 """
 
@@ -9,7 +10,12 @@ import uuid
 from functools import lru_cache
 from pathlib import Path
 
-from app.core.config import get_settings
+from sqlalchemy import delete as delete_rows
+from sqlalchemy import select
+
+from app.core.config import ON_VERCEL, get_settings
+from app.core.db import session_scope
+from app.models import FileBlob
 
 
 class LocalStore:
@@ -85,9 +91,32 @@ class S3Store:
         self._ensure_bucket()
 
 
+class DatabaseStore:
+    def put(self, key: str, data: bytes) -> None:
+        with session_scope() as db:
+            db.add(FileBlob(key=key, data=data))
+
+    def get(self, key: str) -> bytes:
+        with session_scope() as db:
+            row = db.get(FileBlob, key)
+            if row is None:
+                raise FileNotFoundError(key)
+            return row.data
+
+    def delete(self, key: str) -> None:
+        with session_scope() as db:
+            db.execute(delete_rows(FileBlob).where(FileBlob.key == key))
+
+    def check(self) -> None:
+        with session_scope() as db:
+            db.scalar(select(FileBlob.key).limit(1))
+
+
 @lru_cache
-def get_store() -> LocalStore | S3Store:
+def get_store() -> LocalStore | S3Store | DatabaseStore:
     s = get_settings()
+    if s.storage_backend == "database" or (ON_VERCEL and s.storage_backend == "local"):  # no disk there
+        return DatabaseStore()
     if s.storage_backend == "s3":
         return S3Store(s.s3_endpoint, s.s3_access_key, s.s3_secret_key, s.s3_bucket, s.s3_region)
     return LocalStore(s.storage_dir)

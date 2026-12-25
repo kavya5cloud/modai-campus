@@ -222,32 +222,35 @@ Institution policies live in *Administration → Policies* and apply without a r
 
 The browser only calls `/api` on the same domain, so neither service calls the other directly and no bindings are needed.
 
-Vercel runs the web app and the API only. The database, model server and file storage must run somewhere the backend can reach over the internet. Set these in the Vercel project's **Environment Variables**:
+Vercel runs the web app and the API only. The database must run somewhere the backend can reach over the internet. Set these in the Vercel project's **Environment Variables**:
 
 | Variable | What to set |
 | --- | --- |
 | `DATABASE_URL` | A Postgres 16 database with the `pgvector` extension, e.g. `postgresql://user:password@host:5432/modai?sslmode=require`. The address your database host shows works as is |
-| `SECRET_KEY` | A long random value (`openssl rand -hex 32`) |
-| `STORAGE_BACKEND=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Uploaded files. Vercel's own disk is temporary |
-| `MODAI_BASE_URL`, `EMBEDDING_PROVIDER`, `EMBEDDING_BASE_URL` (see section 4) | Your model server (Ollama on a GPU host), reachable over HTTPS |
+| `SECRET_KEY` | A long random value (`openssl rand -hex 32`). It also encrypts the AI key saved in the admin console, so changing it means entering that key again |
+| Optional: `STORAGE_BACKEND=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | Keep uploaded files in an object store. Without it they are kept in the database |
+| Optional: `MODAI_BASE_URL`, `EMBEDDING_PROVIDER`, `EMBEDDING_BASE_URL` (see section 4) | Your model server (Ollama on a GPU host), reachable over HTTPS |
 | `ENVIRONMENT=production` | |
 
-On Vercel the backend changes three defaults:
+On Vercel the backend changes these defaults:
+- **The database sets itself up.** The first request after a deployment creates or upgrades the tables, in one transaction, so a failed upgrade changes nothing (`AUTO_MIGRATE`).
+- Uploaded files are kept in the database (`STORAGE_BACKEND=database`), up to 4 MB each. Watch your database plan's size limit.
+- An IT administrator may connect an outside AI service (see section 16), because the data is already hosted outside your network.
 - Upload processing runs inside the request, because background threads stop when a response is sent.
 - Cookies are marked secure.
 - Campus sign-in returns to the project's production domain.
 
-Setting `TASK_BACKEND`, `COOKIE_SECURE` or `PUBLIC_URL` overrides these.
+Setting `AUTO_MIGRATE`, `STORAGE_BACKEND=s3`, `TASK_BACKEND`, `COOKIE_SECURE` or `PUBLIC_URL` overrides these.
 
-Before the first deployment, create the tables once from any machine:
+To run the migrations yourself instead, set `AUTO_MIGRATE=false` and run this before each deployment:
 
 ```bash
 cd backend && DATABASE_URL='<same value>' alembic upgrade head
 ```
 
-Run it again whenever an update adds a migration. To test locally with both services, run `vercel dev` from the repository root.
+To test locally with both services, run `vercel dev` from the repository root.
 
-If sign-in says "The database can't be reached", `DATABASE_URL` is missing or wrong (redeploy after changing it). If it says the database is missing tables, run the `alembic` command above.
+If sign-in says "The database can't be reached", `DATABASE_URL` is missing or wrong (redeploy after changing it). If it says the database is missing tables, the automatic upgrade failed: the backend's log in Vercel says why.
 
 Known limits:
 - The backend sees Vercel's servers as the client, so audit IP addresses and the sign-in rate limit apply to Vercel's addresses instead of each person's.
@@ -272,6 +275,7 @@ What to know:
 - **Amounts are calculated in code with exact decimals, never by the model.** A price has to appear in the request or in a document the person can read, otherwise the assistant asks for it.
 - Invoices start as drafts. Only drafts can be edited or deleted; after that they are marked sent, paid or void, so the numbering keeps its record. Every workspace member can see that workspace's invoices, and editors can create them.
 - PDFs are made on the server when someone downloads them. Nothing is sent to an outside service and no file is stored.
+- The page shows what is owed, overdue and paid in each currency. **Export** gives your accountant a CSV of every invoice, and **Duplicate** starts a new draft from an old one.
 - modAI doesn't email invoices or take payments. Check with your accountant that the layout meets your tax rules (for example, Indian GST invoices may need HSN/SAC codes and a CGST/SGST split, which you'd type into the item descriptions or notes).
 
 This feature adds two tables (migration `0005`). Run the migrations after updating; until then everything else keeps working.
@@ -312,3 +316,15 @@ What IT should know:
 Updates to modAI itself appear in the app straight away, because it shows the live server. The app doesn't update its own shell; install a newer version over the old one.
 
 **Without an installer:** in Chrome or Edge, open modAI and choose *Install* in the address bar. In Safari on a Mac, choose *File → Add to Dock*.
+
+## 16. Connect an AI model from the admin console
+
+**Administration → AI connection** connects Claude, OpenAI, Groq, OpenRouter or any OpenAI-compatible server without changing environment variables. modAI sends one short test question first and saves only a connection that answers. It then replaces the model set in the environment, for everyone.
+
+- Questions, and the passages used to answer them, are sent to that model. With an outside service they leave your premises.
+- Outside services are refused unless `ALLOW_EXTERNAL_AI=true` (Vercel is the exception, see section 12). Servers on your own network are always allowed.
+- The key is encrypted with `SECRET_KEY`, never shown again, and never sent to a different address than the one it was entered for. The audit log records the change without the key.
+
+## 17. Invite links
+
+In a team workspace, admins can create a link under **Settings → Workspace & members**. Anyone who has it can join with the chosen role for 7 days, or until it is turned off. Links never grant the owner role, and stop working if the person who made them is no longer an admin. If sign-up is closed or limited to certain domains, that still applies to new accounts.

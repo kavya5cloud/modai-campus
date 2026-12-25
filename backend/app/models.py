@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -353,6 +354,27 @@ class Message(Base):
     retrieval_score: Mapped[float | None] = mapped_column(Float)
     provider: Mapped[str | None] = mapped_column(String(50))
     agent: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime] = ts()
+
+
+class FileBlob(Base):
+    """An uploaded file, when STORAGE_BACKEND is "database"."""
+
+    __tablename__ = "file_blobs"
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = ts()
+
+
+class Invite(Base):
+    __tablename__ = "invites"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = fk("workspaces.id")
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    uses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[uuid.UUID] = fk("users.id")
     created_at: Mapped[datetime] = ts()
 
 

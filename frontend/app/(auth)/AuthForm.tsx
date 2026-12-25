@@ -28,6 +28,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }, []);
   const next = params.get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const carry = safeNext === "/" ? "" : `?next=${encodeURIComponent(safeNext)}`;
   const ssoHref = providers?.sso ? `/api${providers.sso.url.replace(/^\/api/, "")}?next=${encodeURIComponent(safeNext)}` : null;
   // With SSO configured and password sign-in turned off, the form is only for break-glass administrator access.
   const localHidden = !!providers?.sso && providers.local === false && !showLocal;
@@ -133,9 +134,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {!canSignUp && mode === "login" ? (
               <span className="text-faint">New here? Accounts are created by your IT team.</span>
             ) : mode === "signup" ? (
-              <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/login">Sign in</Link></>
+              <>Already have an account? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href={`/login${carry}`}>Sign in</Link></>
             ) : (
-              <>New to modAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href="/signup">Create an account</Link></>
+              <>New to modAI? <Link className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink" href={`/signup${carry}`}>Create an account</Link></>
             )}
           </p>
         </form>

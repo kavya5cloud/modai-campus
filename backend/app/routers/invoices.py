@@ -1,3 +1,5 @@
+import csv
+import io
 import uuid
 from typing import Literal
 
@@ -57,6 +59,31 @@ def put_profile(body: invoices.Profile, request: Request, member: Membership = D
     return body.model_dump(mode="json")
 
 
+@router.get("/summary")
+def get_summary(member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    return invoices.summary(db, member.workspace_id)
+
+
+def _cell(v: str) -> str:
+    """Spreadsheets run cells that start with these characters as formulas."""
+    return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
+@router.get("/export.csv")
+def export_csv(request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Number", "Status", "Customer", "Customer tax number", "Issued", "Due", "Currency", "Subtotal", "Discount", "Tax", "Total"])
+    for i in db.scalars(select(Invoice).where(Invoice.workspace_id == member.workspace_id).order_by(Invoice.created_at)):
+        d = invoices.InvoiceData(**i.data)
+        t = invoices.totals(d)
+        w.writerow([_cell(i.number), i.status, _cell(i.customer_name), _cell(d.customer.tax_id), i.issue_date, i.due_date, i.currency, t["subtotal"], t["discount"], t["tax"], t["total"]])
+    audit.record(db, "invoice.exported", actor=member.user, target_type="workspace", target_id=member.workspace_id, workspace_id=member.workspace_id, request=request)
+    db.commit()
+    # The byte order mark makes Excel read names in any script correctly.
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="invoices.csv"'})
+
+
 @router.post("", status_code=201)
 def create_invoice(body: invoices.InvoiceData, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
     require_role(member, "editor")
@@ -75,6 +102,15 @@ def get_invoice(invoice_id: uuid.UUID, member: Membership = Depends(workspace_me
 def update_invoice(invoice_id: uuid.UUID, body: invoices.InvoiceData, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
     require_role(member, "editor")
     inv = invoices.update(db, _invoice(db, member, invoice_id), body)
+    db.commit()
+    return invoices.out(inv)
+
+
+@router.post("/{invoice_id}/duplicate", status_code=201)
+def duplicate_invoice(invoice_id: uuid.UUID, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    require_role(member, "editor")
+    inv = invoices.duplicate(db, member, _invoice(db, member, invoice_id))
+    audit.record(db, "invoice.created", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id, request=request)
     db.commit()
     return invoices.out(inv)
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Download, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Copy, Download, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { isoDay, trimZeros, type BillingProfile, type Invoice, type InvoiceData, type InvoiceItem, type InvoiceStatus, type Party } from "@/lib/invoices";
 import { useWorkspace } from "@/lib/workspace";
@@ -136,6 +136,19 @@ export default function InvoicePage() {
               {ACTIONS[s]}
             </Button>
           ))}
+          {canEdit && invoice && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => run(async () => {
+                if (dirty) await save();
+                const copy = await api<Invoice>(ws(`/invoices/${invoice.id}/duplicate`), { method: "POST" });
+                router.push(`/invoices/${copy.id}`);
+              })}
+            >
+              <Copy size={14} /> Duplicate
+            </Button>
+          )}
           {pdf && (
             <Button variant="primary" disabled={busy} onClick={() => run(async () => { if (dirty) await save(); window.location.href = pdf; })}>
               <Download size={15} /> Download PDF

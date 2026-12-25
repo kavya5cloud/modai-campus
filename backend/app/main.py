@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
-from app.routers import admin, assistant, auth, documents, hub, invoices, knowledge, mcp, projects, tokens, trust, workflows, workspaces
+from app.routers import admin, assistant, auth, documents, hub, invites, invoices, knowledge, mcp, projects, tokens, trust, workflows, workspaces
 from app.services.llm import get_llm
 
 settings = get_settings()
@@ -20,6 +20,9 @@ configure_logging(settings.log_level)
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if settings.environment != "test":
+        from app.core.schema import upgrade_quietly
+
+        upgrade_quietly()
         from app.services.index_sync import ensure_index
 
         try:
@@ -72,7 +75,7 @@ app.add_middleware(
 )
 install_error_handlers(app)
 
-for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin, tokens, trust, invoices, mcp):
+for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin, tokens, trust, invoices, invites, mcp):
     app.include_router(r.router)
 
 
@@ -135,7 +138,7 @@ def ready():
 
     def model():
         llm = get_llm()
-        if llm.name != "modai":
+        if llm.name != "modai" or llm.fixed:
             return {"provider": llm.name}
         r = httpx.get(f"{settings.modai_base_url.rstrip('/')}/models", timeout=5)
         r.raise_for_status()

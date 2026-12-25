@@ -83,13 +83,16 @@ class AnthropicLLM(LLM):
 class ModaiRuntimeLLM(LLM):
     name = "modai"
 
-    def __init__(self, base_url: str, model: str, api_key: str) -> None:
+    def __init__(self, base_url: str, model: str, api_key: str, fixed: bool = False) -> None:
+        self.fixed = fixed  # connected in the admin console: always this model
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
 
     def current_model(self) -> str:
         """The operator can switch the chat model in the admin console without a restart."""
+        if self.fixed:
+            return self.model
         from app.services import platform
 
         try:
@@ -109,14 +112,19 @@ class ModaiRuntimeLLM(LLM):
         body = {
             "model": model,
             "stream": True,
-            "max_tokens": max_tokens or get_settings().llm_max_tokens,
+            # OpenAI's own service renamed this field; everything compatible with it still takes the old one.
+            "max_completion_tokens" if "//api.openai.com" in self.base_url else "max_tokens": max_tokens or get_settings().llm_max_tokens,
             "messages": [{"role": "system", "content": system}, *messages],
         }
         try:
             with httpx.Client(timeout=httpx.Timeout(get_settings().llm_timeout_seconds, connect=10)) as client:
                 with client.stream("POST", f"{self.base_url}/chat/completions", json=body, headers=headers) as r:
+                    if r.status_code in (401, 403):
+                        raise LLMError("The model server rejected the key.")
+                    if r.status_code == 429:
+                        raise LLMError("The model server is limiting requests, or the account is out of credit. Try again shortly.")
                     if r.status_code >= 400:
-                        raise LLMError(f"The local model server returned an error ({r.status_code}). Check that the model {model!r} is installed.")
+                        raise LLMError(f"The model server returned an error ({r.status_code}). Check that the model {model!r} is available there.")
                     for line in r.iter_lines():
                         if not line.startswith("data:"):
                             continue
@@ -130,7 +138,7 @@ class ModaiRuntimeLLM(LLM):
                         if delta:
                             yield delta
         except httpx.HTTPError as exc:
-            raise LLMError("Could not reach the local model server.") from exc
+            raise LLMError("Could not reach the model server.") from exc
 
 
 class LocalLLM(LLM):
@@ -141,8 +149,15 @@ class LocalLLM(LLM):
         raise LLMError("No language model is configured.")
 
 
-@lru_cache
 def get_llm() -> LLM:
+    """The model connected in the admin console, otherwise the one the environment configures."""
+    from app.services import ai_connection
+
+    return ai_connection.active() or environment_llm()
+
+
+@lru_cache
+def environment_llm() -> LLM:
     s = get_settings()
     provider = s.llm_provider
     has_external_key = bool(s.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))

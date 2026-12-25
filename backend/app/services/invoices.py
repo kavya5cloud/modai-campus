@@ -10,7 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from html import escape
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -195,6 +195,32 @@ def set_status(db: Session, inv: Invoice, status: str) -> Invoice:
         inv.status = status
         db.flush()
     return inv
+
+
+def duplicate(db: Session, member: Membership, inv: Invoice) -> Invoice:
+    """A new draft with the same contents, dated today, with the same number of days to pay."""
+    d = InvoiceData(**inv.data)
+    today = date.today()
+    return create(db, member, d.model_copy(update={"issue_date": today, "due_date": today + (d.due_date - d.issue_date)}))
+
+
+def summary(db: Session, workspace_id: uuid.UUID) -> list[dict]:
+    """What is owed, late and paid. One entry per currency: different currencies are never added together."""
+    late = case((Invoice.due_date < date.today(), Invoice.total), else_=0)
+    rows = db.execute(
+        select(Invoice.currency, Invoice.status, func.sum(Invoice.total), func.sum(late), func.count())
+        .where(Invoice.workspace_id == workspace_id, Invoice.status.in_(("sent", "paid"))).group_by(Invoice.currency, Invoice.status)
+    ).all()
+    by: dict[str, dict] = {}
+    for currency, status, total, overdue, count in rows:
+        c = by.setdefault(currency, {"currency": currency, "count": 0, "outstanding": Decimal(0), "overdue": Decimal(0), "paid": Decimal(0)})
+        c["count"] += count
+        if status == "paid":
+            c["paid"] = total
+        else:
+            c["outstanding"], c["overdue"] = total, overdue
+    out_ = sorted(by.values(), key=lambda c: (-c["count"], c["currency"]))
+    return [{**c, **{k: money(Decimal(c[k]), c["currency"]) for k in ("outstanding", "overdue", "paid")}, "has_overdue": c["overdue"] > 0} for c in out_]
 
 
 def previous_customer(db: Session, workspace_id: uuid.UUID, name: str) -> tuple[Party, str] | None:

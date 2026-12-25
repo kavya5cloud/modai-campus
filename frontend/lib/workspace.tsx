@@ -16,7 +16,8 @@ type Ctx = {
 };
 
 const WorkspaceContext = createContext<Ctx | null>(null);
-const KEY = "modai.workspace";
+export const WORKSPACE_KEY = "modai.workspace";
+const KEY = WORKSPACE_KEY;
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();

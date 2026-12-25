@@ -11,6 +11,16 @@ export class ApiError extends Error {
 type Opts = Omit<RequestInit, "body"> & { body?: unknown; json?: boolean };
 
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
+  try {
+    return await request<T>(path, opts);
+  } catch (e) {
+    // The first request after an update sets the database up; the same request then works.
+    if (e instanceof ApiError && e.code === "database_updated") return request<T>(path, opts);
+    throw e;
+  }
+}
+
+async function request<T>(path: string, opts: Opts): Promise<T> {
   const { body, json = true, headers, ...rest } = opts;
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const res = await fetch(`/api${path}`, {
@@ -25,7 +35,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
   });
   if (!res.ok) {
     let code = "error";
-    let message = `Request failed (${res.status})`;
+    let message = res.status === 413 ? "That file is too large to upload here." : `Request failed (${res.status})`;
     try {
       const data = await res.json();
       if (data?.error) ({ code, message } = data.error);
