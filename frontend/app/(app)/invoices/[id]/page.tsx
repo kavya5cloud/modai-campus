@@ -165,7 +165,7 @@ export default function InvoicePage() {
         </div>
       </div>
       {error && <div className="mb-6"><ErrorNote>{error}</ErrorNote></div>}
-      {sentTo && <p role="status" className="pop-in mb-6 rounded-[3px] bg-accent-soft px-4 py-3 text-[14.5px] text-accent-strong">{invoice?.number} is on its way to {sentTo}.</p>}
+      {sentTo && <p role="status" className="page-in mb-6 bg-accent-soft px-4 py-3 text-[14.5px] text-accent-strong">{invoice?.number} is on its way to {sentTo}.</p>}
       {emailing && invoice && <EmailInvoice invoice={invoice} onClose={() => setEmailing(false)} onSent={(i, to) => { show(i); setSentTo(to); setEmailing(false); }} />}
 
       <div className={cx("grid items-start gap-12", invoice && editing && "xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]", invoice && !editing && "mx-auto max-w-3xl")}>

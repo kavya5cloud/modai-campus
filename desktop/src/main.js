@@ -80,7 +80,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 560,
     title: "modAI",
-    backgroundColor: "#14261f",
+    backgroundColor: "#161616",
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });

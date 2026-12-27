@@ -83,7 +83,7 @@ export function EmailConnection() {
             <label className="block"><Label>Sender name</Label><Input value={f.from_name} placeholder="Your company" onChange={(e) => setF({ ...f, from_name: e.target.value })} /></label>
           </div>
           <label className="flex cursor-pointer items-start gap-3 text-[14.5px] text-muted hover:text-ink">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-marker)]" checked={f.everyone} onChange={(e) => setF({ ...f, everyone: e.target.checked })} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-white" checked={f.everyone} onChange={(e) => setF({ ...f, everyone: e.target.checked })} />
             <span>Let everyone with an account send<span className="mt-0.5 block text-[13px] text-faint">Leave this off if strangers can sign up. Only administrators can then send from your address.</span></span>
           </label>
           <ErrorNote>{error}</ErrorNote>

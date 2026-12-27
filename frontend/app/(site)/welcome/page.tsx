@@ -4,9 +4,7 @@ import { BrandLogo } from "@/components/Logo";
 import { TalkToEngineer } from "@/components/TalkToEngineer";
 import { Hero } from "@/components/site/Hero";
 import { Panels } from "@/components/site/Panels";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/manrope";
-import "@/components/site/parallax.css";
+import "@/components/site/site.css";
 
 export const metadata = {
   title: "modAI · Superintelligence for your company, on your premises only",
