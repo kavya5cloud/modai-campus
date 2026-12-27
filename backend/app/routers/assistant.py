@@ -31,7 +31,7 @@ from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
 from app.models import Conversation, Membership, Message, User
 from app.services import agents as agent_registry
-from app.services import ai_connection, ai_ops, audit, brain, makers, pdf, platform, retrieval
+from app.services import ai_connection, ai_ops, audit, brain, business, makers, pdf, platform, retrieval
 from app.services.documents import create_document
 from app.services.insights import document_gaps
 from app.services.llm import LLMError, get_llm
@@ -192,7 +192,8 @@ def send_message(
     db.commit()
     conv_id, conv_title, ws_id, ws_name, agent_key = conv.id, conv.title, member.workspace_id, member.workspace.name, agent.key
     citations = [h.citation(i) for i, h in enumerate(hits, 1)]
-    llm = get_llm()
+    # Only the company brain may borrow the profile of another workspace; the others stay inside this one.
+    llm = business.inform(get_llm(), business.background(db, member.workspace_id, member.user_id if agent.scope == "company" else None)) if agent.scope != "none" else get_llm()
     member_id, user_id, reply_id = member.id, member.user_id, uuid.uuid4()
     earlier = "".join(f"Earlier question: {q[:500]}\n" for q in recent_user)
 
@@ -348,7 +349,7 @@ class ActionIn(BaseModel):
 @router.post("/actions")
 def run_action(body: ActionIn, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
     docs = [require_document(db, d, member) for d in body.document_ids]
-    llm = get_llm()
+    llm = business.inform(get_llm(), business.background(db, member.workspace_id))
     hits: list[retrieval.Hit] = []
     a = body.action
 

@@ -62,10 +62,10 @@ def test_empty_database_sets_itself_up_once(empty_db):
 def test_older_database_is_upgraded_and_keeps_its_data(empty_db):
     schema.upgrade_if_needed()
     with empty_db.begin() as c:
-        c.execute(text("DROP TABLE invites; DROP TABLE file_blobs; UPDATE alembic_version SET version_num = '0005'"))
+        c.execute(text("DROP TABLE business_profiles; DROP TABLE invites; DROP TABLE file_blobs; UPDATE alembic_version SET version_num = '0005'"))
         c.execute(text("INSERT INTO platform_settings (key, value, updated_at) VALUES ('kept', '1', now())"))
     assert schema.upgrade_if_needed() is True
-    assert {"invites", "file_blobs"} <= tables(empty_db)
+    assert {"invites", "file_blobs", "business_profiles"} <= tables(empty_db)
     with empty_db.connect() as c:
         assert c.scalar(text("SELECT count(*) FROM platform_settings WHERE key = 'kept'")) == 1
 
@@ -240,7 +240,7 @@ def test_a_changed_secret_key_falls_back(settings, replies):
 def test_getting_started_follows_what_exists():
     c, ws = signup()
     base = f"/api/workspaces/{ws}"
-    assert c.get(f"{base}/onboarding").json() == {"content": False, "asked": False, "invoice": False, "team": False, "ai": False}
+    assert c.get(f"{base}/onboarding").json() == {"business": False, "content": False, "asked": False, "invoice": False, "team": False, "ai": False}
     assert c.post(f"{base}/examples").json() == {"created": 3}
     assert c.post(f"{base}/examples").json() == {"created": 0}
     hits = c.get(f"{base}/knowledge/search", params={"q": "How many days of paid leave?"}).json()

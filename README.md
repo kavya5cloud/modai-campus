@@ -9,6 +9,7 @@ MODAI is an AI-native workspace for writing documents, collecting knowledge, and
 | Workspace | Personal and team workspaces, projects and folders, roles (viewer, editor, admin, owner), an activity feed, unified search (⌘K) |
 | Documents | A rich-text editor with markdown shortcuts, tables, task lists and code. Autosave with conflict detection, version history and restore, comments, sharing, templates, and AI writing tools |
 | Knowledge | PDF, DOCX, TXT, MD, HTML, CSV and JSON uploads, collections, extraction and chunking, hybrid semantic and keyword search, related sources |
+| Welcome and guide | A step-by-step start: what the business does, its logo, first documents, first question. The assistant uses the answers in every reply, and a guide explains the rest |
 | Company brain | One assistant over every workspace you belong to, the Knowledge Hub and your invoices. It splits hard questions into parts, searches each, looks again for what is missing and shows its steps. Figures are added up in code, never by a model |
 | Assistant | Chat across the whole workspace with streaming, cited answers (`[1]` links to the passage). Summarize, compare, extract, report and draft, then save any result as a document |
 | Workflows | Reusable step pipelines (retrieve, summarize, compare, extract, report, LLM, create document) with inputs, templating and run history. Five built-in workflows |

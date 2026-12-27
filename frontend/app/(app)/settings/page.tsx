@@ -7,6 +7,8 @@ import { Check, Copy, Cpu, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { api, type Role, type User } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
+import { BusinessLogo } from "@/components/BusinessLogo";
+import { kindName } from "@/lib/business";
 import { InviteLinks } from "@/components/InviteLinks";
 import { Badge, Button, Card, ErrorNote, Input, Label, PageHeader, Select, Skeleton, Textarea, cx } from "@/components/ui";
 
@@ -118,7 +120,7 @@ function Profile() {
 }
 
 function WorkspaceSettings() {
-  const { ws, workspace, isAdmin, user, refresh } = useWorkspace();
+  const { ws, workspace, isAdmin, user, refresh, business } = useWorkspace();
   const members = useApi<Member[]>(ws("/members"));
   const [name, setName] = useState(workspace.name);
   const [invite, setInvite] = useState({ email: "", role: "editor" });
@@ -145,6 +147,17 @@ function WorkspaceSettings() {
           Your role <Badge>{workspace.role}</Badge> <span className="text-faint">·</span> {workspace.kind === "personal" ? "Personal workspace (private to you)" : `${workspace.kind[0].toUpperCase()}${workspace.kind.slice(1)} workspace`}
         </p>
       </Card>
+
+      {business && (
+        <Card className="flex flex-wrap items-center gap-5 p-6 sm:p-8">
+          {business.logo && <BusinessLogo src={business.logo} className="h-14 max-w-32" />}
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="font-serif text-[1.35rem] leading-tight">{business.name || "Your business"}</h2>
+            <p className="mt-2 text-[14px] leading-[1.55] text-muted">{[kindName(business), business.about].filter(Boolean).join(". ") || "The assistant doesn't know what your business does yet."}</p>
+          </div>
+          {isAdmin && <Link href="/start" className="site-cta">{business.status === "done" ? "Change" : "Tell modAI about it"}</Link>}
+        </Card>
+      )}
 
       <Card className="p-6 sm:p-8">
         <SectionHead className="mb-6" title="Members" description="Viewers can read; editors can create and edit; admins manage members; owners can do everything." />

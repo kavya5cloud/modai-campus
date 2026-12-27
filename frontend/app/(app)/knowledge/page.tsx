@@ -5,11 +5,11 @@ import { useRef, useState } from "react";
 import { BookOpen, FolderOpen, Landmark, Lock, Plus, Search, Trash2, Unlock, Upload } from "lucide-react";
 import { api, type Audience, type CampusRole, type Collection, type OrgUnit, type Source } from "@/lib/api";
 import { formatBytes, timeAgo, useApi } from "@/lib/hooks";
+import { ACCEPT, uploadFiles } from "@/lib/upload";
 import { useWorkspace } from "@/lib/workspace";
 import { Button, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Skeleton, Spinner, cx } from "@/components/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv,.json,.html,.htm";
 
 type Hit = { n: number; title: string; source_id: string; document_id: string | null; kind: string; heading: string | null; page: number | null; content: string; similarity: number };
 
@@ -39,22 +39,9 @@ export default function KnowledgePage() {
     if (!files.length) return;
     setUploading(true);
     setError("");
-    // One request per file: hosts limit the size of a request, and one bad file doesn't stop the rest.
-    const failed: string[] = [];
-    for (const f of Array.from(files)) {
-      const fd = new FormData();
-      fd.append("files", f);
-      if (collection) fd.append("collection_id", collection);
-      fd.append("visibility", privateUpload ? "private" : "workspace");
-      try {
-        await api(ws("/knowledge/sources"), { method: "POST", body: fd });
-        sources.reload();
-      } catch (e: any) {
-        failed.push(e.message.includes(f.name) ? e.message : `${f.name}: ${e.message}`);
-      }
-    }
+    const extra = { visibility: privateUpload ? "private" : "workspace", ...(collection && { collection_id: collection }) };
+    setError(await uploadFiles(ws("/knowledge/sources"), Array.from(files), extra, sources.reload));
     collections.reload();
-    setError(failed.join(" "));
     setUploading(false);
   }
 

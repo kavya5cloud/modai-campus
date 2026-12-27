@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.db import session_scope
 from app.core.errors import AppError
 from app.models import Document, Membership, Workflow, WorkflowRun
-from app.services import ai_ops, retrieval
+from app.services import ai_ops, business, retrieval
 from app.services.llm import LLMError, get_llm
 from app.services.permissions import require_document, visible_documents_clause
 
@@ -109,7 +109,7 @@ class _Ctx:
         self.db, self.run, self.member = db, run, member
         self.inputs = run.inputs or {}
         self.outputs: dict[str, dict] = {}
-        self.llm = get_llm()
+        self.llm = business.inform(get_llm(), business.background(db, run.workspace_id))
 
     def resolve(self, value):
         if not isinstance(value, str):

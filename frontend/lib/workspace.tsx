@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Business } from "./business";
+import { useApi } from "./hooks";
 import { api, type User, type Workspace } from "./api";
 
 type Ctx = {
@@ -15,6 +17,10 @@ type Ctx = {
   refresh: () => Promise<void>;
   canEdit: boolean;
   isAdmin: boolean;
+  /** What the business said about itself. Undefined until it has loaded for this workspace. */
+  business?: Business;
+  businessError: string | null;
+  setBusiness: (b: Business) => void;
 };
 
 const WorkspaceContext = createContext<Ctx | null>(null);
@@ -60,10 +66,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const workspace = state?.workspaces.find((w) => w.id === currentId);
+  const business = useApi<Business>(workspace ? `/workspaces/${workspace.id}/business` : null);
   if (!state || !workspace) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-faint">
-        <span className="animate-pulse">Loading MODAI…</span>
+        <span className="animate-pulse">Loading modAI…</span>
       </div>
     );
   }
@@ -77,6 +84,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refresh,
     canEdit: workspace.role !== "viewer",
     isAdmin: workspace.role === "admin" || workspace.role === "owner",
+    business: business.data?.workspace_id === workspace.id ? business.data : undefined,
+    businessError: business.error,
+    setBusiness: business.setData,
   };
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.emails import CampusEmail
 from app.core.errors import AppError, NotFound
 from app.deps import current_user, workspace_member
-from app.models import ROLES, Activity, Conversation, Document, Invoice, Membership, OrgUnit, Project, Source, User, Workspace
+from app.models import ROLES, Activity, BusinessProfile, Conversation, Document, Invoice, Membership, OrgUnit, Project, Source, User, Workspace
 from app.services import activity, audit, retrieval
 from app.services.documents import create_document
 from app.services.examples import EXAMPLES
@@ -112,7 +112,9 @@ def onboarding(member: Membership = Depends(workspace_member), db: Session = Dep
 
     visible = select(Document.id).where(Document.workspace_id == wid, Document.is_template.is_(False), visible_documents_clause(member.user_id))
     return {
-        "content": some(visible) or some(select(Source.id).where(Source.workspace_id == wid, Source.kind == "file")),
+        "business": some(select(BusinessProfile.workspace_id).where(BusinessProfile.workspace_id == wid, BusinessProfile.status == "done")),
+        # The page written from the business set-up is not content the person added.
+        "content": some(visible.where(Document.id.not_in(select(BusinessProfile.page_id).where(BusinessProfile.workspace_id == wid, BusinessProfile.page_id.is_not(None))))) or some(select(Source.id).where(Source.workspace_id == wid, Source.kind == "file")),
         "asked": some(select(Conversation.id).where(Conversation.workspace_id == wid, Conversation.user_id == member.user_id)),
         "invoice": some(select(Invoice.id).where(Invoice.workspace_id == wid)),
         "team": some(select(Membership.id).join(Workspace).where(

@@ -22,12 +22,14 @@ import {
   Sparkles,
   Workflow,
   BadgeCheck,
+  CircleHelp,
 } from "lucide-react";
 import { api, type DocSummary } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { BrandLogo, WorkspaceMark } from "./Logo";
 import { Aurora } from "./Aurora";
+import { BusinessLogo } from "./BusinessLogo";
 import { CommandPalette } from "./CommandPalette";
 import { TalkToEngineer } from "./TalkToEngineer";
 import { cx } from "./ui";
@@ -48,10 +50,10 @@ const NAV = [
 /** Short names for the top bar. */
 const SHORT: Record<string, string> = { "/hub": "Hub", "/assistant": "Assistant" };
 
-const ACCOUNT = [{ href: "/settings", label: "Settings", icon: Settings }];
+const ACCOUNT = [{ href: "/guide", label: "Guide", icon: CircleHelp }, { href: "/settings", label: "Settings", icon: Settings }];
 
 function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top bar. */ bar?: boolean; links?: typeof NAV }) {
-  const { workspace, workspaces, switchWorkspace, user } = useWorkspace();
+  const { workspace, workspaces, switchWorkspace, user, business } = useWorkspace();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -75,6 +77,7 @@ function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top b
           aria-haspopup="menu"
           aria-expanded={open}
         >
+          {business?.logo && <BusinessLogo src={business.logo} className="-ml-2 h-7 max-w-14" />}
           <span className="max-w-[150px] truncate">{workspace.name}</span>
           <ChevronsUpDown size={13} className="shrink-0 text-white/60" />
         </button>
@@ -88,7 +91,7 @@ function WorkspaceSwitcher({ bar, links = [] }: { /** Compact form for the top b
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          <WorkspaceMark name={workspace.name} />
+          {business?.logo ? <BusinessLogo src={business.logo} className="h-8 max-w-16" /> : <WorkspaceMark name={workspace.name} />}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-medium tracking-[-0.01em] text-ink">{workspace.name}</span>
             <span className="meta mt-0.5 block truncate text-[10px] tracking-[0.12em]">
@@ -296,6 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => setPaletteOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white" aria-label="Search or ask" title="Search or ask (Ctrl or ⌘ K)">
               <Search size={18} strokeWidth={1.6} />
             </button>
+            <Link href="/guide" aria-label="Guide" title="Guide" className="hidden h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white sm:flex"><CircleHelp size={18} strokeWidth={1.6} /></Link>
             <TalkToEngineer compact className="hidden h-11 items-center gap-2 border border-white/25 px-3 text-[14px] font-medium hover:bg-white/[0.13] sm:inline-flex min-[1400px]:px-4" />
             <div className="hidden xl:block"><WorkspaceSwitcher bar links={account} /></div>
             <button onClick={() => setMobileOpen(true)} className="flex h-11 w-11 items-center justify-center text-[#d9d8d4] hover:text-white xl:hidden" aria-label="Open navigation">

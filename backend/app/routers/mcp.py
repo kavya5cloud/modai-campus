@@ -28,7 +28,7 @@ from app.core.db import get_db
 from app.core.errors import AppError
 from app.core.security import hash_token
 from app.models import ApiToken, Document, Invoice, Membership, User, Workspace
-from app.services import ai_ops, audit, invoices, pdf, retrieval, trust
+from app.services import ai_ops, audit, business, invoices, pdf, retrieval, trust
 from app.services.documents import create_document, update_document
 from app.services.llm import get_llm
 from app.services.permissions import document_permission, hub_collection_ids, require_document, require_role, visible_documents_clause
@@ -208,7 +208,7 @@ def tool_search_knowledge(ctx: Ctx, args: dict) -> dict:
 def tool_ask(ctx: Ctx, args: dict) -> dict:
     question = _str(args, "question", max_len=4000)
     member, hits = _search(ctx, {**args, "query": question}, 8)
-    answer = "".join(ai_ops.answer(get_llm(), question, [], hits, workspace_hint=f"Workspace “{member.workspace.name}”."))
+    answer = "".join(ai_ops.answer(business.inform(get_llm(), business.background(ctx.db, member.workspace_id)), question, [], hits, workspace_hint=f"Workspace “{member.workspace.name}”."))
     sources = [{"n": i, "title": h.title, "source_id": h.source_id, "document_id": h.document_id, "from_knowledge_hub": h.hub}
                for i, h in enumerate(hits, 1)]
     listing = "\n".join(f"[{s['n']}] {s['title']}" for s in sources)

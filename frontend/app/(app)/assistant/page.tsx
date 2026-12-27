@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, Download, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ReceiptText, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
 import { api, stream, type Citation, type Collection, type Step } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
+import { suggestions } from "@/lib/business";
 import { useWorkspace } from "@/lib/workspace";
 import { Markdown, SourceList } from "@/components/Markdown";
 import { CopyButton } from "@/components/editor/AIPanel";
@@ -24,16 +25,8 @@ export default function AssistantPage() {
   );
 }
 
-const SUGGESTIONS = [
-  "What changed this week, and what needs a decision?",
-  "Who owes us money, and what did we agree with them?",
-  "Where do our documents disagree with each other?",
-  "Write a PDF report on our recent work",
-  "Create an invoice for Acme Corp: 10 hours of design at $50 an hour, due in 15 days",
-];
-
 function Assistant() {
-  const { ws, canEdit } = useWorkspace();
+  const { business, ws, canEdit } = useWorkspace();
   const router = useRouter();
   const params = useSearchParams();
   const convs = useApi<Conv[]>(ws("/assistant/conversations"));
@@ -207,7 +200,7 @@ function Assistant() {
                 )}
                 <p className="meta mb-3 mt-12">Try asking</p>
                 <ul className="border-t border-line">
-                  {SUGGESTIONS.map((s, idx) => (
+                  {suggestions(business).map((s, idx) => (
                     <li key={s}>
                       <button
                         onClick={() => send(s)}

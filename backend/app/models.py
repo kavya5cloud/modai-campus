@@ -391,6 +391,21 @@ class BillingProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class BusinessProfile(Base):
+    """What the business told modAI about itself, and its logo. The assistant reads it as background."""
+
+    __tablename__ = "business_profiles"
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="started", nullable=False)  # started | skipped | done
+    logo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)  # PNG, re-encoded here
+    logo_version: Mapped[str | None] = mapped_column(String(16))
+    # The "About" page written from the answers, and what it said, so a page someone has edited is never overwritten.
+    page_id: Mapped[uuid.UUID | None] = fk("documents.id", nullable=True, ondelete="SET NULL", index=False)
+    page_hash: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class Invoice(Base):
     """`data` is the whole invoice; the other columns repeat what lists filter and sort on."""
 

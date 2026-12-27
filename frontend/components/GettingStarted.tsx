@@ -8,11 +8,11 @@ import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { Button, ErrorNote, cx } from "@/components/ui";
 
-type State = { content: boolean; asked: boolean; invoice: boolean; team: boolean; ai: boolean };
+type State = { business: boolean; content: boolean; asked: boolean; invoice: boolean; team: boolean; ai: boolean };
 
 /** First steps for a new workspace. Each ticks itself; the list goes once all are done, or when hidden. */
 export function GettingStarted({ onExamples }: { onExamples: () => void }) {
-  const { ws, workspace, user, canEdit } = useWorkspace();
+  const { ws, workspace, user, canEdit, isAdmin } = useWorkspace();
   const state = useApi<State>(canEdit ? ws("/onboarding") : null);
   const key = `modai.started.${workspace.id}`;
   const [hidden, setHidden] = useState(true);
@@ -23,6 +23,7 @@ export function GettingStarted({ onExamples }: { onExamples: () => void }) {
   const s = state.data;
   if (!s || hidden || !canEdit) return null;
   const steps = [
+    ...(isAdmin ? [{ done: s.business, title: "Tell modAI about your business", body: "A few short questions, your logo and your first documents.", href: "/start", cta: "Start" }] : []),
     { done: s.content, title: "Add something to know", body: "Upload a file or write a page.", href: "/knowledge", cta: "Upload files" },
     { done: s.asked, title: "Ask a question", body: "Get an answer with its sources.", href: "/assistant", cta: "Ask" },
     { done: s.invoice, title: "Make an invoice", body: "Describe the work in a sentence.", href: "/invoices", cta: "Write one" },
@@ -38,6 +39,7 @@ export function GettingStarted({ onExamples }: { onExamples: () => void }) {
         <h2 className="font-serif text-[clamp(22px,2.2vw,30px)] !font-medium leading-[1.2] !tracking-[-0.025em]">Getting started</h2>
         <span className="flex items-center gap-5 text-[13px] text-muted">
           {done} of {steps.length} done
+          <Link href="/guide" className="py-1 hover:text-white">Guide</Link>
           <button className="py-1 hover:text-white" onClick={() => (localStorage.setItem(key, "hidden"), setHidden(true))}>Hide</button>
         </span>
       </div>

@@ -41,7 +41,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (mode === "signup") await api("/auth/register", { method: "POST", body: form });
       else await api("/auth/login", { method: "POST", body: { email: form.email, password: form.password } });
-      router.replace(safeNext);
+      // A new account starts with the welcome, unless the person was on their way somewhere, such as an invitation.
+      router.replace(mode === "signup" && safeNext === "/" ? "/start" : safeNext);
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -79,7 +80,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <div className="pb-2">
             <h1 className="font-serif text-[3rem] leading-none">{mode === "signup" ? "Begin here." : "Welcome back."}</h1>
             <p className="mt-4 text-[14px] text-muted">
-              {mode === "signup" ? "Create your workspace in a few seconds." : `Sign in to ${providers?.institution && providers.institution !== "modAI" ? providers.institution : "your workspace"}.`}
+              {mode === "signup" ? "Create your account, then answer a few short questions about your business." : `Sign in to ${providers?.institution && providers.institution !== "modAI" ? providers.institution : "your workspace"}.`}
             </p>
           </div>
           {ssoHref && (

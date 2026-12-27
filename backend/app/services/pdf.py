@@ -56,8 +56,8 @@ def markdown_html(md: str) -> str:
     return _md.render(md)
 
 
-def render(html: str, *, title: str, css: str = "") -> bytes:
-    """Lay HTML out on A4 pages, numbered when there is more than one."""
+def render(html: str, *, title: str, css: str = "", pictures: dict[str, bytes] | None = None) -> bytes:
+    """Lay HTML out on A4 pages, numbered when there is more than one. Only the pictures given here can appear."""
     import pymupdf  # slow to load, so only when a PDF is made
 
     page = pymupdf.paper_rect("a4")
@@ -66,7 +66,10 @@ def render(html: str, *, title: str, css: str = "") -> bytes:
         try:
             out = io.BytesIO()
             writer = pymupdf.DocumentWriter(out)
-            story = pymupdf.Story(html, user_css=BASE_CSS + css)
+            files = pymupdf.Archive() if pictures else None
+            for name, data in (pictures or {}).items():
+                files.add(data, name)
+            story = pymupdf.Story(html, user_css=BASE_CSS + css, archive=files)
             more, pages = 1, 0
             while more:
                 pages += 1

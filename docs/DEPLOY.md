@@ -350,3 +350,15 @@ Under **Administration → Email**, enter your mail server (SMTP). modAI sends y
 - Only administrators can send until you tick **Let everyone with an account send**. Keep it off while anyone can sign up.
 - Each person can send 100 messages a day. The audit log records who sent what to whom, never the message.
 - Emailed invitation links use `PUBLIC_URL`.
+
+## 20. The welcome and the guide
+
+A new account starts at `/start`: the business's name and size, what kind it is, what it does, its logo and invoice details, first documents, first question. Each step is saved as it is finished, and it can be skipped. People who sign up through an invitation go straight to their team. Someone who works with others gets a team workspace, so colleagues can be invited.
+
+- The answers are given to the language model as background with every request. They also become an ordinary page, **About (name)**, so search finds them with no model connected. Once someone edits or deletes that page, modAI leaves it alone.
+- With an outside model, these answers leave your network like the rest of the question does.
+- Only workspace administrators can change them, at `/start` or **Settings → Workspace & members**. The audit log records that they changed, not what they say.
+- The logo is redrawn as a PNG when it is uploaded and printed on invoice PDFs, including older ones.
+- `/guide` explains each part of modAI and links to it.
+
+This adds one table (migration `0007`).

@@ -4,6 +4,7 @@ Amounts are always computed here with decimals. A language model may read a requ
 adds anything up, and it never decides a price (see invoice_reader.py).
 """
 
+import struct
 import uuid
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -12,11 +13,11 @@ from html import escape
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core.errors import AppError, Conflict
 from app.models import BillingProfile, Invoice, Membership, utcnow
-from app.services import activity, pdf
+from app.services import activity, business, pdf
 
 SYMBOLS = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "AUD": "A$", "CAD": "C$", "SGD": "S$"}
 NO_CENTS = {"JPY", "KRW", "VND", "CLP", "ISK", "XAF", "XOF"}
@@ -287,7 +288,14 @@ def _party(p: Party, tax_word: str) -> str:
     return "<br/>".join(parts)
 
 
-def to_html(number: str, status: str, d: InvoiceData) -> str:
+def _logo_tag(png: bytes) -> str:
+    """The logo at the top left, at most 46 points high and 170 wide."""
+    w, h = struct.unpack(">II", png[16:24])
+    scale = min(46 / h, 170 / w)
+    return f'<p style="margin:0 0 20pt"><img src="logo.png" width="{w * scale:.0f}" height="{h * scale:.0f}"/></p>'
+
+
+def to_html(number: str, status: str, d: InvoiceData, logo: bytes | None = None) -> str:
     t, cur = totals(d), d.currency
     tax_word = "GSTIN" if "GST" in d.tax_label.upper() and cur == "INR" else "Tax ID"
     rows = "".join(
@@ -309,7 +317,7 @@ def to_html(number: str, status: str, d: InvoiceData) -> str:
         for label, text in (("PAYMENT DETAILS", d.payment_details), ("NOTES", d.notes)) if text.strip()
     )
     mark = {"draft": "DRAFT", "paid": "PAID", "void": "VOID"}.get(status, "")
-    return f"""
+    return f"""{_logo_tag(logo) if logo else ""}
 <table><tr>
   <td><span class="kind">Invoice</span><br/><span class="grey">{_whole(f"{number} · {mark}" if mark else number)}</span></td>
   <td class="right">{_party(d.seller, tax_word)}</td>
@@ -325,7 +333,8 @@ def to_html(number: str, status: str, d: InvoiceData) -> str:
 
 def to_pdf(inv: Invoice) -> bytes:
     d = InvoiceData(**inv.data)
-    return pdf.render(to_html(inv.number, inv.status, d), title=f"Invoice {inv.number}", css=CSS)
+    logo = business.logo(object_session(inv), inv.workspace_id)
+    return pdf.render(to_html(inv.number, inv.status, d, logo), title=f"Invoice {inv.number}", css=CSS, pictures={"logo.png": logo} if logo else None)
 
 
 def build(member: Membership, profile: Profile, found: dict) -> InvoiceData:

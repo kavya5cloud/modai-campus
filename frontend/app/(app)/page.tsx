@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, FileText } from "lucide-react";
 import type { Activity, DocSummary } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
@@ -50,8 +50,13 @@ function Column({ n, title, children }: { n: number; title: string; children: Re
 }
 
 export default function HomePage() {
-  const { user, ws, workspace, canEdit } = useWorkspace();
+  const { user, ws, workspace, workspaces, canEdit, isAdmin, business } = useWorkspace();
   const router = useRouter();
+  // Someone brand new, such as a first single sign-on, starts with the welcome.
+  const fresh = isAdmin && workspaces.length === 1 && !!business?.empty && (business.status === "new" || business.status === "started");
+  useEffect(() => {
+    if (fresh) router.replace("/start");
+  }, [fresh, router]);
   const [ask, setAsk] = useState("");
   const docs = useApi<DocSummary[]>(ws("/documents?limit=6"));
   const activity = useApi<Activity[]>(ws("/activity?limit=8"));
@@ -74,7 +79,7 @@ export default function HomePage() {
       <section className="app-stage">
         <div className="site-enter w-full">
           <h1 className="site-h1"><span>{greeting()},</span> <span>{user.name.split(" ")[0]}.</span></h1>
-          <p className="site-lede">What does your workspace know?</p>
+          <p className="site-lede">{business?.name ? `What do you want to know about ${business.name}?` : "What does your workspace know?"}</p>
         </div>
         <form
           onSubmit={(e) => {
