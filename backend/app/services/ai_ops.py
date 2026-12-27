@@ -36,7 +36,8 @@ def format_sources(hits: list[Hit]) -> str:
         where = f" — {h.heading}" if h.heading else ""
         page = f" (page {h.page})" if h.page else ""
         mark = TRUST_MARK.get(h.trust or "", "")
-        blocks.append(f"[{i}] {h.title}{where}{page}{mark}\n{h.content}")
+        space = f", in the workspace “{h.workspace}”" if h.workspace else ""
+        blocks.append(f"[{i}] {h.title}{where}{page}{space}{mark}\n{h.content}")
     return "\n\n".join(blocks)
 
 
@@ -69,7 +70,7 @@ def _query_terms(q: str) -> set[str]:
 
 def answer(
     llm: LLM, question: str, history: list[dict], hits: list[Hit], workspace_hint: str = "",
-    agent_prompt: str = "", live_context: str = "",
+    agent_prompt: str = "", live_context: str = "", figures: str = "",
 ) -> Iterator[str]:
     if not llm.generative and live_context:
         yield OFFLINE_NOTE
@@ -77,6 +78,10 @@ def answer(
         return
     if not llm.generative:
         yield OFFLINE_NOTE
+        if figures:
+            yield "From your records:\n\n" + "".join(f"- {line}\n" for line in figures.splitlines()) + "\n"
+            if not hits:
+                return
         if not hits:
             yield "I couldn't find anything in this workspace related to that question. Try adding documents or files to the Knowledge hub."
             return
@@ -93,6 +98,8 @@ def answer(
         context = f"Sources (from the workspace and campus Knowledge Hub):\n\n{format_sources(hits)}\n\n"
     else:
         context = "No workspace sources matched this question. Answer from general knowledge only if appropriate, and say that the workspace had nothing relevant.\n\n"
+    if figures:
+        context += f"Live figures from the company's records in modAI (exact, already added up; they need no citation):\n\n{figures}\n\n"
     msgs = [*history[-12:], {"role": "user", "content": f"{context}Question: {question}"}]
     yield from llm.stream(system, msgs)
 

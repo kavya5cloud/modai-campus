@@ -1,7 +1,5 @@
 /* Layout shared by the public pages and the app. Paper itself lives in components/desk/desk.css. */
 :root { --gutter: clamp(18px, 3.84vw, 64px); }
-html:has(.site) { scroll-behavior: smooth; }
-.site { position: relative; overflow: clip; }
 .site-wrap { width: calc(100% - var(--gutter) * 2); max-width: 1240px; margin-inline: auto; }
 
 .site-cta {
@@ -11,46 +9,10 @@ html:has(.site) { scroll-behavior: smooth; }
 .site-cta:hover { background: #fff; }
 .site-cta:active { scale: 0.97; }
 
-/* ---- Opening */
-.ask-stage { position: relative; display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 4%; width: calc(100% - var(--gutter) * 2); max-width: 1440px; min-height: max(660px, 100svh); margin-inline: auto; padding-top: 88px; }
-.ask-copy { position: relative; z-index: 21; align-self: center; padding-bottom: 24px; }
-.ask-desk { min-height: 560px; }
-.ask-list { margin-top: 28px; }
-.ask-answer { min-height: 3.4em; margin-top: 26px; font-size: clamp(18px, 1.6vw, 23px); font-weight: 550; line-height: 1.55; letter-spacing: -0.015em; }
-.ask-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 26px; }
-.ask-q {
-  position: relative; isolation: isolate; display: flex; width: 100%; max-width: 470px; min-height: 48px; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 14px;
-  border-bottom: 1px solid var(--color-line-strong); text-align: left; font-size: 17px; color: var(--color-muted); transition: color 0.25s, padding 0.4s var(--ease-glide);
-}
-.ask-q::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-paper); border-radius: 2px; scale: 0 1; transform-origin: 0 50%; transition: scale 0.45s var(--ease-glide); }
-.ask-q:hover { color: var(--color-ink); padding-left: 20px; }
-.ask-q[aria-pressed="true"] { color: var(--color-paper-ink); border-color: transparent; font-weight: 550; }
-.ask-q[aria-pressed="true"]::before { scale: 1; }
-.ask-q svg { flex: none; opacity: 0.5; }
-
-.dial { display: inline-block; padding: 0 0.16em; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; border-bottom: 2px solid var(--color-marker); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: background-color 0.2s, color 0.2s; }
-.dial:hover, .dial:active { background: var(--color-marker); color: var(--color-paper-ink); }
-
-/* The marker crosses these words as they are scrolled into reading height. */
-.read { background: linear-gradient(var(--color-marker), var(--color-marker)) no-repeat 0 60% / 100% 86%; color: var(--color-paper-ink); padding-inline: 0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-@keyframes read { from { background-size: 0 86%; color: var(--color-ink); } }
-
 /* ---- Home screen of the app */
 .home-stage { position: relative; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 3%; width: calc(100% - var(--gutter) * 2); max-width: 1440px; min-height: max(560px, calc(100svh - var(--bar))); margin-inline: auto; }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .read { animation: read linear both; animation-timeline: view(); animation-range: cover 22% cover 46%; }
-  }
-}
 @media (max-width: 1023px) {
-  .ask-stage, .home-stage { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
-  /* On a phone the page the answer came from sits right under the answer. */
-  .ask-stage { padding-block: 108px 64px; }
-  .ask-copy { display: contents; }
-  .ask-desk { order: 1; min-height: 0; height: 400px; margin-block: 34px 14px; }
-  .ask-go { order: 2; position: relative; z-index: 21; }
-  .ask-desk .sheet { --sheet: clamp(168px, 48vw, 230px); }
+  .home-stage { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
   .home-desk { height: 380px; }
 }
-@media (prefers-reduced-motion: reduce) { html:has(.site) { scroll-behavior: auto; } }

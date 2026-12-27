@@ -328,3 +328,25 @@ Updates to modAI itself appear in the app straight away, because it shows the li
 ## 17. Invite links
 
 In a team workspace, admins can create a link under **Settings → Workspace & members**. Anyone who has it can join with the chosen role for 7 days, or until it is turned off. Links never grant the owner role, and stop working if the person who made them is no longer an admin. If sign-up is closed or limited to certain domains, that still applies to new accounts.
+
+## 18. The company brain
+
+**Assistant** opens with the company brain. For each question it:
+
+1. splits a compound question into parts (with the connected model, or by its wording without one)
+2. searches every workspace the asker belongs to, and Knowledge Hub collections shared with them
+3. with a model connected, checks what is still missing and searches once more
+4. adds exact figures from invoices when the question is about money, and recent edits when it is about what changed.
+
+It never reads a page the asker couldn't open. A hard question makes up to three calls to the model, and a simple one makes one. Course and research workspaces still open with their own assistants, and the workspace assistant is unchanged.
+
+The line under the question box says whether questions leave your network. It reads the actual configuration: a model or embedding server with a public address counts as outside.
+
+## 19. Email
+
+Under **Administration → Email**, enter your mail server (SMTP). modAI sends you a test message and saves the settings only if it goes through. `SECRET_KEY` must be set, because the password is encrypted with it.
+
+- Gmail and accounts with two-step sign-in need an app password.
+- Only administrators can send until you tick **Let everyone with an account send**. Keep it off while anyone can sign up.
+- Each person can send 100 messages a day. The audit log records who sent what to whom, never the message.
+- Emailed invitation links use `PUBLIC_URL`.

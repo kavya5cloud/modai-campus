@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
-from app.routers import admin, assistant, auth, documents, hub, invites, invoices, knowledge, mcp, projects, tokens, trust, workflows, workspaces
+from app.routers import admin, assistant, auth, documents, hub, invites, invoices, knowledge, mail, mcp, projects, tokens, trust, workflows, workspaces
 from app.services.llm import get_llm
 
 settings = get_settings()
@@ -75,7 +75,7 @@ app.add_middleware(
 )
 install_error_handlers(app)
 
-for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin, tokens, trust, invoices, invites, mcp):
+for r in (auth, workspaces, projects, documents, knowledge, assistant, workflows, hub, admin, tokens, trust, invoices, invites, mail, mcp):
     app.include_router(r.router)
 
 

@@ -1,6 +1,7 @@
 """Campus agents: one assistant, several jobs. Each agent is a prompt plus a retrieval scope plus who may use it.
 
 Scopes decide what the agent can read, enforced in retrieval, not in the prompt:
+  company        every workspace the user belongs to, and the Hub, worked through in steps (services/brain.py)
   workspace+hub  this workspace (with every document/file permission) and Hub collections published to the user
   hub            only Hub collections published to the user (nothing from the workspace)
   workspace      only this workspace; never the Hub (keeps research answers grounded in the project's own material)
@@ -28,6 +29,16 @@ class Agent:
 
 
 AGENTS: dict[str, Agent] = {a.key: a for a in (
+    Agent(
+        "brain", "Company brain",
+        "Works through your question across every workspace you belong to, your invoices and the Knowledge Hub.",
+        "company",
+        "You are the company's brain: you connect what is written in different places. Lead with the answer or the "
+        "decision, then the evidence. Combine sources from different workspaces when they bear on the same question. "
+        "When sources disagree, say so, give both, and say which is verified or newer. Separate what the sources say "
+        "from what you infer. If part of the question isn't covered, name that part in one line. When it helps, end "
+        "with the single most useful next step. Never do arithmetic on money yourself: use the live figures as given.",
+    ),
     Agent(
         "workspace", "Workspace assistant",
         "Answers from this workspace and from Knowledge Hub collections shared with you.",

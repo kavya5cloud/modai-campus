@@ -33,7 +33,7 @@ function Settings() {
   return (
     <div className="mx-auto max-w-4xl px-6 py-10 lg:px-10">
       <PageHeader title="Settings" />
-      <div className="-mx-6 mb-10 overflow-x-auto px-6 lg:mx-0 lg:px-0" role="tablist">
+      <div className="-mx-[var(--gutter)] mb-10 overflow-x-auto px-[var(--gutter)] lg:mx-0 lg:px-0" role="tablist">
         <div className="flex min-w-max gap-6 border-b border-line">
           {tabs.map(([k, label], i) => (
             <button

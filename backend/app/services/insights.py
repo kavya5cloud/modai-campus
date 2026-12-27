@@ -12,7 +12,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Chunk, Conversation, Document, Membership, Message, Project, Source
+from app.models import Chunk, Conversation, Document, Invoice, Membership, Message, Project, Source
+from app.services import trust
 from app.services.permissions import readable_file_clause, readable_source_clause, visible_documents_clause
 from app.services.text import STOPWORDS, tokenize
 
@@ -149,6 +150,14 @@ def workspace_insights(db: Session, member: Membership) -> dict:
     projects = db.scalar(select(func.count()).where(Project.workspace_id == ws, Project.archived.is_(False))) or 0
 
     recs = []
+    late = db.scalars(select(Invoice).where(Invoice.workspace_id == ws, Invoice.status == "sent", Invoice.due_date < _now().date()).order_by(Invoice.due_date)).all()
+    if late:
+        one = f"{late[0].number} to {late[0].customer_name} is overdue."
+        recs.append({"kind": "money", "text": one if len(late) == 1 else f"{len(late)} invoices are overdue, the oldest to {late[0].customer_name}.",
+                     "action": f"/invoices/{late[0].id}" if len(late) == 1 else "/invoices"})
+    due = [d for d in db.scalars(visible.where(Document.verified_at.is_not(None), Document.review_interval_days.is_not(None)).limit(500)).all() if trust.status(d) == "review_due"]
+    if due:
+        recs.append({"kind": "review", "text": f"“{due[0].title}” is due for review" + (f", with {len(due) - 1} more." if len(due) > 1 else "."), "action": "/review"})
     if total_docs == 0:
         recs.append({"kind": "start", "text": "Create your first document or start from a template.", "action": "/documents"})
     if source_counts.get("ready", 0) == 0:

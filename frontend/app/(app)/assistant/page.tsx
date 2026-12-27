@@ -3,15 +3,16 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, Download, FilePlus2, FileSearch, GitCompareArrows, MessageSquarePlus, PenLine, ReceiptText, ScrollText, Sparkles, Table2, Trash2, X } from "lucide-react";
-import { api, stream, type Citation, type Collection } from "@/lib/api";
+import { api, stream, type Citation, type Collection, type Step } from "@/lib/api";
 import { timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { Markdown, SourceList } from "@/components/Markdown";
 import { CopyButton } from "@/components/editor/AIPanel";
+import { BrainSteps, whereText, type Where } from "@/components/BrainSteps";
 import { DocPicker } from "@/components/DocPicker";
 import { Badge, Button, ErrorNote, Input, Label, Modal, Select, Skeleton, Spinner, Textarea, cx } from "@/components/ui";
 
-type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; provider?: string | null };
+type Msg = { id?: string; role: "user" | "assistant"; content: string; citations: Citation[]; streaming?: boolean; steps?: Step[]; provider?: string | null };
 type Conv = { id: string; title: string; updated_at: string };
 type Agent = { key: string; name: string; description: string; scope: string; default: boolean };
 
@@ -24,9 +25,9 @@ export default function AssistantPage() {
 }
 
 const SUGGESTIONS = [
-  "Summarize what we know about our customers",
-  "What decisions were made recently?",
-  "Which open questions appear across our documents?",
+  "What changed this week, and what needs a decision?",
+  "Who owes us money, and what did we agree with them?",
+  "Where do our documents disagree with each other?",
   "Write a PDF report on our recent work",
   "Create an invoice for Acme Corp: 10 hours of design at $50 an hour, due in 15 days",
 ];
@@ -38,6 +39,7 @@ function Assistant() {
   const convs = useApi<Conv[]>(ws("/assistant/conversations"));
   const collections = useApi<Collection[]>(ws("/knowledge/collections"));
   const agents = useApi<Agent[]>(ws("/assistant/agents"));
+  const where = useApi<Where>(ws("/assistant/where"));
   const [agentKey, setAgentKey] = useState<string>("");
   const agent = agents.data?.find((a) => a.key === agentKey) ?? agents.data?.find((a) => a.default) ?? agents.data?.[0];
   const [convId, setConvId] = useState<string | null>(params.get("c"));
@@ -93,6 +95,7 @@ function Assistant() {
           },
           (e) => {
             if (e.type === "sources") patchLast((m) => ({ ...m, citations: e.citations, provider: e.provider }));
+            if (e.type === "step") patchLast((m) => ({ ...m, steps: m.steps?.some((s) => s.id === e.id) ? m.steps.map((s) => (s.id === e.id ? e : s)) : [...(m.steps ?? []), e] }));
             if (e.type === "delta") patchLast((m) => ({ ...m, content: m.content + e.text }));
             if (e.type === "done") patchLast((m) => ({ ...m, id: e.message_id, streaming: false }));
           },
@@ -110,11 +113,12 @@ function Assistant() {
 
   useEffect(() => {
     const q = params.get("q");
-    if (q && !autoSent.current) {
+    // Wait until we know which assistants there are, so the question goes to the right one.
+    if (q && !autoSent.current && (agents.data || agents.error)) {
       autoSent.current = true;
       send(q);
     }
-  }, [params, send]);
+  }, [params, send, agents.data, agents.error]);
 
   const newChat = () => {
     setConvId(null);
@@ -179,7 +183,7 @@ function Assistant() {
           <div className="mx-auto max-w-3xl px-6 py-10">
             {messages.length === 0 ? (
               <div className="pt-[3vh]">
-                <h1 className="display text-center text-[clamp(32px,4.4vw,60px)]">{agent && agent.key !== "workspace" ? agent.name : "What can I help you find?"}</h1>
+                <h1 className="display text-center text-[clamp(32px,4.4vw,60px)]">{!agent || agent.key === "brain" ? "Ask your whole company" : agent.key === "workspace" ? "What can I help you find?" : agent.name}</h1>
                 <p className="mx-auto mt-5 max-w-[48ch] text-center text-[17px] leading-[1.5] text-muted">
                   {agent?.description ?? "I answer from your workspace's documents and files, and cite where each answer comes from."}
                 </p>
@@ -232,11 +236,12 @@ function Assistant() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <span className="meta !text-white/75 mb-2 block">modAI</span>
+                          <BrainSteps steps={m.steps ?? []} working={m.streaming} />
                           {m.content ? (
                             <Markdown text={m.content} citations={m.citations} streaming={m.streaming} />
-                          ) : (
+                          ) : m.steps?.some((s) => s.state === "working") ? null : (
                             <p className="flex items-center gap-2.5 py-1 text-sm text-faint">
-                              <Spinner className="h-3.5 w-3.5" /> Working on it…
+                              <Spinner className="h-3.5 w-3.5" /> {m.steps?.length ? "Writing the answer…" : "Working on it…"}
                             </p>
                           )}
                           <SourceList citations={m.citations} />
@@ -340,9 +345,10 @@ function Assistant() {
                     <option key={a.key} value={a.key}>{a.name}</option>
                   ))}
                 </select>
-                <span className="hidden truncate sm:inline">· {agent?.scope === "hub" ? "Knowledge Hub only" : agent?.scope === "workspace" ? "this workspace only" : agent?.scope === "none" ? "platform health" : "workspace + Knowledge Hub"}</span>
+                <span className="hidden truncate sm:inline">· {agent?.scope === "company" ? "everything you can open" : agent?.scope === "hub" ? "Knowledge Hub only" : agent?.scope === "workspace" ? "this workspace only" : agent?.scope === "none" ? "platform health" : "workspace + Knowledge Hub"}</span>
               </div>
             )}
+            {where.data && <p className="mt-1 text-[12.5px] text-faint">{whereText(where.data)}</p>}
           </div>
         </div>
       </div>

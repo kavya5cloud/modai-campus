@@ -91,7 +91,7 @@ export default function HomePage() {
             <input
               value={ask}
               onChange={(e) => setAsk(e.target.value)}
-              placeholder="Ask anything about your pages"
+              placeholder="Ask your whole company"
               className="h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-paper-faint"
               aria-label="Ask modAI"
             />

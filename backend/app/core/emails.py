@@ -2,7 +2,7 @@
 
 Pydantic's EmailStr rejects special-use domains such as `.local`, which many university Active Directory
 and LDAP forests use for internal accounts (e.g. `asha@campus.local`). This type accepts those, while still
-rejecting malformed addresses. Deliverability is never checked: modAI sends no email and runs offline.
+rejecting malformed addresses. Deliverability is never checked, because modAI also runs offline.
 """
 
 from typing import Annotated

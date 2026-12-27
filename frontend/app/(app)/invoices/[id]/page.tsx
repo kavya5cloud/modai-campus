@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Copy, Download, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Copy, Download, Mail, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { isoDay, trimZeros, type BillingProfile, type Invoice, type InvoiceData, type InvoiceItem, type InvoiceStatus, type Party } from "@/lib/invoices";
 import { useWorkspace } from "@/lib/workspace";
+import { EmailInvoice } from "@/components/EmailInvoice";
 import { CurrencySelect, Field, InvoiceStatusBadge } from "@/components/InvoiceBits";
 import { Button, ErrorNote, Input, Spinner, Textarea, cx } from "@/components/ui";
 
@@ -33,6 +34,8 @@ export default function InvoicePage() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [emailing, setEmailing] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const isNew = id === "new";
 
   const show = useCallback((inv: Invoice) => {
@@ -149,6 +152,11 @@ export default function InvoicePage() {
               <Copy size={14} /> Duplicate
             </Button>
           )}
+          {canEdit && invoice && invoice.status !== "void" && (
+            <Button disabled={busy} onClick={() => run(async () => { if (dirty) await save(); setSentTo(""); setEmailing(true); })}>
+              <Mail size={15} /> Email
+            </Button>
+          )}
           {pdf && (
             <Button variant="primary" disabled={busy} onClick={() => run(async () => { if (dirty) await save(); window.location.href = pdf; })}>
               <Download size={15} /> Download PDF
@@ -157,6 +165,8 @@ export default function InvoicePage() {
         </div>
       </div>
       {error && <div className="mb-6"><ErrorNote>{error}</ErrorNote></div>}
+      {sentTo && <p role="status" className="pop-in mb-6 rounded-[3px] bg-accent-soft px-4 py-3 text-[14.5px] text-accent-strong">{invoice?.number} is on its way to {sentTo}.</p>}
+      {emailing && invoice && <EmailInvoice invoice={invoice} onClose={() => setEmailing(false)} onSent={(i, to) => { show(i); setSentTo(to); setEmailing(false); }} />}
 
       <div className={cx("grid items-start gap-12", invoice && editing && "xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]", invoice && !editing && "mx-auto max-w-3xl")}>
         {editing && (

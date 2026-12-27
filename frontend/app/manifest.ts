@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "modAI",
     short_name: "modAI",
-    description: "AI-native infrastructure for your internal team. Your data stays on your premises.",
+    description: "Superintelligence for your company, on your premises only.",
     start_url: "/",
     display: "standalone",
     background_color: "#14261f",

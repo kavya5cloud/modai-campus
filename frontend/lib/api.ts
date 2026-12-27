@@ -50,8 +50,12 @@ async function request<T>(path: string, opts: Opts): Promise<T> {
   return res.json();
 }
 
+/** One thing the company brain did. A step with the same id replaces the earlier one. */
+export type Step = { id: string; label: string; items?: string[]; state: "working" | "done" };
+
 export type StreamEvent =
   | { type: "sources"; citations: Citation[]; provider?: string; agent?: string }
+  | ({ type: "step" } & Step)
   | { type: "delta"; text: string }
   | { type: "document"; id: string; title: string }
   | { type: "error"; message: string }
@@ -138,6 +142,8 @@ export type Citation = {
   similarity: number;
   hub?: boolean;
   collection_id?: string | null;
+  workspace_id?: string | null;
+  workspace?: string | null; // named when it is not the workspace the question was asked in
   trust?: TrustStatus | null;
 };
 export type Source = {

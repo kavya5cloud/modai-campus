@@ -1,6 +1,6 @@
 """Hybrid retrieval: pgvector cosine similarity + Postgres full-text search, fused with RRF.
 
-Every query is scoped to one workspace and filtered by document-level and file-level access
+Every query is scoped to the given workspaces (the caller checks membership) and filtered by document-level and file-level access
 control, so the assistant can never cite a private document or file the asking user can't open.
 Optionally it also searches Knowledge Hub collections that were published to an audience the user
 is in (computed by permissions.hub_collection_ids); only workspace-visible items of a published
@@ -36,6 +36,8 @@ class Hit:
     score: float
     hub: bool = False
     collection_id: str | None = None
+    workspace_id: str | None = None
+    workspace: str | None = None  # its name, when it is not the workspace the question was asked in
     trust: str | None = None  # documents only: verified, changed, review_due or unverified
 
     def citation(self, n: int) -> dict:
@@ -46,10 +48,10 @@ class Hit:
         return d
 
 
-def _base(workspace_id, user_id: uuid.UUID, source_ids, collection_ids, document_ids, hub_ids=None):
+def _base(workspace_ids, user_id: uuid.UUID, source_ids, collection_ids, document_ids, hub_ids=None):
     branches = []
-    if workspace_id is not None:
-        branches.append(and_(Chunk.workspace_id == workspace_id, Source.workspace_id == workspace_id, readable_source_clause(user_id)))
+    if workspace_ids:
+        branches.append(and_(Chunk.workspace_id.in_(workspace_ids), Source.workspace_id == Chunk.workspace_id, readable_source_clause(user_id)))
     if hub_ids:
         branches.append(and_(Source.collection_id.in_(hub_ids), published_source_clause()))
     q = (
@@ -72,7 +74,7 @@ def _base(workspace_id, user_id: uuid.UUID, source_ids, collection_ids, document
 
 def search(
     db: Session,
-    workspace_id: uuid.UUID | None,
+    workspace_id: uuid.UUID | list[uuid.UUID] | None,
     user_id: uuid.UUID,
     query: str,
     *,
@@ -83,16 +85,17 @@ def search(
     per_source_limit: int = 3,
     hub_collection_ids: list[uuid.UUID] | None = None,
 ) -> list[Hit]:
-    """Search one workspace (None: skip it) plus, optionally, the given published Hub collections."""
+    """Search one workspace, or several (None: no workspace), plus, optionally, the given published Hub collections."""
     query = query.strip()
     if not query:
         return []
+    spaces = workspace_id if isinstance(workspace_id, list) else [workspace_id] if workspace_id else []
     qvec = get_embedder().embed([query])[0]
     pool = max(k * 5, 30)
 
     distance = Chunk.embedding.cosine_distance(qvec)
     vec_rows = db.execute(
-        _base(workspace_id, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
+        _base(spaces, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
         .add_columns(distance.label("distance"))
         .order_by(distance)
         .limit(pool)
@@ -102,7 +105,7 @@ def search(
     tsv = func.to_tsvector("english", Chunk.content)
     rank = func.ts_rank_cd(tsv, tsq)
     fts_rows = db.execute(
-        _base(workspace_id, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
+        _base(spaces, user_id, source_ids, collection_ids, document_ids, hub_collection_ids)
         .add_columns(rank.label("rank"))
         .where(tsv.op("@@")(tsq))
         .order_by(rank.desc())
@@ -146,7 +149,8 @@ def search(
                 content=chunk.content,
                 similarity=round(sim, 4),
                 score=round(e["score"], 5),
-                hub=source.workspace_id != workspace_id,
+                hub=source.workspace_id not in spaces,
+                workspace_id=str(source.workspace_id),
                 collection_id=str(source.collection_id) if source.collection_id else None,
                 trust=e["trust"],
             )

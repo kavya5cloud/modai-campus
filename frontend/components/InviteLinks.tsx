@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Link2 } from "lucide-react";
+import { Check, Copy, Link2, Mail } from "lucide-react";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
@@ -17,6 +17,10 @@ export function InviteLinks() {
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const mail = useApi<{ can_send: boolean }>("/email");
+  const [to, setTo] = useState("");
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
 
   async function run(f: () => Promise<unknown>) {
     setError("");
@@ -62,6 +66,26 @@ export function InviteLinks() {
           <Link2 size={14} /> Create link
         </Button>
       </div>
+      {mail.data?.can_send && (
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setNote("");
+            setSending(true);
+            run(async () => {
+              const r = await api<{ sent: string[]; failed: { email: string; reason: string }[] }>(ws("/invites/email"), { method: "POST", body: { role, emails: to.split(/[\s,;]+/).filter(Boolean) } });
+              setNote(r.sent.length ? `Sent to ${r.sent.join(", ")}.` : "");
+              setTo(r.failed.map((x) => x.email).join(", "));
+              if (r.failed.length) throw new Error(`Not sent to ${r.failed.map((x) => x.email).join(", ")}. ${r.failed[0].reason}`);
+            }).finally(() => setSending(false));
+          }}
+        >
+          <Input required aria-label="Email addresses to invite" placeholder="Or email it: sam@example.com, noor@example.com" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Button className="!h-10 shrink-0" disabled={sending}><Mail size={14} /> {sending ? "Sending…" : "Send"}</Button>
+        </form>
+      )}
+      {note && <p role="status" className="mt-3 text-[13.5px] text-muted">{note}</p>}
       {link && (
         <div className="mt-4 flex gap-2">
           <Input readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} />

@@ -1,6 +1,7 @@
 """MODAI assistant: workspace-aware chat and document actions, streamed as Server-Sent Events.
 
 Event stream (one JSON object per `data:` line):
+  {"type": "step", "id", "label", "items", "state"}   progress of the company brain; a repeated id replaces it
   {"type": "sources", "citations": [...]}   retrieved, access-checked passages, numbered [n]
   {"type": "delta", "text": "..."}          incremental answer text
   {"type": "document", "id": "..."}         a document created from the result
@@ -15,6 +16,7 @@ import uuid
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response, StreamingResponse
@@ -23,12 +25,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.core.config import ON_VERCEL, get_settings
 from app.core.db import SessionLocal, get_db
 from app.core.errors import AppError, NotFound
 from app.deps import workspace_member
-from app.models import Conversation, Membership, Message
+from app.models import Conversation, Membership, Message, User
 from app.services import agents as agent_registry
-from app.services import ai_ops, audit, makers, pdf, platform, retrieval
+from app.services import ai_connection, ai_ops, audit, brain, makers, pdf, platform, retrieval
 from app.services.documents import create_document
 from app.services.insights import document_gaps
 from app.services.llm import LLMError, get_llm
@@ -43,7 +46,8 @@ def _sse(obj: dict) -> str:
 
 
 def _stream(gen: Iterator[str]) -> StreamingResponse:
-    return StreamingResponse(gen, media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    # no-transform: a proxy that compresses would hold the words back and deliver them all at once.
+    return StreamingResponse(gen, media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 
 def _title_from_markdown(md: str, fallback: str) -> tuple[str, str]:
@@ -82,11 +86,25 @@ def _msg(m: Message) -> dict:
 
 @router.get("/agents")
 def list_agents(member: Membership = Depends(workspace_member)):
-    default = "course_tutor" if member.workspace.kind == "course" else "research" if member.workspace.kind == "research" else "workspace"
+    default = "course_tutor" if member.workspace.kind == "course" else "research" if member.workspace.kind == "research" else "brain"
     return [
         {"key": a.key, "name": a.name, "description": a.description, "scope": a.scope, "default": a.key == default}
         for a in agent_registry.available(member.user)
     ]
+
+
+@router.get("/where")
+def where_answers_go(member: Membership = Depends(workspace_member)):
+    """Who writes the answers, and which outside services see any of the text. Shown under the question box."""
+    s, llm = get_settings(), get_llm()
+    outside = []
+    if llm.name == "anthropic":
+        outside.append("Claude")
+    elif llm.name == "modai" and not ai_connection.is_private(llm.base_url):
+        outside.append(urlsplit(llm.base_url).hostname)
+    if s.embedding_provider != "hash" and s.embedding_base_url and not ai_connection.is_private(s.embedding_base_url):
+        outside.append(urlsplit(s.embedding_base_url).hostname)
+    return {"model": llm.generative, "outside": sorted(set(outside)), "hosted": "Vercel" if ON_VERCEL else None}
 
 
 @router.get("/conversations")
@@ -151,14 +169,17 @@ def send_message(
     query = " ".join([*recent_user, body.content])[-2000:]
     hits: list[retrieval.Hit] = []
     live_context = ""
+    scope = {"document_ids": body.scope.document_ids or None, "collection_ids": body.scope.collection_ids or None, "source_ids": body.scope.source_ids or None}
     if agent.scope == "none":
         live_context = agent_registry.ops_snapshot(db)
+    elif agent.scope == "company" and making != "invoice":
+        hits = brain.search_all(db, member.user, member.workspace_id, query, brain.memberships(db, member.user_id), **scope)
     else:
-        hub_ids = hub_collection_ids(db, member.user) if "hub" in agent.scope else None
+        # Prices for an invoice only ever come from this workspace and the Hub.
+        hub_ids = hub_collection_ids(db, member.user) if "hub" in agent.scope or agent.scope == "company" else None
         hits = retrieval.search(
             db, None if agent.scope == "hub" else member.workspace_id, member.user_id, query, k=8,
-            document_ids=body.scope.document_ids or None, collection_ids=body.scope.collection_ids or None,
-            source_ids=body.scope.source_ids or None, hub_collection_ids=hub_ids,
+            hub_collection_ids=hub_ids, **scope,
         )
     db.add(Message(conversation_id=conv.id, role="user", content=body.content, agent=agent.key))
     if platform.get("audit_ai_queries", db):
@@ -171,11 +192,12 @@ def send_message(
     db.commit()
     conv_id, conv_title, ws_id, ws_name, agent_key = conv.id, conv.title, member.workspace_id, member.workspace.name, agent.key
     citations = [h.citation(i) for i, h in enumerate(hits, 1)]
-    best = max((h.similarity for h in hits), default=None)
     llm = get_llm()
-    member_id, reply_id = member.id, uuid.uuid4()
+    member_id, user_id, reply_id = member.id, member.user_id, uuid.uuid4()
+    earlier = "".join(f"Earlier question: {q[:500]}\n" for q in recent_user)
 
     def finish(content: str, cites: list[dict], provider: str) -> str:
+        best = max((h.similarity for h in hits), default=None)
         with SessionLocal() as s:
             s.add(Message(id=reply_id, conversation_id=conv_id, role="assistant", content=content, citations=cites, retrieval_score=best,
                           provider=provider, agent=agent_key))
@@ -220,7 +242,8 @@ def send_message(
         return None
 
     def gen() -> Iterator[str]:
-        made = None
+        nonlocal hits, citations
+        made, figures = None, ""
         if making:
             yield _sse({"type": "sources", "citations": [], "provider": llm.name, "agent": agent_key})
             try:
@@ -236,6 +259,20 @@ def send_message(
             yield _sse({"type": "delta", "text": text})
             yield finish(text, cites, mark)
             return
+        if agent.scope == "company" and making != "invoice":
+            found = brain.Findings()
+            for step in brain.investigate(llm, user_id, ws_id, body.content, hits, found, context=earlier, scope=scope):
+                yield _sse({"type": "step", **step})
+            known = {h.source_id for h in hits}
+            hits, figures = found.hits, found.figures
+            citations = [h.citation(i) for i, h in enumerate(hits, 1)]
+            later = [h.source_id for h in hits if h.source_id not in known]
+            if later:
+                with SessionLocal() as s:
+                    if platform.get("audit_ai_queries", s):
+                        audit.record(s, "ai.query", actor=s.get(User, user_id), target_type="conversation", target_id=conv_id, workspace_id=ws_id,
+                                     details={"agent": agent_key, "sources": later, "follow_up": True})
+                        s.commit()
         yield _sse({"type": "sources", "citations": citations, "provider": llm.name, "agent": agent_key})
         parts: list[str] = []
         if making == "pdf":
@@ -244,8 +281,8 @@ def send_message(
         else:
             writer = None
         try:
-            for text in writer or ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”.",
-                                      agent_prompt=agent.prompt, live_context=live_context):
+            for text in writer or ai_ops.answer(llm, body.content, history, hits, workspace_hint=f"Workspace “{ws_name}”. Today is {datetime.now(timezone.utc):%d %B %Y}.",
+                                      agent_prompt=agent.prompt, live_context=live_context, figures=figures):
                 parts.append(text)
                 yield _sse({"type": "delta", "text": text})
         except LLMError as exc:

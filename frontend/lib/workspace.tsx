@@ -10,6 +10,8 @@ type Ctx = {
   workspace: Workspace;
   ws: (path?: string) => string; // "/workspaces/<id><path>"
   switchWorkspace: (id: string) => void;
+  /** Change workspace without leaving for its home page: for links into another workspace. */
+  enterWorkspace: (id: string) => void;
   refresh: () => Promise<void>;
   canEdit: boolean;
   isAdmin: boolean;
@@ -30,7 +32,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setState(me);
       const saved = localStorage.getItem(KEY);
       setCurrentId((cur) => {
-        const pick = [cur, saved].find((id) => id && me.workspaces.some((w) => w.id === id));
+        const linked = new URLSearchParams(window.location.search).get("ws");
+        const pick = [cur, linked, saved].find((id) => id && me.workspaces.some((w) => w.id === id));
         return pick ?? me.workspaces[0]?.id ?? null;
       });
     } catch {
@@ -44,13 +47,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refresh();
   }, [refresh]);
 
+  const enterWorkspace = useCallback((id: string) => {
+    localStorage.setItem(KEY, id);
+    setCurrentId(id);
+  }, []);
   const switchWorkspace = useCallback(
     (id: string) => {
-      localStorage.setItem(KEY, id);
-      setCurrentId(id);
+      enterWorkspace(id);
       router.push("/");
     },
-    [router],
+    [router, enterWorkspace],
   );
 
   const workspace = state?.workspaces.find((w) => w.id === currentId);
@@ -67,6 +73,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     workspace,
     ws: (path = "") => `/workspaces/${workspace.id}${path}`,
     switchWorkspace,
+    enterWorkspace,
     refresh,
     canEdit: workspace.role !== "viewer",
     isAdmin: workspace.role === "admin" || workspace.role === "owner",

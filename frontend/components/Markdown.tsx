@@ -5,10 +5,20 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BadgeCheck, BookOpen, Download, FileText } from "lucide-react";
 import type { Citation } from "@/lib/api";
+import { useWorkspace } from "@/lib/workspace";
 import { cx } from "./ui";
+
+/** Where a source opens. One in another workspace takes the reader there; plain clicks do it without a reload. */
+function sourceLink(c: Citation, enter: (id: string) => void) {
+  const path = c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`;
+  if (!c.workspace || !c.workspace_id) return { href: path };
+  const id = c.workspace_id;
+  return { href: `${path}?ws=${id}`, onClick: (e: React.MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey) && enter(id) };
+}
 
 /** Renders model output. Inline [n] markers become links to the cited source. */
 export function Markdown({ text, citations = [], streaming }: { text: string; citations?: Citation[]; streaming?: boolean }) {
+  const { enterWorkspace } = useWorkspace();
   const byN = new Map(citations.map((c) => [c.n, c]));
   // Turn [1] / [2][3] into markdown links with a cite: scheme we render as chips.
   const linked = text.replace(/\[(\d{1,2})\](?!\()/g, (m, n) => (byN.has(Number(n)) ? `[${n}](cite:${n})` : m));
@@ -35,8 +45,8 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
               if (!c) return <>{children}</>;
               return (
                 <Link
-                  href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
-                  title={`${c.title}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
+                  {...sourceLink(c, enterWorkspace)}
+                  title={`${c.title}${c.workspace ? `, in ${c.workspace}` : ""}${c.page ? `, page ${c.page}` : ""}\n\n${c.snippet}`}
                   className="mx-0.5 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-[2px] bg-marker px-1 align-[1px] text-[12.5px] font-medium tabular-nums !text-paper-ink no-underline transition-transform hover:scale-115"
                 >
                   {c.n}
@@ -71,13 +81,14 @@ export function Markdown({ text, citations = [], streaming }: { text: string; ci
 }
 
 export function SourceList({ citations }: { citations: Citation[] }) {
+  const { enterWorkspace } = useWorkspace();
   if (!citations.length) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-1.5">
       {citations.map((c) => (
         <Link
           key={c.n}
-          href={c.hub ? `/hub/source/${c.source_id}` : c.document_id ? `/documents/${c.document_id}` : `/knowledge/${c.source_id}`}
+          {...sourceLink(c, enterWorkspace)}
           title={c.snippet}
           className="flex max-w-[260px] items-center gap-1.5 border border-line bg-white/[0.02] px-2 py-1 text-xs text-muted transition-colors hover:border-line-strong hover:bg-white/[0.05] hover:text-ink"
         >
@@ -85,6 +96,7 @@ export function SourceList({ citations }: { citations: Citation[] }) {
           {c.kind === "file" ? <BookOpen size={12} /> : <FileText size={12} />}
           <span className="truncate">{c.title}</span>
           {c.page && <span className="shrink-0 text-faint">p.{c.page}</span>}
+          {c.workspace && <span className="max-w-[110px] shrink-0 truncate text-faint">{c.workspace}</span>}
           {c.hub && <span className="shrink-0 text-[9.5px] text-faint">hub</span>}
           {c.trust === "verified" && <BadgeCheck size={12} className="shrink-0 text-accent" aria-label="Verified" />}
           {c.trust === "review_due" && <span className="shrink-0 text-[10.5px] text-danger">review due</span>}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   openGraph: { siteName: "modAI", type: "website" },
   twitter: { card: "summary_large_image" },
   title: { default: "modAI", template: "%s · modAI" },
-  description: "AI-native infrastructure for your internal team. Your data stays on your premises.",
+  description: "Superintelligence for your company, on your premises only.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

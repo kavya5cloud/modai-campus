@@ -5,17 +5,19 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.emails import CampusEmail
 from app.core.errors import AppError, Conflict, NotFound
 from app.deps import workspace_member
 from app.models import Invoice, Membership
-from app.services import audit, invoices, pdf
+from app.services import audit, invoices, mailer, pdf
 from app.services.permissions import require_role
 
+_EMAIL = TypeAdapter(CampusEmail)
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/invoices", tags=["invoices"])
 
 
@@ -127,6 +129,35 @@ def change_status(invoice_id: uuid.UUID, body: StatusIn, request: Request, membe
     invoices.set_status(db, inv, body.status)
     audit.record(db, "invoice.status_changed", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id,
                  request=request, details={"from": before, "to": inv.status})
+    db.commit()
+    return invoices.out(inv)
+
+
+class EmailIn(BaseModel):
+    to: CampusEmail
+    subject: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=5000)
+
+
+@router.post("/{invoice_id}/email")
+def email_invoice(invoice_id: uuid.UUID, body: EmailIn, request: Request, member: Membership = Depends(workspace_member), db: Session = Depends(get_db)):
+    """Send the PDF to a customer. A draft becomes sent, but only if the mail server accepts the message."""
+    require_role(member, "editor")
+    conn = mailer.ready_for(db, member.user)
+    inv = _invoice(db, member, invoice_id)
+    if inv.status == "void":
+        raise Conflict("This invoice is void, so it can't be sent.")
+    if inv.status == "draft":
+        invoices.set_status(db, inv, "sent")
+    seller = invoices.InvoiceData(**inv.data).seller
+    try:
+        reply_to = _EMAIL.validate_python(seller.email or member.user.email)
+    except ValidationError:
+        reply_to = member.user.email
+    mailer.send(conn, to=body.to, subject=body.subject, body=body.message, sender_name=seller.name or member.workspace.name,
+                reply_to=reply_to, attachment=(f"{inv.number}.pdf", _pdf(inv)))
+    audit.record(db, "invoice.emailed", actor=member.user, target_type="invoice", target_id=inv.id, workspace_id=inv.workspace_id,
+                 request=request, details={"number": inv.number, "to": body.to})
     db.commit()
     return invoices.out(inv)
 

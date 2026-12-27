@@ -7,6 +7,7 @@ import { api, type OrgUnit } from "@/lib/api";
 import { formatBytes, timeAgo, useApi } from "@/lib/hooks";
 import { useWorkspace } from "@/lib/workspace";
 import { AIConnection } from "@/components/AIConnection";
+import { EmailConnection } from "@/components/EmailConnection";
 import { Badge, Button, Card, EmptyState, ErrorNote, Input, Label, Modal, PageHeader, Select, Skeleton, cx } from "@/components/ui";
 
 const CAMPUS_ROLES = ["student", "faculty", "researcher", "staff"];
@@ -30,7 +31,7 @@ function Admin() {
   const { user } = useWorkspace();
   const isIT = user.admin_role === "it_admin";
   const tabs = isIT
-    ? [["overview", "Overview"], ["users", "People"], ["units", "Departments"], ["ai", "AI connection"], ["models", "Local models"], ["audit", "Audit log"], ["settings", "Policies"]]
+    ? [["overview", "Overview"], ["users", "People"], ["units", "Departments"], ["ai", "AI connection"], ["email", "Email"], ["models", "Local models"], ["audit", "Audit log"], ["settings", "Policies"]]
     : [["audit", "Audit log"]];
   const asked = useSearchParams().get("tab");
   const [tab, setTab] = useState(tabs.some(([k]) => k === asked) ? asked! : tabs[0][0]);
@@ -40,7 +41,7 @@ function Admin() {
   return (
     <div className="site-wrap py-10">
       <PageHeader title="Administration" description="Accounts, departments, models and policies. Nothing here opens anyone's documents or conversations." />
-      <div className="-mx-6 mb-10 overflow-x-auto px-6 lg:mx-0 lg:px-0" role="tablist">
+      <div className="-mx-[var(--gutter)] mb-10 overflow-x-auto px-[var(--gutter)] lg:mx-0 lg:px-0" role="tablist">
         <div className="flex min-w-max gap-6 border-b border-line">
           {tabs.map(([k, label], i) => (
             <button
@@ -62,6 +63,7 @@ function Admin() {
       {tab === "users" && <People />}
       {tab === "units" && <Departments />}
       {tab === "ai" && <AIConnection />}
+      {tab === "email" && <EmailConnection />}
       {tab === "models" && <Models />}
       {tab === "audit" && <Audit />}
       {tab === "settings" && <Policies />}

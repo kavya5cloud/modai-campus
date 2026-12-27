@@ -1,6 +1,6 @@
 # MODAI
 
-**Your knowledge. Connected. Your work. Intelligent.**
+**Superintelligence for your company, on your premises only.**
 
 MODAI is an AI-native workspace for writing documents, collecting knowledge, and putting both to work. You write documents and upload files. MODAI indexes them, answers questions with citations, runs reusable multi-step workflows, and shows what your workspace knows and what it is missing.
 
@@ -9,6 +9,7 @@ MODAI is an AI-native workspace for writing documents, collecting knowledge, and
 | Workspace | Personal and team workspaces, projects and folders, roles (viewer, editor, admin, owner), an activity feed, unified search (⌘K) |
 | Documents | A rich-text editor with markdown shortcuts, tables, task lists and code. Autosave with conflict detection, version history and restore, comments, sharing, templates, and AI writing tools |
 | Knowledge | PDF, DOCX, TXT, MD, HTML, CSV and JSON uploads, collections, extraction and chunking, hybrid semantic and keyword search, related sources |
+| Company brain | One assistant over every workspace you belong to, the Knowledge Hub and your invoices. It splits hard questions into parts, searches each, looks again for what is missing and shows its steps. Figures are added up in code, never by a model |
 | Assistant | Chat across the whole workspace with streaming, cited answers (`[1]` links to the passage). Summarize, compare, extract, report and draft, then save any result as a document |
 | Workflows | Reusable step pipelines (retrieve, summarize, compare, extract, report, LLM, create document) with inputs, templating and run history. Five built-in workflows |
 | Campus | Course, department, research and team workspaces; student, faculty, researcher and staff roles; departments; campus single sign-on (OpenID Connect); private files |
@@ -16,6 +17,7 @@ MODAI is an AI-native workspace for writing documents, collecting knowledge, and
 | Agents | Workspace assistant, campus guide, course tutor, research assistant and an operations assistant for IT. What each one can read is enforced by retrieval |
 | Agent access (MCP) | Claude Code, Codex, IDE assistants and your own scripts connect over the Model Context Protocol to search, ask, read and write, on your own server. Expiring personal tokens, read or write scope, optional single workspace, the owner's permissions and never more, every call audited |
 | Trusted knowledge | Page owners, verification tied to the exact version, review periods, a review queue and a knowledge-health score. Verified pages rank higher, and the assistant and agents are told which sources are verified, edited since or overdue |
+| Email | Send invoices (with the PDF) and invitations through your own mail server, set up and tested in the admin console |
 | Administration | People, departments, local AI models (download, switch), an append-only audit log with CSV export, retention policies, and Prometheus/Grafana monitoring |
 | Intelligence | Related knowledge, document gaps, recurring themes, stale or unfiled content, questions the workspace couldn't answer, and forecasts that appear only once there is enough history |
 
